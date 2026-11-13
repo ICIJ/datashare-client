@@ -9,7 +9,6 @@ import DocumentViewerPdfPage from './DocumentViewerPdf/DocumentViewerPdfPage'
 
 import { SCALE_FIT, SCALE_WIDTH } from '@/enums/documentViewerPdf'
 import { useDocumentLocalSearch } from '@/composables/useDocumentLocalSearch'
-import { useDocumentPreview } from '@/composables/useDocumentPreview'
 import { useDocumentBlur } from '@/composables/useDocumentBlur'
 import { usePageTracking } from '@/composables/usePageTracking'
 import { useToolboxOffset } from '@/composables/useToolboxOffset'
@@ -40,16 +39,13 @@ const props = defineProps({
 const emit = defineEmits(['error'])
 
 const documentViewStore = useDocumentViewStore()
-const { sessionIdHeaderName, sessionIdHeaderValue } = useDocumentPreview()
 // The preview host needs the session header, which an embedded iframe cannot send.
 const isConverted = computed(() => !!props.src)
 const canEmbed = computed(() => embeddable && !isConverted.value)
 const embedded = computed(() => documentViewStore.embeddedPdf && !isConverted.value)
 const viewerSrc = computed(() => props.src ?? props.document.fullUrl)
 const pdfSrc = computed(() => (embedded.value ? null : viewerSrc.value))
-const sessionHeaders = computed(() => ({ [sessionIdHeaderName.value]: sessionIdHeaderValue.value }))
-const httpHeaders = computed(() => (isConverted.value ? sessionHeaders.value : null))
-const { pdf, numPages, sizes, error, findHighlights, loaderId: pdfLoaderId } = usePDF(pdfSrc, { httpHeaders })
+const { pdf, numPages, sizes, error, findHighlights, loaderId: pdfLoaderId } = usePDF(pdfSrc)
 const { t } = useI18n()
 
 const rotation = documentViewStore.computedDocumentRotation(props.document)

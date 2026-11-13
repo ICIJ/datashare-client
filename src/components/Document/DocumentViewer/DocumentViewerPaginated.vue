@@ -81,7 +81,7 @@ const props = defineProps({
 })
 
 const { t } = useI18n()
-const { getPreviewMetaUrl, sessionIdHeaderName, sessionIdHeaderValue } = useDocumentPreview()
+const { getPreviewMetaUrl } = useDocumentPreview()
 const { waitFor, loaderId } = useWait()
 const config = useConfig()
 
@@ -101,10 +101,7 @@ const pagesRange = computed(() => {
 const metaOptions = computed(() => {
   return {
     method: 'GET',
-    cache: 'default',
-    headers: {
-      [sessionIdHeaderName.value]: sessionIdHeaderValue.value
-    }
+    cache: 'default'
   }
 })
 
