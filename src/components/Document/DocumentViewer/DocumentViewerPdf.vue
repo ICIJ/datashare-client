@@ -45,7 +45,7 @@ const canEmbed = computed(() => embeddable && !isConverted.value)
 const embedded = computed(() => documentViewStore.embeddedPdf && !isConverted.value)
 const viewerSrc = computed(() => props.src ?? props.document.fullUrl)
 const pdfSrc = computed(() => (embedded.value ? null : viewerSrc.value))
-const { pdf, numPages, sizes, error, findHighlights, loaderId: pdfLoaderId } = usePDF(pdfSrc)
+const { pdf, numPages, sizes, error, findHighlights, loaderId: pdfLoaderId } = usePDF(pdfSrc, { withCredentials: isConverted })
 const { t } = useI18n()
 
 const rotation = documentViewStore.computedDocumentRotation(props.document)

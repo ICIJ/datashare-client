@@ -11,7 +11,7 @@ function configureWorker() {
   PDFJS.GlobalWorkerOptions.workerSrc = workerSrc
 }
 
-export function usePDF(src, { httpHeaders = null } = {}) {
+export function usePDF(src, { withCredentials = false } = {}) {
   const srcRef = toRef(src)
   const pdfDoc = shallowRef(null)
   const pdf = computed(() => pdfDoc.value?.loadingTask ?? null)
@@ -42,8 +42,8 @@ export function usePDF(src, { httpHeaders = null } = {}) {
     if (!src) return
 
     const wasmUrl = `https://unpkg.com/pdfjs-dist@${PDFJS.version}/wasm/`
-    const headers = toValue(httpHeaders)
-    const loadingTask = PDFJS.getDocument({ url: src, wasmUrl, httpHeaders: headers })
+    const sendsCredentials = toValue(withCredentials)
+    const loadingTask = PDFJS.getDocument({ url: src, wasmUrl, withCredentials: sendsCredentials })
     currentLoadingTask = loadingTask
 
     error.value = null
