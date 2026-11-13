@@ -4,7 +4,7 @@ import useAuth from '@/composables/useAuth.js'
 
 const mockCore = {
   config: { get: vi.fn() },
-  auth: { getUsername: vi.fn(), isBasicAuth: vi.fn() },
+  auth: { getUsername: vi.fn() },
   router: { resolve: vi.fn(() => ({ href: '#/login' })) }
 }
 
@@ -17,6 +17,10 @@ describe('useAuth', () => {
     return mount({ setup: () => useAuth(), template: '<div></div>' })
   }
 
+  function mockConfig({ auth = 'form', authFilter } = {}) {
+    mockCore.config.get.mockImplementation(key => ({ auth, authFilter })[key])
+  }
+
   beforeEach(() => {
     vi.clearAllMocks()
     mockCore.config.get.mockReturnValue('form')
@@ -24,15 +28,13 @@ describe('useAuth', () => {
 
   it('starts with isUsernameResolved false so callers stay guarded before the async auth check lands', () => {
     mockCore.auth.getUsername.mockReturnValue(new Promise(() => {}))
-    mockCore.auth.isBasicAuth.mockReturnValue(new Promise(() => {}))
     const wrapper = factory()
     expect(wrapper.vm.isUsernameResolved).toBe(false)
     expect(wrapper.vm.username).toBe(null)
   })
 
-  it('sets isUsernameResolved to true only after username and isBasicAuth have resolved', async () => {
+  it('sets isUsernameResolved to true only after the username has resolved', async () => {
     mockCore.auth.getUsername.mockResolvedValue('alice@example.com')
-    mockCore.auth.isBasicAuth.mockResolvedValue(false)
     const wrapper = factory()
     expect(wrapper.vm.isUsernameResolved).toBe(false)
     await flushPromises()
@@ -43,14 +45,12 @@ describe('useAuth', () => {
   describe('isCurrentUser', () => {
     it('treats any uid as the viewer until the username resolves', () => {
       mockCore.auth.getUsername.mockReturnValue(new Promise(() => {}))
-      mockCore.auth.isBasicAuth.mockReturnValue(new Promise(() => {}))
       const wrapper = factory()
       expect(wrapper.vm.isCurrentUser('bob@example.com')).toBe(true)
     })
 
     it('matches only the viewer once the username has resolved', async () => {
       mockCore.auth.getUsername.mockResolvedValue('alice@example.com')
-      mockCore.auth.isBasicAuth.mockResolvedValue(false)
       const wrapper = factory()
       await flushPromises()
       expect(wrapper.vm.isCurrentUser('alice@example.com')).toBe(true)
@@ -75,6 +75,34 @@ describe('useAuth', () => {
       mockCore.config.get.mockReturnValue(undefined)
       const wrapper = factory()
       expect(wrapper.vm.signinUrl).toBe('https://backend.example.org/auth/signin')
+    })
+  })
+
+  describe('isBasicAuth', () => {
+    const BASIC = 'org.icij.datashare.session.BasicAuthAdaptorFilter'
+
+    it('is true when a user is signed in through the basic auth filter', async () => {
+      mockConfig({ authFilter: BASIC })
+      mockCore.auth.getUsername.mockResolvedValue('alice@example.com')
+      const wrapper = factory()
+      await flushPromises()
+      expect(wrapper.vm.isBasicAuth).toBe(true)
+    })
+
+    it('is false when no auth filter is set', async () => {
+      mockConfig()
+      mockCore.auth.getUsername.mockResolvedValue('local')
+      const wrapper = factory()
+      await flushPromises()
+      expect(wrapper.vm.isBasicAuth).toBe(false)
+    })
+
+    it('is false when nobody is signed in', async () => {
+      mockConfig({ authFilter: BASIC })
+      mockCore.auth.getUsername.mockResolvedValue(null)
+      const wrapper = factory()
+      await flushPromises()
+      expect(wrapper.vm.isBasicAuth).toBe(false)
     })
   })
 })
