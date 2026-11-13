@@ -15,7 +15,9 @@ export function useSigninUrl() {
   const core = useCore()
 
   return computed(() => {
-    const isFormAuth = core.config.get('auth') === 'form'
+    const authFilterMode = AUTH_MODE_BY_FILTER[core.config.get('authFilter')]
+    const authMode = core.config.get('auth') ?? authFilterMode
+    const isFormAuth = authMode === 'form'
     const { href } = core.router.resolve({ name: 'login' })
     const externalSigninUrl = Api.getFullUrl(import.meta.env.VITE_DS_AUTH_SIGNIN)
     return isFormAuth ? href : externalSigninUrl
@@ -36,7 +38,7 @@ export function useAuth() {
   })
   const isBasicAuthMode = computed(() => AUTH_MODE_BASIC.includes(authMode.value))
   const isBasicAuth = computed(() => isAuthenticated.value && isBasicAuthMode.value)
-  const isAuthWithUsersProvider = computed(() => AUTH_MODE_PWD.includes(core.config.get('auth')))
+  const isAuthWithUsersProvider = computed(() => AUTH_MODE_PWD.includes(authMode.value))
   // Whether uid is the viewer. Until the username is known, any uid counts as the viewer, so a
   // guard on the viewer's own account can't be bypassed in the meantime.
   const isUsernameKnown = computed(() => isUsernameResolved.value && !isUsernameUnavailable.value)
