@@ -98,13 +98,11 @@ const pagesRange = computed(() => {
   return range(meta.value.pages)
 })
 
-const metaOptions = computed(() => {
-  return {
-    method: 'GET',
-    cache: 'default',
-    withCredentials: true
-  }
-})
+const metaOptions = {
+  method: 'GET',
+  cache: 'default',
+  withCredentials: true
+}
 
 const isPreviewable = computed(() => {
   return hasPreviewHost.value && get(meta.value, 'previewable', false) && !errored.value
@@ -112,7 +110,7 @@ const isPreviewable = computed(() => {
 
 async function fetchMeta() {
   const url = getPreviewMetaUrl(props.document)
-  const { data } = await axios({ url, ...metaOptions.value })
+  const { data } = await axios({ url, ...metaOptions })
   return data
 }
 
