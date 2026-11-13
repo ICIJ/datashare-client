@@ -6,7 +6,7 @@ import { useNProgress } from '@/composables/useNProgress'
 import { usePolicies } from '@/composables/usePolicies.js'
 import useMode from '@/composables/useMode.js'
 import { useFeatures } from '@/composables/useFeatures'
-import { errorLocation } from '@/router/errorLocation'
+import { errorLocation, errorStateFrom } from '@/router/errorLocation'
 
 export default (core) => {
   const { router, auth, config, i18n } = core
@@ -94,10 +94,8 @@ export default (core) => {
       }
     }
     catch (error) {
-      // history.state must be structured-clonable; axios errors carry
-      // non-cloneable functions on `error.config`, so forward the message only.
-      const message = error?.message ?? String(error)
-      next(errorLocation(to, { error: message, reason: 'serverUnreachable' }))
+      const state = errorStateFrom(error)
+      next(errorLocation(to, state))
     }
   }
 
