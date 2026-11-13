@@ -27,6 +27,7 @@ export function useAuth() {
 
   const username = ref(null)
   const isUsernameResolved = ref(false)
+  const isUsernameUnavailable = ref(false)
   const isAuthenticated = computed(() => !!username.value)
   // The `auth` setting (e.g. `--auth form`) takes precedence over the legacy `authFilter` setting.
   const authMode = computed(() => {
@@ -41,16 +42,24 @@ export function useAuth() {
   const isCurrentUser = uid => !isUsernameResolved.value || username.value === uid
   const signinUrl = useSigninUrl()
 
-  onBeforeMount(async () => {
-    username.value = await core?.auth.getUsername()
+  async function resolveUsername() {
+    try {
+      username.value = await core?.auth.getUsername()
+    }
+    catch {
+      isUsernameUnavailable.value = true
+    }
     isUsernameResolved.value = true
-  })
+  }
+
+  onBeforeMount(resolveUsername)
 
   return {
     username,
     authMode,
     isBasicAuth,
     isUsernameResolved,
+    isUsernameUnavailable,
     isAuthenticated,
     isAuthWithUsersProvider,
     isCurrentUser,
