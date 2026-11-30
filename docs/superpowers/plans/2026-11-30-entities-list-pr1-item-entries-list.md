@@ -8,6 +8,8 @@
 
 **Tech Stack:** Vue 3 `<script setup>`, Vitest + @vue/test-utils, `vue-scrollto`, Storybook 10.
 
+**Skills to apply while executing:** `icij-style` (Vue, JavaScript, SCSS files: JSDoc on props, small named functions, intention-revealing names, predicates for booleans, BEM, guard clauses; the repo's ESLint config wins on formatting, e.g. no semicolons) and `vue-performance` (no optimisation without a measurement; the `v-memo` hot path below is pinned by a render-count test, not by belief).
+
 **Spec:** `docs/superpowers/specs/2026-11-30-entities-list-design.md` (section "PR 1").
 
 ## Global Constraints
@@ -19,13 +21,14 @@
 - No em dashes or non-ASCII characters in code, comments, commits.
 - `DocumentEntriesList` keeps: root class `document-entries-list`, `.document-card[data-entry-id][data-entry-index]` scroll selector, hooks `document-entries-list:replace` / `document-entries-list:before`, its `v-memo` key, its props and `selection` model.
 - Scroll values: offset `-200`, duration `500`, `0` when `prefers-reduced-motion: reduce`.
+- `v-memo` on `DocumentCard` must keep working. Measured on the compiler: a `v-memo` inside a scoped slot that the child calls once per entry compiles to `withMemo(..., _cache, 0)`, one cache slot shared by every entry, so the memo misses on every card. The `v-for`, its key and the `v-memo` therefore stay in the wrapper's own template; `ItemEntriesList` exposes one `entries` slot for the whole list, not one slot per entry. This replaces the spec's per-entry `#entry` slot (spec updated in the same commit as this plan).
 - Class names move from `document-entries-list__*` to `item-entries-list__*`, custom properties from `--document-entries-list-*` to `--item-entries-list-*` (verified: nothing outside `DocumentEntriesList.vue` reads them).
 
 ## Review Focus
 
 - `replace` hook registered: the header and the list must both disappear, exactly as today (test in Task 1 and Task 2).
 - `entries` empty array vs `loading` true at the same time: placeholder wins (test in Task 2).
-- Two entries sharing an `id` across different indices (documents) or projects (entities): keys must not collide; `entryKey` covers it (test in Task 2).
+- An unrelated re-render of the list (e.g. `display` changes) must not re-render the cards: the `v-memo` hot path (render-count test in Task 1, kept green in Task 3).
 - Scroll target missing (entry not in the current page): no throw, no scroll (test in Task 2).
 - `display="start"` keeps the `--display-start` modifier, which switches the column to static/full-height layout on narrow screens (test in Task 2, parity in Task 1).
 
@@ -53,6 +56,7 @@ Tests:
 - `replaces the header and the list with the replace hook` : register `document-entries-list:replace` rendering `.hooked-replace`, pass a `header` slot `<div class="test-header" />`; `.hooked-replace` exists, `.test-header` and `.document-card` do not.
 - `renders the header slot and the default slot` : `.test-header` exists; default slot `<div class="test-end" />` exists.
 - `marks the start column in start display` : with `display: 'start'`, an element whose class ends with `__start--display-start` exists (`wrapper.find('[class*="__start--display-start"]')`).
+- `does not re-render memoized cards on an unrelated update` : stub `DocumentCardProperties` with a render function that increments a counter (`{ render() { cardPropertiesRenders++; return h('div') } }`), pass `properties: ['title', 'path']`; after mount record the count, then `await wrapper.setProps({ display: 'start' })`; the count is unchanged. Sanity check in the same test: `await wrapper.setProps({ properties: ['title'] })` bumps it (the memo key includes the properties). This is the measurement that guards the `v-memo` hot path.
 - `scrolls the active document card into view` : set `useDocumentStore().document = entries[1]` after mount, `await flushPromises()`; `VueScrollTo.scrollTo` called once with `(target, 500, { container, offset: -200 })` where `target.matches('.document-card[data-entry-id="doc-2"]')` and `container === target.parentElement`. Mock `window.matchMedia` to return `{ matches: false }`.
 - `does not scroll when the document is not in the list` : document `doc-9`; `scrollTo` not called.
 
@@ -78,25 +82,23 @@ git commit -m "test(document): pin DocumentEntriesList rendering before the refa
 **Interfaces:**
 - Consumes: `DocumentFloating`, `DISPLAY` / `displayValidator` from `@/enums/documentFloating`, `vue-scrollto`.
 - Produces (used by Task 3 and PR 2's `EntityEntriesList`):
-  - props: `entries: Array` (default `() => []`), `loading: Boolean`, `display: String` (default `DISPLAY.BOTH`, `displayValidator`), `entryKey: Function` (default `entry => entry.id`).
-  - slots: `header`, `before`, `placeholder`, `entry` (scoped `{ entry }`, rendered once per entry inside `<template v-for="entry in entries" :key="entryKey(entry)">`), `empty`, `replace` (when provided, replaces header and list), default (end column).
+  - props (each with a JSDoc line): `entries: Array` (default `() => []`), `loading: Boolean`, `display: String` (default `DISPLAY.BOTH`, `displayValidator`).
+  - slots: `header`, `before`, `placeholder` (when `loading`), `entries` (when not loading and `entries.length`; the caller renders the `v-for`, keys and `v-memo`), `empty` (otherwise), `replace` (when provided, replaces header and list), default (end column).
+  - computed predicates: `hasEntries`, `hasReplace`, `isDisplayStart`.
   - exposed: `scrollIntoView(selector: string): void`.
   - root class `item-entries-list`; inner classes `item-entries-list__start`, `__start--display-start`, `__start__header`, `__start__list`, `__end` (with `py-3`).
 
-Ruling already taken: the spec says "the slot owns the key"; a scoped slot outlet cannot carry the list key, so the key comes from the `entryKey` prop on the `v-for` template. The slot still owns `v-memo` and the card.
-
 - [ ] **Step 1: Write the failing spec**
 
-Mount with `CoreSetup.init().useAll()` plugins, `vi.mock('vue-scrollto', ...)` as in Task 1. Entries `[{ id: 'a' }, { id: 'b' }]`, entry slot `<div class="test-entry" :data-id="entry.id" />` (scoped slot as a string template).
+Mount with `CoreSetup.init().useAll()` plugins, `vi.mock('vue-scrollto', ...)` as in Task 1. Entries `[{ id: 'a' }, { id: 'b' }]`, `entries` slot `<div v-for="entry in entries" :key="entry.id" class="test-entry" :data-id="entry.id" />`, with `entries` passed through the slot's scope or a test wrapper component.
 
 Tests:
-- `renders the entry slot once per entry` : 2 `.test-entry`, ids `a`, `b`, both inside `.item-entries-list__start__list`.
+- `renders the entries slot` : 2 `.test-entry`, ids `a`, `b`, both inside `.item-entries-list__start__list`.
 - `renders the placeholder slot while loading, even with entries` : `loading: true` with entries; `.test-placeholder` exists, no `.test-entry`, no `.test-empty`.
 - `renders the empty slot without entries` : `entries: []`; `.test-empty` exists.
 - `renders the before slot first in the list` : `.item-entries-list__start__list` first element child is `.test-before`.
 - `replace slot wins over header and list` : with `replace`, `header`, `entry` slots; `.test-replace` exists, `.item-entries-list__start__header` and `.item-entries-list__start__list` do not.
 - `renders the header and default slots` : `.item-entries-list__start__header .test-header`, `.item-entries-list__end .test-end`.
-- `keys entries with entryKey` : entries `[{ id: 'x', index: 'p1' }, { id: 'x', index: 'p2' }]` with `entryKey: e => `${e.index}/${e.id}`` render 2 `.test-entry` (with the default key, Vue would warn on duplicate keys; assert no `console.warn` matching `Duplicate keys` via `vi.spyOn(console, 'warn')`).
 - `adds the display-start modifier` : `display: 'start'` gives `.item-entries-list__start--display-start`; default `both` does not.
 - `scrollIntoView scrolls the match inside the list` : `wrapper.vm.scrollIntoView('[data-id="b"]')`; `scrollTo` called with `(target, 500, { container, offset: -200 })`, `container` is `.item-entries-list__start__list`. With `matchMedia` returning `{ matches: true }`, duration is `0`.
 - `scrollIntoView ignores a missing match` : `scrollIntoView('[data-id="zzz"]')` does not throw, `scrollTo` not called.
@@ -108,7 +110,7 @@ Expected: FAIL, cannot resolve `@/components/Item/ItemEntriesList`.
 
 - [ ] **Step 3: Implement `src/components/Item/ItemEntriesList.vue`**
 
-Template and styles are `DocumentEntriesList.vue`'s with the document parts replaced by the slots above and every `document-entries-list` renamed `item-entries-list` (classes and custom properties). The `scoped` style block and its `:deep` rules move as they are. `scrollIntoView(selector)` queries inside the `__start__list` element (template ref), not the whole document.
+Template and styles are `DocumentEntriesList.vue`'s with the document parts replaced by the slots above and every `document-entries-list` renamed `item-entries-list` (classes and custom properties). The `scoped` style block and its `:deep` rules move as they are. `scrollIntoView(selector)` queries inside the `__start__list` element (template ref), not the whole document; it returns early (guard clause) when nothing matches. Split it into small named functions (`findEntryElement(selector)`, `scrollDuration()` for the reduced-motion rule) and name the magic values (`SCROLL_OFFSET = -200`, `SCROLL_DURATION = 500`).
 
 - [ ] **Step 4: Run it**
 
@@ -140,21 +142,21 @@ git commit -m "feat(entries): add the generic ItemEntriesList results column ICI
 
 - [ ] **Step 1: Rewrite the wrapper**
 
-Root `<item-entries-list ref="element" class="document-entries-list" :entries :loading :display :entry-key>`, with `entryKey: entry => entry.id` (same key as today). Slots:
+Root `<item-entries-list ref="element" class="document-entries-list" :entries :loading :display>`. Slots:
 - `#replace` only `v-if="hasEntriesListReplace"`: `<hook name="document-entries-list:replace" />`.
 - `#header`: forwards `<slot name="header" />`.
 - `#before`: `<hook name="document-entries-list:before" />`.
 - `#placeholder`: `DocumentCardPlaceholder` with today's props (`:properties`, `:repeat="5"`, `vertical-actions`).
-- `#entry="{ entry }"`: `DocumentCard` with today's exact bindings (`v-model:selected`, `v-memo`, `:active`, `:document`, `:select-mode`, `:properties`, `data-entry-id`, `data-entry-index`), no `:key` (the parent's `v-for` owns it).
+- `#entries`: today's `v-for` of `DocumentCard`, unchanged (`:key="entry.id"`, `v-model:selected`, `v-memo`, `:active`, `:document`, `:select-mode`, `:properties`, `data-entry-id`, `data-entry-index`). The `v-for` lives in this template so each card gets its own memo cache slot.
 - `#empty`: the `documentEntries.noMatches` paragraph, same classes.
 - default: forwards `<slot />`.
 
-`watchDocument(({ id, index } = {}) => elementRef.value?.scrollIntoView(`.document-card[data-entry-id="${id}"][data-entry-index="${index}"]`))`. Delete the style block, `startClassList`, `VueScrollTo` and `DocumentFloating` imports.
+`watchDocument(scrollDocumentCardIntoView)`, where `documentCardSelector({ id, index })` builds `.document-card[data-entry-id="${id}"][data-entry-index="${index}"]` and `scrollDocumentCardIntoView(document)` passes it to the exposed `scrollIntoView`. Delete the style block, `startClassList`, `VueScrollTo` and `DocumentFloating` imports.
 
 - [ ] **Step 2: Run both specs**
 
 Run: `yarn test tests/unit/specs/components/Document/DocumentEntries tests/unit/specs/components/Item`
-Expected: PASS, with the Task 1 spec file untouched (`git diff --stat` on it is empty).
+Expected: PASS, with the Task 1 spec file untouched (`git diff --stat` on it is empty). The render-count test passing is the measurement that the `v-memo` hot path survived.
 
 - [ ] **Step 3: Visual parity in Storybook**
 
