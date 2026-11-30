@@ -84,7 +84,7 @@ watch([() => props.index, shownIds], fetchRoutings, { immediate: true })
         :key="id"
         :index="index"
         :routing="routings[id]"
-        class="entity-card-properties-entry-source-document__link d-block text-truncate"
+        class="entity-card-properties-entry-source-document__link above-stretched-link d-block text-truncate"
       >
         {{ id }}
       </router-link-document>
