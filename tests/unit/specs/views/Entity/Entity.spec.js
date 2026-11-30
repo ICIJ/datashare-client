@@ -191,15 +191,6 @@ describe('Entity.vue', () => {
     expect(search).toHaveBeenCalledTimes(1)
   })
 
-  it('changing page from an open entity returns to the list', async () => {
-    const params = { project: 'banana-papers', id: 'ftm_NK-1' }
-    const { core } = await mountView({ hits: [hit('ftm_NK-1')], params })
-    await core.router.push({ name: 'entity.view', params, query: { page: '2' } })
-    await flushPromises()
-    expect(core.router.currentRoute.value.name).toBe('entity.list')
-    expect(core.router.currentRoute.value.query.page).toBe('2')
-  })
-
   it('renders the open entity in the end column', async () => {
     const params = { project: 'banana-papers', id: 'ftm_NK-1' }
     const { wrapper } = await mountView({ hits: [hit('ftm_NK-1')], params })
@@ -228,5 +219,22 @@ describe('Entity.vue', () => {
     await core.router.push({ name: 'entity.view', params: { project: 'banana-papers', id: 'ftm_NK-2' } })
     await flushPromises()
     expect(wrapper.findAllComponents(EntityCard)[0].props('to')).toBe(to)
+  })
+
+  // Driven through the pagination, whose page update is batched and debounced, not by pushing a
+  // route: one history entry, and Back reopens the entity over the page it was opened from.
+  it('pages from an open entity in one navigation that Back undoes', async () => {
+    const params = { project: 'banana-papers', id: 'ftm_NK-1' }
+    const { wrapper, core } = await mountView({ hits: [hit('ftm_NK-1')], params })
+    await wrapper.findComponent(EntityEntriesList).vm.$emit('update:page', 2)
+    await new Promise(resolve => setTimeout(resolve, 120))
+    await flushPromises()
+    expect(core.router.currentRoute.value.name).toBe('entity.list')
+    expect(core.router.currentRoute.value.query.page).toBe('2')
+    core.router.back()
+    await new Promise(resolve => setTimeout(resolve, 120))
+    await flushPromises()
+    expect(core.router.currentRoute.value.name).toBe('entity.view')
+    expect(core.router.currentRoute.value.query.page).toBeUndefined()
   })
 })
