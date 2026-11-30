@@ -43,7 +43,7 @@ const startClassList = computed(() => ({
 }))
 
 const findEntryElement = function (selector) {
-  return listRef.value?.querySelector(selector) ?? null
+  return listRef.value?.querySelector(selector)
 }
 
 const scrollDuration = function () {
@@ -76,27 +76,33 @@ defineExpose({ scrollIntoView })
         :class="startClassList"
       >
         <!-- $slots is read at render time: a computed over useSlots() would never update -->
+        <!-- @slot Replaces the header and the list, e.g. for a plugin hook -->
         <slot
           v-if="$slots.replace"
           name="replace"
         />
         <template v-else>
           <div class="item-entries-list__start__header">
+            <!-- @slot Sticky header of the start column: total, pagination -->
             <slot name="header" />
           </div>
           <div
             ref="list"
             class="item-entries-list__start__list"
           >
+            <!-- @slot First child of the list, above the entries -->
             <slot name="before" />
+            <!-- @slot Shown instead of the entries while loading -->
             <slot
               v-if="loading"
               name="placeholder"
             />
+            <!-- @slot The entries, rendered by the caller with its own v-for, keys and v-memo -->
             <slot
               v-else-if="hasEntries"
               name="entries"
             />
+            <!-- @slot Shown when there are no entries and nothing is loading -->
             <slot
               v-else
               name="empty"
@@ -106,6 +112,7 @@ defineExpose({ scrollIntoView })
       </div>
     </template>
     <div class="item-entries-list__end py-3">
+      <!-- @slot End column: the opened item -->
       <slot />
     </div>
   </document-floating>
