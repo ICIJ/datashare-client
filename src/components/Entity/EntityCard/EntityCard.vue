@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import EntityCardProperties from './EntityCardProperties'
 
 import ItemCard from '@/components/Card/ItemCard'
-import { featuredProperties } from '@/composables/useEntityProperties'
+import { entityCaption, featuredProperties } from '@/composables/useEntityProperties'
 
 const props = defineProps({
   entity: {
@@ -31,6 +31,13 @@ const props = defineProps({
     type: Array,
     default: undefined
   },
+  /**
+   * Route the card opens. The whole card becomes the link.
+   */
+  to: {
+    type: [Object, String],
+    default: undefined
+  },
   active: {
     type: Boolean
   },
@@ -55,6 +62,8 @@ const index = computed(() => {
 })
 
 const properties = computed(() => props.properties ?? featuredProperties(props.entity))
+
+const caption = computed(() => entityCaption(props.entity))
 </script>
 
 <template>
@@ -64,6 +73,15 @@ const properties = computed(() => props.properties ?? featuredProperties(props.e
     :select-mode="selectMode"
     :selected="selected"
   >
+    <!-- A stretched link rather than a wrapping one: the card holds source document links, and
+    an anchor cannot contain another anchor. -->
+    <router-link
+      v-if="to"
+      :to="to"
+      class="entity-card__link stretched-link"
+    >
+      <span class="visually-hidden">{{ caption }}</span>
+    </router-link>
     <entity-card-properties
       :entity="entity"
       :properties="properties"
