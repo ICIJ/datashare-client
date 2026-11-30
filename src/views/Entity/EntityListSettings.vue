@@ -19,10 +19,13 @@ const appStore = useAppStore()
 const { sortByOptions } = useEntityProperties()
 const { perPageLabel } = useViewSettings()
 
-// No `to` on the bindings below, matching SearchHistoryListSettings: batchQueryParamUpdate keys
-// its pending batch on the target route name, and mixing a named target with useUrlPageParam's
-// unnamed one makes the second call cancel the first's queued update.
-const page = useUrlPageParam()
+// Every binding below targets `entity.list`, like search's settings target `search`: a new sort or
+// page size is a new list, so it closes an open entity in one navigation, and the panel (which
+// hides on any other route) stays open. They must all share that one target: batchQueryParamUpdate
+// keys its pending batch on the target route name, and mixing targets makes one call cancel the
+// other's queued update.
+const ENTITY_LIST_ROUTE = Object.freeze({ name: 'entity.list' })
+const page = useUrlPageParam(Infinity, { to: ENTITY_LIST_ROUTE })
 
 // Bound to the sections' own events rather than to the model setters: those setters also run
 // during the initial URL-to-store sync, which would throw away the page a deep link asked for.
@@ -37,6 +40,7 @@ const sortBy = ref({
   open: true,
   options: sortByOptions,
   modelValue: useUrlParamsWithStore(['sort', 'order'], {
+    to: ENTITY_LIST_ROUTE,
     get: () => appStore.getSettings(VIEW, 'orderBy'),
     set: (sort = '_score', order = 'desc') => appStore.setSettings(VIEW, { orderBy: [sort, order] })
   })
@@ -47,6 +51,7 @@ const perPage = ref({
   type: INPUT_RADIO,
   open: true,
   modelValue: useUrlParamWithStore('perPage', {
+    to: ENTITY_LIST_ROUTE,
     transform: value => Math.max(10, parseInt(value)),
     get: () => appStore.getSettings(VIEW, 'perPage'),
     set: perPage => appStore.setSettings(VIEW, { perPage })
