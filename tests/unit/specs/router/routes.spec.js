@@ -82,6 +82,18 @@ describe('router routes', () => {
     expect(matched.filter(record => String(record.name).startsWith('entity'))).toHaveLength(1)
   })
 
+  it('resolves /entities/:project/:id to an entity opened under the list', () => {
+    const router = createRouter({ history: createMemoryHistory(), routes })
+    const { name, params, matched } = router.resolve('/entities/banana-papers/ftm_NK-1')
+    expect(name).toBe('entity.view')
+    expect(params).toEqual({ project: 'banana-papers', id: 'ftm_NK-1' })
+    expect(matched.map(record => record.name)).toEqual(expect.arrayContaining(['entity.list', 'entity.view']))
+  })
+
+  it('lazy-loads the entity view', () => {
+    expect(isDynamicImport(findRoute(routes, 'entity.view').component)).toBe(true)
+  })
+
   it('gives the entity list a settings named view', () => {
     const entity = findRoute(routes, 'entity.list')
     expect(Object.keys(entity.components)).toEqual(['default', 'settings'])
