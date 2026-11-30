@@ -1,0 +1,95 @@
+<script setup>
+import { computed, ref } from 'vue'
+
+const props = defineProps({
+  /**
+   * Highlights the card as the one currently open.
+   */
+  active: {
+    type: Boolean
+  },
+  /**
+   * Puts the card in selection mode, where `selected` takes effect.
+   */
+  selectMode: {
+    type: Boolean,
+    default: false
+  },
+  /**
+   * Marks the card as selected. Ignored outside select mode.
+   */
+  selected: {
+    type: Boolean
+  }
+})
+
+const hover = ref(false)
+
+const classList = computed(() => ({
+  'item-card--active': props.active,
+  'item-card--select-mode': props.selectMode,
+  'item-card--selected': props.selectMode && props.selected,
+  'item-card--hover': hover.value
+}))
+</script>
+
+<template>
+  <div
+    class="item-card"
+    :class="classList"
+    @mouseenter="hover = true"
+    @mouseleave="hover = false"
+  >
+    <slot name="before" />
+    <div
+      v-if="$slots.start"
+      class="item-card__start d-flex flex-column align-items-center above-stretched-link"
+    >
+      <slot
+        name="start"
+        :hover="hover"
+      />
+    </div>
+    <div class="item-card__body">
+      <slot :hover="hover" />
+    </div>
+    <div
+      v-if="$slots.actions"
+      class="item-card__actions above-stretched-link"
+    >
+      <slot
+        name="actions"
+        :hover="hover"
+      />
+    </div>
+    <slot name="after" />
+  </div>
+</template>
+
+<style lang="scss">
+.item-card {
+  display: flex;
+  gap: $spacer-sm;
+  padding: $spacer;
+  background: var(--bs-body);
+  border-radius: var(--bs-border-radius);
+  position: relative;
+
+  &:hover,
+  &--hover {
+    background: var(--bs-tertiary-bg-subtle);
+  }
+
+  &--selected:not(&--active) {
+    box-shadow: 0 0 0 1px var(--bs-action-text-emphasis) inset;
+  }
+
+  &--active {
+    box-shadow: 0 0 0 1px var(--bs-primary) inset;
+  }
+
+  &__body {
+    flex: 1;
+  }
+}
+</style>
