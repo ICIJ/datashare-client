@@ -6,6 +6,8 @@ import 'whatwg-fetch'
 // evaluate it here, once per worker, while the environment is alive.
 import '@vueuse/components'
 
+import { getActivePinia, setActivePinia } from 'pinia'
+
 import { pinia } from '@/store/pinia'
 
 // Node 22+ ships a native `localStorage` that throws on access unless the
@@ -49,6 +51,12 @@ beforeEach(() => {
   stores.clear()
   pinia.state.value = {}
   localStorage.clear()
+  // Stores called outside a mounted app (plain composable or helper specs)
+  // need an active pinia. Fall back to the shared one, without overriding a
+  // pinia a spec activated itself in beforeAll.
+  if (!getActivePinia()) {
+    setActivePinia(pinia)
+  }
 })
 
 // Save the original log method for later use
