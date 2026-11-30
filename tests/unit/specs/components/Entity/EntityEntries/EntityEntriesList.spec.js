@@ -92,6 +92,20 @@ describe('EntityEntriesList.vue', () => {
     expect(target.matches('[data-entry-project="flowera"][data-entry-id="ftm_NK-1"]')).toBe(true)
   })
 
+  it('scrolls to the routed card once the entries of a deep link arrive', async () => {
+    const core = CoreSetup.init().createPinia().useAll()
+    router = createRouter({ history: createMemoryHistory(), routes })
+    await router.push({ name: 'entity.view', params: { project: 'flowera', id: 'ftm_NK-1' } })
+    const wrapper = mount(EntityEntriesList, {
+      global: { plugins: [...core.plugins, router] },
+      props: { entries: [], loading: true, total: 0, perPage: 25 }
+    })
+    await wrapper.setProps({ entries: ENTRIES, loading: false, total: 3 })
+    await flushPromises()
+    const [target] = VueScrollTo.scrollTo.mock.calls.at(-1) ?? []
+    expect(target?.matches('[data-entry-project="flowera"][data-entry-id="ftm_NK-1"]')).toBe(true)
+  })
+
   it('re-renders only the cards whose active state changes', async () => {
     await mountList()
     await openEntity('banana-papers', 'ftm_NK-1')
