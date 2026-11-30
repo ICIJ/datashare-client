@@ -1,5 +1,5 @@
 <script setup>
-import { computed, useSlots, useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import VueScrollTo from 'vue-scrollto'
 
 import DocumentFloating from '@/components/Document/DocumentFloating'
@@ -33,11 +33,9 @@ const props = defineProps({
   }
 })
 
-const slots = useSlots()
 const listRef = useTemplateRef('list')
 
 const hasEntries = computed(() => props.entries.length > 0)
-const hasReplace = computed(() => !!slots.replace)
 const isDisplayStart = computed(() => props.display === DISPLAY.START)
 
 const startClassList = computed(() => ({
@@ -77,8 +75,9 @@ defineExpose({ scrollIntoView })
         class="item-entries-list__start"
         :class="startClassList"
       >
+        <!-- $slots is read at render time: a computed over useSlots() would never update -->
         <slot
-          v-if="hasReplace"
+          v-if="$slots.replace"
           name="replace"
         />
         <template v-else>
