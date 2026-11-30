@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { ButtonIcon } from '@icij/murmur'
 import isNil from 'lodash/isNil'
 import iteratee from 'lodash/iteratee'
@@ -27,7 +27,6 @@ import { useAppStore } from '@/store/modules'
 
 const { t } = useI18n()
 const route = useRoute()
-const router = useRouter()
 const { core } = useCore()
 const appStore = useAppStore()
 const entityStore = useEntityStore()
@@ -37,6 +36,7 @@ const VIEW = 'entityList'
 
 // The URL parameters this page owns: they describe the list, whichever entity is open.
 const LIST_QUERY_KEYS = Object.freeze(['q', 'page', 'perPage', 'sort', 'order'])
+const ENTITY_LIST_ROUTE = Object.freeze({ name: 'entity.list' })
 
 const INDEX_SUFFIX = entitiesIndex('')
 
@@ -84,7 +84,9 @@ const userProjects = computed(() => core.config.get('projects', []).map(iteratee
 
 // The page lives in the URL, not in component state: a reload, a browser back, or a shared link
 // must open the page it names. `useUrlPageParam` is what every other paginated list here uses.
-const page = useUrlPageParam()
+// A new page is a new list, so it goes back to `entity.list` and closes the open entity, in the
+// same single navigation, as document search does with `{ name: 'search' }`.
+const page = useUrlPageParam(Infinity, { to: ENTITY_LIST_ROUTE })
 
 /**
  * Sort and page size are read from the URL first and only fall back to the stored settings.
@@ -119,25 +121,9 @@ function refresh() {
 const isListRoute = computed(() => route.name === 'entity.list')
 const isEntityRoute = computed(() => route.name === 'entity.view')
 
-/**
- * A new list (page, sort, page size, query) closes the open entity, as a new search does for
- * documents: the entity may not be in the new list at all.
- */
-function closeOpenEntity() {
-  if (!isEntityRoute.value) {
-    return
-  }
-  return router.push({ name: 'entity.list', query: route.query })
-}
-
-function onListQueryChange() {
-  refresh()
-  closeOpenEntity()
-}
-
 // The route renders this view and this view asks the store: nothing else triggers the first load.
 onMounted(refresh)
-watch(watchedQuery, onListQueryChange)
+watch(watchedQuery, refresh)
 
 // Updated by the results column, which gets it from its DocumentFloating: whether the list and
 // the open entity fit side by side.
