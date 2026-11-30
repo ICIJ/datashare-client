@@ -85,8 +85,9 @@ documents:
 - Start column: header slot (sticky as today), list container (`__start__list`, scrolls), a
   `before` slot at the top of the list, then one of three states:
   - `loading` prop true: `#placeholder` slot;
-  - `entries.length`: `#entry="{ entry }"` scoped slot, once per entry (the slot owns the key,
-    `v-memo` and the card);
+  - `entries.length`: `#entries` slot, once for the whole list; the caller renders the `v-for`,
+    keys, `v-memo` and cards in its own template (a `v-memo` inside a slot called once per entry
+    shares one compiler cache slot across entries and never hits);
   - otherwise: `#empty` slot.
 - A `replace` slot that, when given, replaces the whole start content (for the
   `document-entries-list:replace` hook).
@@ -98,8 +99,8 @@ documents:
 
 `DocumentEntriesList` becomes a wrapper: `<item-entries-list class="document-entries-list">`,
 passing its hooks into `replace` / `before`, its `DocumentCardPlaceholder` into `placeholder`, the
-`documentEntries.noMatches` paragraph into `empty`, and `DocumentCard` (with the existing
-`v-model:selected`, `v-memo`, `data-entry-*`) into `entry`. It keeps `watchDocument` and calls the
+`documentEntries.noMatches` paragraph into `empty`, and its existing `v-for` of `DocumentCard`
+(with `v-model:selected`, `v-memo`, `data-entry-*`) into `entries`. It keeps `watchDocument` and calls the
 exposed `scrollIntoView` with the document selector.
 
 ### PR 2: `feat(entity): open an entity in the results column`
@@ -110,7 +111,7 @@ exposed `scrollIntoView` with the document selector.
   - header: total and compact pagination, wording "entities" (new i18n key), no batch toggle, no
     download;
   - placeholder: `EntityCardPlaceholder`; empty: the existing `entity.emptyStateLabel` text;
-  - entry: `EntityCard` wrapped in a `router-link` (or with a stretched link) to
+  - entries: a `v-for` keyed `${hit._index}/${hit._id}` of `EntityCard` wrapped in a `router-link` (or with a stretched link) to
     `{ name: 'entity.view', params: { project, id: hit._id } }`, `active` when the current route
     is `entity.view` with the same project and id, `data-entry-id` / `data-entry-project` for the
     scroll selector;
