@@ -23,7 +23,7 @@ describe('ItemEntriesList.vue', () => {
     const Parent = {
       components: { ItemEntriesList },
       setup: () => ({ params }),
-      template: `<item-entries-list ref="list" v-bind="params">${ENTRIES_SLOT}${slots}</item-entries-list>`
+      template: `<item-entries-list v-bind="params">${ENTRIES_SLOT}${slots}</item-entries-list>`
     }
     return mount(Parent, { global: { plugins } }).findComponent(ItemEntriesList)
   }
