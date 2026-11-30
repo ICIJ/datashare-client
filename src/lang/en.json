@@ -198,6 +198,10 @@
     "errorStateLabel": "We could not load the entities",
     "settings": {
       "title": "Entities settings"
+    },
+    "backToList": "Back to entities",
+    "view": {
+      "placeholder": "The details of this entity come with the next version."
     }
   },
   "entityCard": {
