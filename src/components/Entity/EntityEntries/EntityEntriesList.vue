@@ -9,7 +9,7 @@ import ItemEntriesList from '@/components/Item/ItemEntriesList'
 import RowPaginationEntities from '@/components/RowPagination/RowPaginationEntities'
 import { DISPLAY, displayValidator } from '@/enums/documentFloating'
 
-defineProps({
+const props = defineProps({
   /**
    * The entries to list, each `{ hit, project, to }`: the elasticsearch hit, the project read
    * from its index, and the route its card opens.
@@ -64,14 +64,18 @@ const entityCardSelector = function ({ project, id }) {
   return `.entity-card[data-entry-project="${project}"][data-entry-id="${id}"]`
 }
 
+// Null while the list loads: a deep link names its entity before the cards exist, so the scroll
+// waits for them instead of firing once on an empty list.
+const scrollTargetKey = computed(() => (props.loading ? null : activeEntryKey.value))
+
 const scrollActiveEntityCardIntoView = function () {
-  if (!activeEntryKey.value) {
+  if (!scrollTargetKey.value) {
     return
   }
   elementRef.value?.scrollIntoView(entityCardSelector(route.params))
 }
 
-watch(activeEntryKey, scrollActiveEntityCardIntoView, { flush: 'post' })
+watch(scrollTargetKey, scrollActiveEntityCardIntoView, { flush: 'post' })
 </script>
 
 <template>
