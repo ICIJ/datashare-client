@@ -68,7 +68,7 @@ const hiddenCount = computed(() => documentIds.value.length - shownIds.value.len
         :id="id"
         :key="id"
         :index="index"
-        class="entity-card-properties-entry-source-document__link d-block text-truncate"
+        class="entity-card-properties-entry-source-document__link above-stretched-link d-block text-truncate"
       >
         {{ id }}
       </router-link-document>

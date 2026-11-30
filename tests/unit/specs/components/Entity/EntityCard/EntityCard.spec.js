@@ -148,4 +148,23 @@ describe('EntityCard.vue', () => {
       expect(wrapper.text()).toContain('VAT ID')
     })
   })
+
+  it('renders no link without to', () => {
+    expect(mountCard({ project: 'banana-papers' }).find('.entity-card__link').exists()).toBe(false)
+  })
+
+  it('links the whole card to its entity', () => {
+    const to = { name: 'entity.view', params: { project: 'banana-papers', id: 'ftm_NK-1' } }
+    const link = mountCard({ project: 'banana-papers', to }).find('.entity-card__link')
+    expect(link.classes()).toContain('stretched-link')
+    expect(link.attributes('href')).toMatch(/\/entities\/banana-papers\/ftm_NK-1$/)
+    expect(link.text()).toBe('Jane Doe')
+  })
+
+  it('keeps source document links above the stretched link', () => {
+    const wrapper = mountCard({ project: 'banana-papers' })
+    const links = wrapper.findAll('.entity-card-properties-entry-source-document__link')
+    expect(links.length).toBeGreaterThan(0)
+    links.forEach(link => expect(link.classes()).toContain('above-stretched-link'))
+  })
 })
