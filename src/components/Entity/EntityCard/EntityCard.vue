@@ -90,3 +90,18 @@ const caption = computed(() => entityCaption(props.entity))
     />
   </item-card>
 </template>
+
+<style lang="scss" scoped>
+.entity-card {
+  // The link's only content is visually hidden, so its own box is empty: the focus ring goes on
+  // the overlay that covers the card, where a keyboard user is looking.
+  &__link:focus-visible {
+    outline: none;
+
+    &::after {
+      border-radius: var(--bs-border-radius);
+      box-shadow: $focus-ring-box-shadow;
+    }
+  }
+}
+</style>
