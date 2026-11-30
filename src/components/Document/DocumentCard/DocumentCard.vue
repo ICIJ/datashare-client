@@ -1,9 +1,10 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 
 import DocumentCardProperties from './DocumentCardProperties'
 import DocumentCardCheckbox from './DocumentCardCheckbox'
 
+import ItemCard from '@/components/Card/ItemCard'
 import DocumentThumbnail from '@/components/Document/DocumentThumbnail/DocumentThumbnail'
 import DocumentActionsGroup from '@/components/Document/DocumentActionsGroup/DocumentActionsGroup'
 import Hook from '@/components/Hook/Hook'
@@ -49,33 +50,25 @@ const props = defineProps({
 const emit = defineEmits(['preview', 'update:selected'])
 
 const { show: showDocumentViewerModal } = useDocumentModal(props.document)
-const hover = ref(false)
-
-const classList = computed(() => {
-  return {
-    'document-card--active': props.active,
-    'document-card--select-mode': props.selectMode,
-    'document-card--selected': props.selectMode && props.selected,
-    'document-card--hover': hover.value
-  }
-})
 
 const showThumbnail = computed(() => props.properties?.includes('thumbnail'))
 const showTitle = computed(() => props.properties?.includes('title'))
 </script>
 
 <template>
-  <div
+  <item-card
     class="document-card"
-    :class="classList"
-    @mouseenter="hover = true"
-    @mouseleave="hover = false"
+    :active="active"
+    :select-mode="selectMode"
+    :selected="selected"
   >
-    <hook
-      name="document-card:before"
-      :bind="{ document }"
-    />
-    <div class="d-flex flex-column align-items-center above-stretched-link">
+    <template #before>
+      <hook
+        name="document-card:before"
+        :bind="{ document }"
+      />
+    </template>
+    <template #start="{ hover }">
       <document-card-checkbox
         v-if="selectMode"
         :model-value="selected"
@@ -92,7 +85,7 @@ const showTitle = computed(() => props.properties?.includes('title'))
         :active="hover"
         @click="showDocumentViewerModal"
       />
-    </div>
+    </template>
     <div class="document-card__properties">
       <hook
         name="document-card-properties:before"
@@ -119,9 +112,9 @@ const showTitle = computed(() => props.properties?.includes('title'))
         :bind="{ document }"
       />
     </div>
-    <div
+    <template
       v-if="!noActions"
-      class="document-card__actions above-stretched-link"
+      #actions
     >
       <slot name="actions">
         <document-actions-group
@@ -131,51 +124,29 @@ const showTitle = computed(() => props.properties?.includes('title'))
           no-close
         />
       </slot>
-    </div>
-    <hook
-      name="document-card:after"
-      :bind="{ document }"
-    />
-  </div>
+    </template>
+    <template #after>
+      <hook
+        name="document-card:after"
+        :bind="{ document }"
+      />
+    </template>
+  </item-card>
 </template>
 
 <style lang="scss">
 .document-card {
-  display: flex;
-  gap: $spacer-sm;
-  padding: $spacer;
-  background: var(--bs-body);
-  border-radius: var(--bs-border-radius);
-  position: relative;
-
-  &:hover,
-  &--hover {
-    background: var(--bs-tertiary-bg-subtle);
-  }
-
-  &--selected:not(&--active) {
-    box-shadow: 0 0 0 1px var(--bs-action-text-emphasis) inset;
-  }
-
-  &--active {
-    box-shadow: 0 0 0 1px var(--bs-primary) inset;
-  }
-
-  &--selected &__properties__title,
-  &--active &__properties__title {
+  &.item-card--selected &__properties__title,
+  &.item-card--active &__properties__title {
     font-weight: 700;
   }
 
-  &__properties {
-    flex: 1;
-
-    &__title {
-      display: block;
-      font-weight: 500;
-      margin-bottom: $spacer-xs;
-      color: inherit;
-      word-break: break-all;
-    }
+  &__properties__title {
+    display: block;
+    font-weight: 500;
+    margin-bottom: $spacer-xs;
+    color: inherit;
+    word-break: break-all;
   }
 }
 </style>
