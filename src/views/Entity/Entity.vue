@@ -1,33 +1,42 @@
 <script setup>
-import { computed, onMounted, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { ButtonIcon } from '@icij/murmur'
+import isNil from 'lodash/isNil'
 import iteratee from 'lodash/iteratee'
+import omitBy from 'lodash/omitBy'
+import zipObject from 'lodash/zipObject'
+
+import IPhCaretLeft from '~icons/ph/caret-left'
 
 import searchEmpty from '@/assets/images/illustrations/search-empty-light.svg'
 import searchEmptyDark from '@/assets/images/illustrations/search-empty-dark.svg'
 import searchError from '@/assets/images/illustrations/app-modal-alert-naming-light.svg'
 import searchErrorDark from '@/assets/images/illustrations/app-modal-alert-naming-dark.svg'
-import EntityCard from '@/components/Entity/EntityCard/EntityCard'
-import EntityCardPlaceholder from '@/components/Entity/EntityCard/EntityCardPlaceholder'
+import EntityEntriesList from '@/components/Entity/EntityEntries/EntityEntriesList'
 import EmptyState from '@/components/EmptyState/EmptyState'
 import PageContainer from '@/components/PageContainer/PageContainer'
-import RowPagination from '@/components/RowPagination/RowPagination'
 import { entitiesIndex } from '@/api/elasticsearch'
 import { useCore } from '@/composables/useCore'
 import { useUrlPageParam } from '@/composables/useUrlPageParam'
+import { DISPLAY as ENTRIES_DISPLAY } from '@/enums/documentFloating'
 import { useEntityStore } from '@/store/modules/entity'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 import { useAppStore } from '@/store/modules'
 
 const { t } = useI18n()
 const route = useRoute()
+const router = useRouter()
 const { core } = useCore()
 const appStore = useAppStore()
 const entityStore = useEntityStore()
 const modelStore = useStructuredEntityModelStore()
 
 const VIEW = 'entityList'
+
+// The URL parameters this page owns: they describe the list, whichever entity is open.
+const LIST_QUERY_KEYS = Object.freeze(['q', 'page', 'perPage', 'sort', 'order'])
 
 const INDEX_SUFFIX = entitiesIndex('')
 
@@ -43,10 +52,28 @@ function hitProject({ _index: index = '' } = {}) {
   return index.endsWith(INDEX_SUFFIX) ? index.slice(0, -INDEX_SUFFIX.length) : null
 }
 
+// Only the parameters this page owns, and joined into a string rather than collected into an
+// array: a getter returning a fresh array is a new identity on every route change, so watch fires
+// even when every value is unchanged.
+const watchedQuery = computed(() => JSON.stringify(LIST_QUERY_KEYS.map(key => route.query[key])))
+
+// Derived from the string above, so it keeps its identity while only the open entity changes:
+// every card link built from it stays the same object and no card re-renders for nothing.
+const listQuery = computed(() => omitBy(zipObject(LIST_QUERY_KEYS, JSON.parse(watchedQuery.value)), isNil))
+
+/**
+ * The route a card opens. It carries the list query so opening an entity neither refreshes nor
+ * resets the list next to it.
+ */
+function entityRoute(hit, project) {
+  return { name: 'entity.view', params: { project, id: hit._id }, query: listQuery.value }
+}
+
 const entries = computed(() => {
   return entityStore.hits
     .map(hit => ({ hit, project: hitProject(hit) }))
     .filter(({ project }) => !!project)
+    .map(({ hit, project }) => ({ hit, project, to: entityRoute(hit, project) }))
 })
 
 /**
@@ -89,20 +116,46 @@ function refresh() {
   return entityStore.search()
 }
 
+const isListRoute = computed(() => route.name === 'entity.list')
+const isEntityRoute = computed(() => route.name === 'entity.view')
+
+/**
+ * A new list (page, sort, page size, query) closes the open entity, as a new search does for
+ * documents: the entity may not be in the new list at all.
+ */
+function closeOpenEntity() {
+  if (!isEntityRoute.value) {
+    return
+  }
+  return router.push({ name: 'entity.list', query: route.query })
+}
+
+function onListQueryChange() {
+  refresh()
+  closeOpenEntity()
+}
+
 // The route renders this view and this view asks the store: nothing else triggers the first load.
 onMounted(refresh)
-// Only the parameters this page owns, and joined into a string rather than collected into an
-// array: a getter returning a fresh array is a new identity on every route change, so watch fires
-// even when every value is unchanged.
-const watchedQuery = computed(() => {
-  const { q, page, perPage, sort, order } = route.query
-  return JSON.stringify([q, page, perPage, sort, order])
+watch(watchedQuery, onListQueryChange)
+
+// Updated by the results column, which gets it from its DocumentFloating: whether the list and
+// the open entity fit side by side.
+const enoughFloatingSpace = ref(false)
+
+// Same rules as document search, without its modal fallback.
+const entriesDisplay = computed(() => {
+  if (enoughFloatingSpace.value) {
+    return ENTRIES_DISPLAY.BOTH
+  }
+  return isEntityRoute.value ? ENTRIES_DISPLAY.END : ENTRIES_DISPLAY.START
 })
-watch(watchedQuery, refresh)
+
+const isEndDisplay = computed(() => entriesDisplay.value === ENTRIES_DISPLAY.END)
 
 const isLoading = computed(() => !entityStore.isReady)
 const isErrored = computed(() => !isLoading.value && !!entityStore.error)
-const isEmpty = computed(() => !isLoading.value && !isErrored.value && !entries.value.length)
+const isEmpty = computed(() => isListRoute.value && !isLoading.value && !isErrored.value && !entries.value.length)
 
 // The spec asks for the message, not a stack: an "it broke" illustration leaves a user with
 // nothing to report.
@@ -110,14 +163,12 @@ const errorMessage = computed(() => entityStore.error?.message ?? String(entityS
 </script>
 
 <template>
-  <page-container class="entity">
-    <entity-card-placeholder
-      v-if="isLoading"
-      class="entity__placeholder"
-      :repeat="3"
-    />
+  <page-container
+    class="entity"
+    fluid
+  >
     <empty-state
-      v-else-if="isErrored"
+      v-if="isErrored"
       :image="searchError"
       :image-dark="searchErrorDark"
       :label="t('entity.errorStateLabel')"
@@ -136,21 +187,26 @@ const errorMessage = computed(() => entityStore.error?.message ?? String(entityS
       :image-dark="searchEmptyDark"
       :label="t('entity.emptyStateLabel')"
     />
-    <template v-else>
-      <div class="entity__entries d-flex flex-column gap-2">
-        <entity-card
-          v-for="{ hit, project } in entries"
-          :key="`${hit._index}/${hit._id}`"
-          :entity="hit._source"
-          :project="project"
-        />
-      </div>
-      <row-pagination
-        v-model:page="page"
-        class="entity__pagination mt-3"
-        :per-page="entityStore.perPage"
-        :total-rows="entityStore.total"
+    <entity-entries-list
+      v-else
+      v-model:page="page"
+      class="entity__entries"
+      :entries="entries"
+      :total="entityStore.total"
+      :per-page="entityStore.perPage"
+      :loading="isLoading"
+      :display="entriesDisplay"
+      @update:enough-space="enoughFloatingSpace = $event"
+    >
+      <button-icon
+        v-if="isEndDisplay"
+        class="entity__back"
+        :icon-left="IPhCaretLeft"
+        :label="t('entity.backToList')"
+        :to="{ name: 'entity.list', query: route.query }"
+        variant="link"
       />
-    </template>
+      <router-view />
+    </entity-entries-list>
   </page-container>
 </template>
