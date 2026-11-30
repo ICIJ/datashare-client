@@ -87,6 +87,18 @@ describe('DocumentEntriesList.vue', () => {
     expect(wrapper.find('.document-card').exists()).toBe(false)
   })
 
+  it('follows the replace hook when it is registered and removed after mount', async () => {
+    const wrapper = mountList()
+    useHooksStore().register({ target: 'document-entries-list:replace', definition: hookedComponent('hooked-replace') })
+    await flushPromises()
+    expect(wrapper.find('.hooked-replace').exists()).toBe(true)
+    expect(wrapper.find('.document-card').exists()).toBe(false)
+    useHooksStore().reset()
+    await flushPromises()
+    expect(wrapper.find('.hooked-replace').exists()).toBe(false)
+    expect(wrapper.find('.document-card').exists()).toBe(true)
+  })
+
   it('renders the header slot and the default slot', () => {
     const wrapper = mountList({ slots: { header: '<div class="test-header" />', default: '<div class="test-end" />' } })
     expect(wrapper.find('.test-header').exists()).toBe(true)
