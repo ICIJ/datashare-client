@@ -2398,6 +2398,11 @@
     "rowRangeFewer": "of 0 documents | of 1 document | to {total} documents",
     "rowRangeCompact": "of 0 documents | of 1 document | of {total} documents"
   },
+  "rowPaginationEntities": {
+    "rowRange": "to {to} of 0 entities | to {to} of 1 entity | to {to} of {total} entities",
+    "rowRangeFewer": "of 0 entities | of 1 entity | to {total} entities",
+    "rowRangeCompact": "of 0 entities | of 1 entity | of {total} entities"
+  },
   "rowPaginationProjects": {
     "rowRange": "to {to} of 0 projects | to {to} of 1 project | to {to} of {total} projects",
     "rowRangeFewer": "of 0 projects | of 1 project | to {total} projects",
