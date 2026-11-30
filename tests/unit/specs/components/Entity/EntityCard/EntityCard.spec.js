@@ -44,7 +44,9 @@ describe('EntityCard.vue', () => {
   })
 
   it('marks the card selected only in select mode', () => {
-    expect(mountCard({ project: 'p', selected: true }).classes()).not.toContain('entity-card--selected')
-    expect(mountCard({ project: 'p', selected: true, selectMode: true }).classes()).toContain('entity-card--selected')
+    expect(mountCard({ project: 'p', selected: true }).classes()).not.toContain('item-card--selected')
+    const classes = mountCard({ project: 'p', selected: true, selectMode: true }).classes()
+    expect(classes).toContain('item-card--selected')
+    expect(classes).toContain('entity-card')
   })
 })

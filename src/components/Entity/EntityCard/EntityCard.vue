@@ -3,6 +3,8 @@ import { computed } from 'vue'
 
 import EntityCardProperties from './EntityCardProperties'
 
+import ItemCard from '@/components/Card/ItemCard'
+
 const props = defineProps({
   entity: {
     type: Object
@@ -46,52 +48,20 @@ const index = computed(() => {
   const fromProject = typeof props.project === 'string' ? props.project : props.project?.name
   return props.index ?? fromProject ?? ''
 })
-
-const classList = computed(() => ({
-  'entity-card--active': props.active,
-  'entity-card--select-mode': props.selectMode,
-  'entity-card--selected': props.selectMode && props.selected
-}))
 </script>
 
 <template>
-  <div
+  <item-card
     class="entity-card"
-    :class="classList"
+    :active="active"
+    :select-mode="selectMode"
+    :selected="selected"
   >
     <entity-card-properties
-      class="entity-card__properties"
       :entity="entity"
       :properties="properties"
       :project="project"
       :index="index"
     />
-  </div>
+  </item-card>
 </template>
-
-<style lang="scss">
-.entity-card {
-  display: flex;
-  gap: $spacer-sm;
-  padding: $spacer;
-  background: var(--bs-body);
-  border-radius: var(--bs-border-radius);
-  position: relative;
-
-  &:hover {
-    background: var(--bs-tertiary-bg-subtle);
-  }
-
-  &--selected:not(&--active) {
-    box-shadow: 0 0 0 1px var(--bs-action-text-emphasis) inset;
-  }
-
-  &--active {
-    box-shadow: 0 0 0 1px var(--bs-primary) inset;
-  }
-
-  &__properties {
-    flex: 1;
-  }
-}
-</style>
