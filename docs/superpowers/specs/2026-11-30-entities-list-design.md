@@ -1,0 +1,171 @@
+# Entities list: results column, open entity, toolbar
+
+Implements ICIJ/datashare#2508 (story of epic ICIJ/datashare#2495), in three stacked PRs on top
+of `feat/entity-ontology` (#557), gh stack #574.
+
+Mockup: Figma file Datashare, frame "23.0 - 1400 - I see entities" (node 12049:82190).
+Results column variants: frame ItemEntriesList (node 4436:38731).
+
+## Intent
+
+Today `/entities` (`src/views/Entity/Entity.vue`) is a plain stack of `EntityCard`s with a
+`RowPagination` below. The mockup makes it the same screen as document search: a results column on
+the left, the opened entity on the right, a toolbar on top. Users should recognise the search page
+and move between the two without relearning anything.
+
+The document results column (`DocumentEntriesList`) is the template. Its generic shell is extracted
+once, as `ItemCard` was for cards (PR #573), so documents and entities share one implementation.
+
+## Goals
+
+1. `ItemEntriesList`: the generic results column, extracted from `DocumentEntriesList`;
+   `DocumentEntriesList` rebuilt on it with no visible or behavioural change.
+2. `EntityEntriesList` on `ItemEntriesList`: entity cards in the column, a header like the
+   documents one, clicking a card opens the entity in the right panel (a child route), the open
+   card is active and scrolled into view.
+3. `EntityToolbar`: the search input ("Type entities") drives `q`; the Filters button, the
+   search breadcrumb toggle and the project selector are displayed like on document search but
+   inactive.
+
+## Non-goals (set aside, placeholder where they have a visible spot)
+
+| Set aside | Placeholder |
+| --- | --- |
+| Entity detail panel content (counters, properties, "N documents mention this entity"), ICIJ/datashare#2509 | `EntityViewPlaceholder`: entity caption, project, and a line saying the detail comes later |
+| Filters behaviour | `ButtonToggleFilters` rendered disabled |
+| Search breadcrumb behaviour | `ButtonToggleSearchBreadcrumb` rendered disabled |
+| Project selector behaviour (the list already queries every project of the user) | `SearchBarInputDropdownForProjects` rendered disabled |
+| Select mode, checkboxes, batch download | none: the header shows no batch toggle and no download button |
+| Card actions (star, share, download, expand) | none |
+| Mentions / Documents counters on the card | none (not in the index today) |
+| Grid and table layouts | none: list only; the settings panel gains no layout section |
+| Modal fallback when the column is too narrow | none: narrow screens show the column or the panel, as `DISPLAY` already does |
+
+"Advanced" (advanced search) is removed from the entities toolbar, not deferred.
+
+## Anti-goals
+
+- Any visible or behavioural change on document search (PR 1 is a pure refactor).
+- `SearchBar` / `SearchToolbar` writing to the document search store from the entities page.
+- Entity hooks reusing the `document-entries-list:*` names (a document plugin must not show up on
+  the entities page).
+
+## Constraints
+
+- Stack: PR 1 on `feat/entity-ontology`, PR 2 on PR 1, PR 3 on PR 2; insert them into gh stack
+  #574 with `gh stack unstack` / `init` / `submit --auto` (stacked PRs cannot be retargeted with
+  `gh pr edit --base`).
+- Commits `type(scope): summary ICIJ/datashare#2508`, small and dependency-ordered.
+- `DocumentEntriesList` keeps the `.document-card[data-entry-id][data-entry-index]` scroll
+  selector working, its hooks (`document-entries-list:replace`, `document-entries-list:before`),
+  its `v-memo` key and its scoped styles' effect.
+- The entity list key includes the project: `${hit._index}/${hit._id}` (ES `_id` is only unique
+  within an index).
+- Each card's project comes from its hit's `_index` (`hitProject` in `Entity.vue`).
+- Example data uses `example.com` / `example.org`, never `icij`.
+
+## Approaches considered
+
+- **A. Generic `ItemEntriesList` with thin wrappers** (picked). Mirrors the `ItemCard` extraction;
+  document search unchanged; entity pages get their own names and hooks.
+- B. Make `DocumentEntriesList` generic in place with an entry slot. Fewer files, but entity pages
+  carry "Document" names and `document-entries-list:*` hooks, so document plugins leak onto them.
+- C. Reuse `SearchToolbar` / `SearchBar` behind props. Fastest toolbar, but both are wired to the
+  document search store (`searchStore.setQuery`, `setIndices`); every behaviour needs a guard.
+
+## Design
+
+### PR 1: `refactor(entries): extract ItemEntriesList`
+
+`src/components/Item/ItemEntriesList.vue` holds what `DocumentEntriesList` has that is not about
+documents:
+
+- `DocumentFloating` with `no-reduce no-expand fill`, prop `display` (same validator), and the
+  `:deep` separator / floating styles.
+- Start column: header slot (sticky as today), list container (`__start__list`, scrolls), a
+  `before` slot at the top of the list, then one of three states:
+  - `loading` prop true: `#placeholder` slot;
+  - `entries.length`: `#entry="{ entry }"` scoped slot, once per entry (the slot owns the key,
+    `v-memo` and the card);
+  - otherwise: `#empty` slot.
+- A `replace` slot that, when given, replaces the whole start content (for the
+  `document-entries-list:replace` hook).
+- End column: default slot.
+- `scrollIntoView(selector)`: exposed method; scrolls the first match inside the list container
+  with the current offset (-200), duration (500, 0 under reduced motion) and `vue-scrollto`.
+- Class names move from `document-entries-list__*` to `item-entries-list__*`; the CSS custom
+  properties follow (`--item-entries-list-*`).
+
+`DocumentEntriesList` becomes a wrapper: `<item-entries-list class="document-entries-list">`,
+passing its hooks into `replace` / `before`, its `DocumentCardPlaceholder` into `placeholder`, the
+`documentEntries.noMatches` paragraph into `empty`, and `DocumentCard` (with the existing
+`v-model:selected`, `v-memo`, `data-entry-*`) into `entry`. It keeps `watchDocument` and calls the
+exposed `scrollIntoView` with the document selector.
+
+### PR 2: `feat(entity): open an entity in the results column`
+
+- Route: child of `entity.list`, `name: 'entity.view'`, `path: ':project/:id'`, `props: true`,
+  component `src/views/Entity/EntityView/EntityViewPlaceholder.vue`.
+- `src/components/Entity/EntityEntries/EntityEntriesList.vue` on `ItemEntriesList`:
+  - header: total and compact pagination, wording "entities" (new i18n key), no batch toggle, no
+    download;
+  - placeholder: `EntityCardPlaceholder`; empty: the existing `entity.emptyStateLabel` text;
+  - entry: `EntityCard` wrapped in a `router-link` (or with a stretched link) to
+    `{ name: 'entity.view', params: { project, id: hit._id } }`, `active` when the current route
+    is `entity.view` with the same project and id, `data-entry-id` / `data-entry-project` for the
+    scroll selector;
+  - scrolls the active card into view when the route params change.
+- `Entity.vue` renders `EntityEntriesList` instead of the card stack and `RowPagination`;
+  `<router-view>` goes in the end column. `display` follows `Search.vue`'s `entriesDisplay` logic
+  (`START` on the list route without enough space, `END` on the entity route without enough
+  space, `BOTH` otherwise), without the modal branch.
+- **List state while an entity is open** (my call, mirroring document search): the card link
+  carries the current list query (`q`, `page`, `perPage`, `sort`, `order`), so opening an entity
+  does not refresh or reset the list. Paging, sorting, changing per-page, and submitting a new `q`
+  (PR 3) go back to `entity.list` with the new query, closing the open entity, as
+  `useUrlPageFromWithStore` with `to: { name: 'search' }` and the `SearchBar` submit do. The
+  `watchedQuery` refresh in `Entity.vue` stays keyed on the query only, so switching entities does
+  not refetch the list.
+- **Back to the list on a narrow screen** (my call, mirroring `ButtonBackToSearch` in `Search.vue`):
+  when `display` is `END`, the end column shows a back button to `entity.list` with the current
+  query, above the placeholder; new i18n key for its label.
+- **Error and empty states** (my call, mirroring `Search.vue`): the toolbar (PR 3) stays visible;
+  the error stays a full-page `EmptyState` with the error message, outside the column; the
+  illustrated full-page empty state stays for the list route with no results; the column's
+  `#empty` text covers the remaining case (an entity route open over an empty page).
+- `EntityViewPlaceholder` shows the entity caption (`entityCaption` from `useEntityProperties`)
+  and the project from the matching hit in `entityStore.hits`; if the hit is not in the current
+  page (deep link), it shows the id. Plus one line saying the details come with the next version.
+
+### PR 3: `feat(entity): add the entities toolbar`
+
+`src/components/Entity/EntityToolbar/EntityToolbar.vue`, laid out like `SearchToolbar`:
+
+- `ButtonToggleFilters` and `ButtonToggleSearchBreadcrumb`, disabled;
+- `SearchBarInput` with placeholder "Type entities" (new i18n key), bound to the `q` URL query
+  (submitting resets `page` to 1); the existing `watchedQuery` in `Entity.vue` refreshes the list;
+- `SearchBarInputDropdownForProjects`, disabled, showing the user's projects;
+- `ButtonToggleSettings` opening the existing `EntityListSettings`.
+
+No "Advanced" button.
+
+## Testing
+
+- PR 1: an `ItemEntriesList` spec (slot per state, `replace` wins, `scrollIntoView` targets the
+  list container). `DocumentEntriesList` has no spec today (only `DocumentEntriesHeader.spec.js`
+  exists), so its parity spec (root class, hooks, placeholder, empty text, entry attributes, scroll
+  selector) is written and passing against the current component before the refactor starts.
+- PR 2: route resolves `entity.view`; clicking a card navigates and keeps the list query; paging
+  from an open entity returns to `entity.list`; the card for the route is active; placeholder shows
+  caption and project, and the id for an unknown hit; back button only in `END` display; error
+  message still rendered.
+- PR 3: typing and submitting sets `q` and `page=1`; the three inactive controls are disabled.
+- Storybook: `ItemEntriesList` stories (list, loading, empty), `EntityEntriesList`,
+  `EntityToolbar`.
+
+## Left to the builder
+
+- Exact i18n wording ("to 25 of 1,234 entities", "Type entities", the placeholder line).
+- Whether the card link is a wrapping `router-link` or a stretched link inside `EntityCard`.
+- Whether `ItemEntriesList` lives in `src/components/Item/` or `src/components/Card/` (next to
+  `ItemCard`); pick one and keep `ItemCard` where it is.
