@@ -6,7 +6,7 @@
     "submit": "Guardar",
     "save": "Guardar",
     "reset": "Reiniciar",
-    "search": "Search",
+    "search": "Buscar",
     "you": "{username} (tú)",
     "building": "Nuestro equipo todavía está fabricando algo impresionante para esta página. ¡Vuelve más tarde!"
   },
@@ -50,7 +50,7 @@
     "okTitle": "Sí"
   },
   "appSpinner": {
-    "loading": "Loading..."
+    "loading": "Cargando..."
   },
   "appPopoverHeader": {
     "close": "Cerrar"
@@ -59,15 +59,15 @@
     "label": "Agregar nueva"
   },
   "buttonBackToSearch": {
-    "label": "Back"
+    "label": "Volver"
   },
   "buttonTogglePathTreeView": {
     "list": "Vista de lista",
     "tree": "Vista de árbol"
   },
   "buttonToggleContentTypesView": {
-    "flat": "File types view",
-    "grouped": "File types by categories view"
+    "flat": "Vista de tipos de archivo",
+    "grouped": "Vista de tipos de archivos por categoría"
   },
   "buttonToggleSettings": {
     "label": "Configuración"
@@ -129,8 +129,8 @@
   },
   "dismissableContentWarningToggler": {
     "title": "Content Warning",
-    "description": "This media may contain sensitive content that some people may find disturbing or offensive.",
-    "toggle": "Show anyway"
+    "description": "Este elemento multimedia puede incluir contenido sensible que algunas personas pueden encontrar perturbador u ofensivo.",
+    "toggle": "Mostrar de todas formas"
   },
   "dismissableToastBody": {
     "close": "Cerrar"
@@ -153,8 +153,8 @@
     "danger": "Fallo",
     "warning": "Cuidado",
     "info": "Información",
-    "pending": "Pending",
-    "created": "Pending",
+    "pending": "Pendiente",
+    "created": "Pendiente",
     "queued": "En cola",
     "running": "En ejecución",
     "draft": "Borrador"
@@ -175,9 +175,9 @@
     "download": "Descargar",
     "downloadWithoutMetadata": "Descargar sin metadatos",
     "downloadExtractText": "Descargar el texto",
-    "downloadMarkdown": "Download markdown",
-    "downloadMarkdownError": "The markdown could not be downloaded.",
-    "downloadTranslatedText": "Download text translation",
+    "downloadMarkdown": "Descargar Markdown",
+    "downloadMarkdownError": "El Markdown no pudo ser descargado.",
+    "downloadTranslatedText": "Descargar traducción del texto",
     "downloadRoot": "Descargar raíz",
     "sectionTitle": "¿Cuál es el título del documento?",
     "sectionContentType": "¿Cuál es el tipo del documento?",
@@ -187,10 +187,10 @@
     "alert": "This document was extracted from another document. To reindex it, Datashare needs to reprocess the parent document. Depending on the file size and the selected options, this may take some time."
   },
   "documentDropdownReindexModal": {
-    "title": "Reindex this document",
-    "okTitle": "Reindex",
-    "formLanguage": "Document language",
-    "formOcr": "Extract text from images and PDFs (OCR)"
+    "title": "Reindizar este documento",
+    "okTitle": "Reindizar",
+    "formLanguage": "Idioma del documento",
+    "formOcr": "Extraer texto de imágenes y PDFs (OCR)"
   },
   "entityPopoverInfo": {
     "content": "Esta entidad fue extraída con:",
@@ -214,41 +214,41 @@
     "code": "Error {code}",
     "reasons": {
       "notFound": {
-        "label": "Page",
-        "title": "This page doesn't exist",
-        "cause": "The link may be broken or mistyped."
+        "label": "Página",
+        "title": "Esta página no existe",
+        "cause": "Es posible que el enlace esté roto o mal escrito."
       },
       "forbidden": {
-        "label": "Access",
-        "title": "This page isn't available to you",
-        "cause": "Your role or Datashare's mode doesn't allow it."
+        "label": "Acceso",
+        "title": "Esta página no está disponible para ti",
+        "cause": "Tu rol o el modo de Datashare no lo permiten."
       },
       "noProjects": {
-        "label": "Projects",
-        "title": "You don't have any project yet",
-        "cause": "Ask your administrator to give you access."
+        "label": "Proyectos",
+        "title": "Aún no tienes ningún proyecto",
+        "cause": "Pide a tu administrador que te dé acceso."
       },
       "serverUnreachable": {
-        "label": "Server",
-        "title": "Datashare can't reach its server",
-        "cause": "It may be restarting. Wait a moment and try again."
+        "label": "Servidor",
+        "title": "Datashare no puede conectar con el servidor",
+        "cause": "Puede que se esté reiniciando. Espera un momento e inténtalo de nuevo."
       },
       "document": {
-        "label": "Document",
-        "title": "We couldn't open this document",
-        "cause": "It may have been deleted, or the link may point to the wrong project."
+        "label": "Documento",
+        "title": "No pudimos abrir este documento",
+        "cause": "Puede haber sido eliminado, o el enlace puede apuntar al proyecto equivocado."
       }
     },
     "logout": "Cerrar sesión",
     "actions": {
-      "retry": "Try again",
-      "back": "Back"
+      "retry": "Inténtelo de nuevo",
+      "back": "Volver"
     },
     "faq": "Preguntas frecuentes (FAQ)",
     "userGuides": "Guía del Usuario",
     "help": "Pedir ayuda",
-    "copyDetails": "Copy details",
-    "troubleshootingDetails": "Troubleshooting details"
+    "copyDetails": "Copiar detalles",
+    "troubleshootingDetails": "Detalles de resolución de problemas"
   },
   "filtersPanelToggler": {
     "label": "Cerrar filtros"
@@ -259,14 +259,14 @@
     "exclude": "Excluir"
   },
   "filtersPanelSectionFilterEntry": {
-    "lock": "Lock this filter value",
-    "unlock": "Unlock this filter value"
+    "lock": "Bloquear este valor de filtro",
+    "unlock": "Desbloquear este valor de filtro"
   },
   "filtersPanelSectionFilterTitleToggler": {
     "toggle": "Conmutar filtro"
   },
   "contentTypesCategoryName": {
-    "toggle": "Toggle the {category} category"
+    "toggle": "Expandir o contraer la categoría {category}"
   },
   "filtersPanelSearch": {
     "placeholder": "Filtros de búsqueda"
@@ -325,13 +325,13 @@
     }
   },
   "role": {
-    "instance_admin": "Instance admin",
-    "domain_admin": "Domain admin",
+    "instance_admin": "Admin de instancia",
+    "domain_admin": "Admin de dominio",
     "project_admin": "Admin",
     "project_editor": "Editor",
-    "project_member": "Member",
-    "project_visitor": "Visitor",
-    "no_role": "No role"
+    "project_member": "Participante",
+    "project_visitor": "Visitante",
+    "no_role": "Sin rol"
   },
   "searchFormControl": {
     "submitLabel": "Buscar"
@@ -452,12 +452,12 @@
   },
   "documentUserTagsAction": {
     "placeholder": "Añadir etiquetas",
-    "addError": "Failed to add tags"
+    "addError": "Error al añadir etiquetas"
   },
   "documentMetadataActions": {
     "copy": "Copiar este valor de metadatos",
-    "copyKey": "Copy metadata key",
-    "copySearch": "Copy metadata as search query",
+    "copyKey": "Copiar esta clave de metadatos",
+    "copySearch": "Copiar los metadatos como consulta de búsqueda",
     "search": "Buscar este valor de metadatos",
     "pin": "Anclar estos metadatos"
   },
@@ -483,51 +483,51 @@
   "documentContent": {
     "noContent": "No se extrajo contenido de este documento",
     "view": {
-      "markdown": "Formatted",
-      "text": "Plain text",
-      "translationTooltip": "Translations are only available as plain text",
-      "oversizedTooltip": "The formatted view of this document is very large and may be slow to display",
-      "ariaLabel": "Text rendering"
+      "markdown": "Con formato",
+      "text": "Texto sin formato",
+      "translationTooltip": "Las traducciones solo están disponibles como texto sin formato",
+      "oversizedTooltip": "La vista formateada de este documento es muy grande y puede tardar en mostrarse",
+      "ariaLabel": "Renderizado de texto"
     }
   },
   "documentContentMarkdown": {
-    "error": "The formatted view of this page could not be loaded.",
-    "retry": "Try again",
-    "fallback": "View as plain text"
+    "error": "No se ha podido cargar la vista con formato de esta página.",
+    "retry": "Intentar de nuevo",
+    "fallback": "Ver como texto sin formato"
   },
   "documentViewerArchive": {
-    "empty": "This archive has no extracted files.",
-    "error": "The content of this archive could not be loaded.",
-    "limit": "Showing the first {n} of {total} files.",
-    "more": "Show {n} of {left} more files"
+    "empty": "Este archivo no tiene archivos extraídos.",
+    "error": "No se ha podido cargar el contenido de este archivo.",
+    "limit": "Se muestran los primeros {n} de {total} archivos.",
+    "more": "Mostrar {n} más de los {left} restantes"
   },
   "documentViewerImage": {
-    "rotateCounterClockwise": "Rotate 90° to the left",
-    "rotateClockwise": "Rotate 90° to the right"
+    "rotateCounterClockwise": "Girar 90° a la izquierda",
+    "rotateClockwise": "Girar 90° a la derecha"
   },
   "documentViewerPdf": {
     "rotation": {
-      "clockwise": "Rotate clockwise",
-      "counterClockwise": "Rotate counterclockwise"
+      "clockwise": "Girar en sentido horario",
+      "counterClockwise": "Girar en sentido antihorario"
     },
     "scale": {
-      "fit": "Fit to page",
-      "width": "Fit to width",
+      "fit": "Ajustar a la página",
+      "width": "Ajustar al ancho",
       "zoom": "Zoom",
-      "zoomIn": "Zoom in",
-      "zoomOut": "Zoom out"
+      "zoomIn": "Acercar",
+      "zoomOut": "Alejar"
     },
-    "error": "Something went wrong while loading the PDF document.",
-    "switch": "Switch to built-in viewer"
+    "error": "Algo salió mal al cargar el documento PDF.",
+    "switch": "Cambiar al visor integrado"
   },
   "documentViewerPdfEmbedded": {
-    "switch": "Switch to Datashare viewer"
+    "switch": "Cambiar al visor de Datashare"
   },
   "documentViewerPdfNavDropdownEmbed": {
-    "switch": "Switch to built-in viewer"
+    "switch": "Cambiar al visor integrado"
   },
   "displayRepositoryType": {
-    "fs": "file system",
+    "fs": "sistema de archivos",
     "s3": "Amazon S3",
     "azure": "Azure",
     "gcs": "Google Cloud Storage",
@@ -535,13 +535,13 @@
     "url": "URL"
   },
   "displayEsDistribution": {
-    "elasticsearch": "Elasticsearch",
+    "elasticsearch": "ElasticSearch",
     "opensearch": "OpenSearch"
   },
   "documentViewTabs": {
     "text": "Texto",
     "viewer": "Vista previa",
-    "play": "Play",
+    "play": "Reproducir",
     "metadata": "Metadatos",
     "entities": "Entidades"
   },
@@ -557,19 +557,19 @@
     "contentTypeCategory": "Categorías de tipos de archivo",
     "contentTypeCategoryItem": {
       "AUDIO": "Audio",
-      "VIDEO": "Video",
-      "IMAGE": "Image",
-      "DOCUMENT": "Document",
-      "EMAIL": "Email",
-      "PRESENTATION": "Presentation",
-      "SPREADSHEET": "Spreadsheet",
-      "OTHER": "Other"
+      "VIDEO": "Vídeo",
+      "IMAGE": "Imagen",
+      "DOCUMENT": "Documento",
+      "EMAIL": "Correo electrónico",
+      "PRESENTATION": "Presentación",
+      "SPREADSHEET": "Hoja de cálculo",
+      "OTHER": "Otro"
     },
     "fileTypes": {
       "legacyIndex": {
-        "title": "Category grouping unavailable",
-        "description": "This project was indexed without file type categories.",
-        "descriptionPlural": "Some of these projects were indexed without file type categories."
+        "title": "Agrupación de categorías no disponible",
+        "description": "Este proyecto se ha indexado sin categorías de tipos de archivo.",
+        "descriptionPlural": "Algunos de estos proyectos se han indexado sin categorías de tipos de archivo."
       }
     },
     "language": "Idiomas",
@@ -832,7 +832,7 @@
     "starred": "Documentos han sido agregados como favoritos.",
     "unstarred": "Documentos han sido removidos de favoritos.",
     "notAvailable": "La vista previa no está disponible para este archivo.",
-    "tooLargeToPreview": "This document is too large to preview.",
+    "tooLargeToPreview": "Este documento es demasiado grande para previsualizarlo.",
     "namedEntitiesNotFound": "No se han encontrado entidades identificadas",
     "namedEntitiesNotSearched": "<p>Documento no analizado. Para buscar entidades identificadas, vaya a <a class=\\\"fw-bold\\\" href=\\\"{indexingLink}\\\">@:{'menu.analyse'}</a> y comience una nueva tarea \\\"@:{'indexing.findNamedEntities'}\\\".</p>",
     "namedEntitiesNotSearchedLink": "iniciar una nueva tarea",
@@ -906,8 +906,8 @@
     "nullOption": "Detectar automáticamente (por defecto)"
   },
   "ocrVariant": {
-    "chi_sim": "Chinese (Simplified)",
-    "chi_tra": "Chinese (Traditional)"
+    "chi_sim": "Chino (Simplificado)",
+    "chi_tra": "Chino (Tradicional)"
   },
   "taskDocumentsFormOcrAlert": {
     "useDefault": "Se utiliza el idioma OCR por defecto.",
@@ -927,8 +927,8 @@
     "browse": "Explorar"
   },
   "formInputPassword": {
-    "show": "Show password",
-    "hide": "Hide password"
+    "show": "Mostrar contraseña",
+    "hide": "Ocultar contraseña"
   },
   "formControlSearch": {
     "placeholder": "Buscar..."
@@ -979,10 +979,10 @@
     "title": "Iniciar sesión",
     "switchLanguage": "Cambiar idioma",
     "tagline": "Plataforma de búsqueda y descubrimiento de ICIJ",
-    "username": "Username",
-    "password": "Password",
-    "submit": "Sign in",
-    "error": "Invalid username or password."
+    "username": "Nombre de usuario/a",
+    "password": "Contraseña",
+    "submit": "Iniciar sesión",
+    "error": "Nombre de usuario/a o contraseña no válidos."
   },
   "loginLocaleDropdownSelector": {
     "label": "Cambiar idioma:"
@@ -1007,8 +1007,8 @@
     "noResults": "Sin resultados.",
     "emptyStateLabel": "Aún no has iniciado ninguna tarea. {link}",
     "emptyStateLabelLink": "Leer más.",
-    "removeSuccess": "Task has been removed",
-    "removeError": "Task has not been removed",
+    "removeSuccess": "La tarea ha sido eliminada",
+    "removeError": "La tarea no ha sido eliminada",
     "settings": {
       "createdAt": "Creado el",
       "name": "Nombre",
@@ -1193,11 +1193,11 @@
         },
         "unavailableAlert": "This download has expired per your admin's retention settings",
         "truncatedAlert": {
-          "sizeLimit": "Results were truncated after reaching the {reason} ({limit}).",
-          "fileCountLimit": "Results were truncated after reaching the {reason} ({limit}).",
+          "sizeLimit": "Los resultados se han recortado al alcanzar el {reason} ({limit}).",
+          "fileCountLimit": "Los resultados se han recortado al alcanzar el {reason} ({limit}).",
           "reasons": {
-            "sizeLimit": "Size limit",
-            "fileCountLimit": "Maximum number of documents"
+            "sizeLimit": "Límite de tamaño",
+            "fileCountLimit": "Número máximo de documentos"
           }
         }
       }
@@ -1282,8 +1282,8 @@
         },
         "submit": "Crear",
         "submitError": "Algo salió mal, no se puede ejecutar la búsqueda por lotes.",
-        "readError": "Unable to read the queries file. Select it again and retry.",
-        "recommendedByError": "Unable to load the documents recommended by the selected users.",
+        "readError": "No se ha podido leer el archivo de consultas. Vuelve a seleccionarlo e inténtalo de nuevo.",
+        "recommendedByError": "No se han podido cargar los documentos recomendados por las personas seleccionadas.",
         "submitSuccess": "Búsqueda por lote creada con éxito.",
         "editError": "Algo salió mal, no se puede actualizar la búsqueda por lotes.",
         "editSuccess": "Búsqueda por lote actualizada con éxito."
@@ -1390,7 +1390,7 @@
     "delete": "Eliminar",
     "edit": "Editar",
     "search": "Buscar",
-    "manageRoles": "Manage roles"
+    "manageRoles": "Gestionar roles"
   },
   "textTruncate": {
     "seeLess": "Ver menos",
@@ -1398,7 +1398,7 @@
   },
   "pageSettings": {
     "title": "Configuración de página",
-    "reset": "Reset all"
+    "reset": "Restablecer todo"
   },
   "pageSettingsSectionGroupAll": {
     "label": "Todos"
@@ -1430,7 +1430,7 @@
     "updatedOn": "Actualizado el",
     "links": "Enlaces",
     "actions": "Acciones",
-    "userRole": "Your role"
+    "userRole": "Tu rol"
   },
   "projectRowActions": {
     "edit": "Editar proyecto",
@@ -1479,9 +1479,9 @@
   "projectViewEdit": {
     "title": "Editar proyecto",
     "tabs": {
-      "details": "Details and documents",
-      "pathBanners": "Banners",
-      "users": "Users"
+      "details": "Detalles y documentos",
+      "pathBanners": "Avisos",
+      "users": "Participantes"
     },
     "notify": {
       "update": {
@@ -1493,71 +1493,71 @@
     },
     "submit": "Guardar",
     "pathBanners": {
-      "add": "Add banner",
-      "edit": "Edit",
-      "editTitle": "Edit banner",
-      "cancel": "Cancel",
-      "empty": "No banners yet. Click \"Add banner\" to create one.",
-      "save": "Save",
-      "reset": "Reset",
-      "description": "Use banner to display contextualized information on top of all documents of a specified path.",
-      "previewTitle": "Preview",
-      "noPathSelected": "No path selected",
+      "add": "Añadir aviso",
+      "edit": "Editar",
+      "editTitle": "Editar aviso",
+      "cancel": "Cancelar",
+      "empty": "Todavía no hay avisos. Haz clic en \"Añadir aviso\" para crear uno.",
+      "save": "Guardar",
+      "reset": "Restablecer",
+      "description": "Usa los avisos para mostrar información contextual sobre todos los documentos de una ruta determinada.",
+      "previewTitle": "Vista previa",
+      "noPathSelected": "Sin ruta seleccionada",
       "fields": {
         "sensitiveContent": {
-          "label": "Sensitive content",
+          "label": "Contenido sensible",
           "description": "Sensitive-content banner adds a blurred overlay on top of the content of documents and asks users before viewing"
         },
         "path": {
-          "label": "Path",
+          "label": "Ruta",
           "description": "Select on which path the banner will be displayed"
         },
         "text": {
-          "label": "Content",
-          "placeholder": "Text content for the banner",
-          "useDefaultText": "Use default text"
+          "label": "Contenido",
+          "placeholder": "Texto del aviso",
+          "useDefaultText": "Usar texto por defecto"
         },
         "variant": {
-          "label": "Type"
+          "label": "Tipo"
         }
       },
       "notify": {
         "create": {
-          "succeedBody": "Banner created",
-          "failedBody": "Failed to create banner"
+          "succeedBody": "Aviso creado",
+          "failedBody": "Error al crear el aviso"
         },
         "update": {
-          "succeedBody": "Banner saved",
-          "failedBody": "Failed to save banner"
+          "succeedBody": "Aviso guardado",
+          "failedBody": "Error al guardar el aviso"
         },
         "delete": {
-          "succeedBody": "Banner deleted",
-          "failedBody": "Failed to delete banner"
+          "succeedBody": "Aviso borrado",
+          "failedBody": "Error al eliminar el aviso"
         }
       }
     },
     "users": {
-      "empty": "No users yet.",
-      "listUnsupported": "The users provider configured on this server can't list accounts, so they can't be shown here.",
-      "fetchError": "Failed to load users for this project.",
-      "noResults": "No users match your search.",
+      "empty": "Todavía no hay participantes.",
+      "listUnsupported": "El proveedor de cuentas configurado en este servidor no permite listarlas, así que no se pueden mostrar aquí.",
+      "fetchError": "Error al cargar a los participantes de este proyecto.",
+      "noResults": "No hay participantes que coincidan con tu búsqueda.",
       "fields": {
         "uid": {
-          "label": "Username"
+          "label": "Nombre de usuario/a"
         },
         "name": {
-          "label": "Name"
+          "label": "Nombre"
         },
         "email": {
-          "label": "Email"
+          "label": "Correo electrónico"
         },
         "role": {
-          "label": "Role"
+          "label": "Rol"
         }
       },
       "roleSelect": {
-        "save": "Save",
-        "cancel": "Cancel",
+        "save": "Guardar",
+        "cancel": "Cancelar",
         "saveSuccess": "Roles updated successfully",
         "saveError": "Failed to update roles. Please try again.",
         "changedCount": "0 roles changed | 1 role changed | {count} roles changed"
@@ -1776,144 +1776,144 @@
       },
       "create": {
         "title": "Create user",
-        "confirm": "Create and manage roles",
-        "saveSuccess": "User created",
-        "saveError": "Failed to create user.",
-        "saveErrorConflict": "This username is already taken.",
+        "confirm": "Crear y administrar roles",
+        "saveSuccess": "Cuenta creada",
+        "saveError": "Error al crear la cuenta.",
+        "saveErrorConflict": "Este nombre de usuario/a ya está en uso.",
         "fields": {
           "username": {
-            "label": "Username",
-            "placeholder": "Username"
+            "label": "Nombre de usuario/a",
+            "placeholder": "Nombre de usuario/a"
           },
           "email": {
-            "label": "Email",
-            "placeholder": "Email"
+            "label": "Correo electrónico",
+            "placeholder": "Correo electrónico"
           },
           "name": {
-            "label": "Name",
-            "placeholder": "Name"
+            "label": "Nombre",
+            "placeholder": "Nombre"
           },
           "password": {
-            "label": "Password",
-            "placeholder": "Password"
+            "label": "Contraseña",
+            "placeholder": "Contraseña"
           },
           "confirmPassword": {
-            "label": "Confirm password",
-            "placeholder": "Confirm password",
-            "mismatch": "Passwords do not match."
+            "label": "Confirmar la contraseña",
+            "placeholder": "Confirmar la contraseña",
+            "mismatch": "Las contraseñas no coinciden."
           }
         }
       },
       "edit": {
-        "title": "Edit {uid}",
-        "confirm": "Save changes",
-        "saveSuccess": "User updated",
-        "saveError": "Failed to update user.",
-        "resetPassword": "Reset password",
+        "title": "Editar {uid}",
+        "confirm": "Guardar los cambios",
+        "saveSuccess": "Cuenta actualizada",
+        "saveError": "Error al actualizar la cuenta.",
+        "resetPassword": "Restablecer contraseña",
         "fields": {
           "username": {
-            "label": "Username"
+            "label": "Nombre de usuario/a"
           },
           "name": {
-            "label": "Name",
-            "placeholder": "Name"
+            "label": "Nombre",
+            "placeholder": "Nombre"
           },
           "email": {
-            "label": "Email",
-            "placeholder": "Email",
+            "label": "Correo electrónico",
+            "placeholder": "Correo electrónico",
             "invalid": "Introduce una dirección de correo electrónico válida."
           },
           "password": {
-            "label": "Password",
-            "placeholder": "Password"
+            "label": "Contraseña",
+            "placeholder": "Contraseña"
           },
           "confirmPassword": {
-            "label": "Confirm password",
-            "placeholder": "Confirm password",
-            "mismatch": "Passwords do not match."
+            "label": "Confirmar contraseña",
+            "placeholder": "Confirmar contraseña",
+            "mismatch": "Las contraseñas no coinciden."
           }
         }
       },
       "deleteModal": {
-        "title": "Delete user {name}?",
+        "title": "¿Eliminar la cuenta de {name}?",
         "body": {
-          "intro": "This action cannot be undone. Deleting this account will:",
+          "intro": "Esta acción no se puede deshacer. Al eliminar esta cuenta:",
           "rolesRevoked": "<strong>remove</strong> all of their role grants (project, domain and instance);",
-          "rolesRevokedVerb": "remove",
+          "rolesRevokedVerb": "se retirarán",
           "dataDeleted": "<strong>delete</strong> all their personal data (stars, history, tags, saved searches etc.) across all projects;",
-          "dataDeletedVerb": "delete",
+          "dataDeletedVerb": "se eliminarán",
           "tasksKept": "<strong>keep</strong> their tasks and task results.",
-          "tasksKeptVerb": "keep"
+          "tasksKeptVerb": "se conservarán"
         },
-        "confirm": "Delete user",
-        "success": "User deleted successfully",
-        "error": "Failed to remove user. Please try again."
+        "confirm": "Eliminar cuenta",
+        "success": "Cuenta eliminada con éxito",
+        "error": "Error al eliminar la cuenta. Inténtalo de nuevo."
       },
-      "notFound": "User {uid} does not exist.",
+      "notFound": "La cuenta {uid} no existe.",
       "rolesModal": {
-        "title": "Manage roles for {uid}",
-        "close": "Close",
+        "title": "Gestionar los roles de {uid}",
+        "close": "Cerrar",
         "empty": "This user has no project role grants yet.",
-        "searchPlaceholder": "Search scopes",
-        "noResults": "No project or role matches your search.",
-        "selectScope": "Select scope",
-        "scopePickerDisabledWideRole": "This user already has a role covering every project. Revoke it first to grant a project-specific role.",
-        "scopePickerDisabledWideRoleUnrevocable": "This user already has the widest role available here.",
-        "scopePickerDisabledNoOptions": "This user already has a role on every available project.",
-        "scopePickerDisabledNoViewerScope": "You need instance admin rights to grant an instance-wide or domain-wide role here, and project-specific roles aren't available under this authentication mode.",
-        "scopeColumn": "Scope",
-        "roleColumn": "Role",
+        "searchPlaceholder": "Buscar ámbitos",
+        "noResults": "No hay proyectos ni roles que coincidan con tu búsqueda.",
+        "selectScope": "Selecciona el ámbito",
+        "scopePickerDisabledWideRole": "Esta persona ya tiene un rol que cubre todos los proyectos. Revócalo primero para otorgar un rol de un solo proyecto.",
+        "scopePickerDisabledWideRoleUnrevocable": "Esta persona ya tiene el rol más amplio disponible aquí.",
+        "scopePickerDisabledNoOptions": "Esta persona ya tiene un rol en todos los proyectos disponibles.",
+        "scopePickerDisabledNoViewerScope": "Necesitas permisos de administración de la instancia para otorgar un rol de ámbito de instancia o de dominio, y los roles de un solo proyecto no están disponibles en este modo de autenticación.",
+        "scopeColumn": "Ámbito",
+        "roleColumn": "Rol",
         "scope": {
-          "instance": "Instance",
-          "domain": "Domain"
+          "instance": "Instancia",
+          "domain": "Dominio"
         },
-        "grant": "Grant",
-        "revokeWideRoleConfirm": "Revoke {role} from {uid}? This immediately removes their access to every project it covered.",
-        "revokeSuccess": "Revoked {role} from {uid}",
-        "revokeError": "Failed to revoke {role} from {uid}.",
-        "grantSuccess": "Granted {role} to {uid}",
-        "grantError": "Failed to grant {role} to {uid}.",
-        "revokeSuccessOnProject": "Revoked {role} on {project} from {uid}",
-        "revokeErrorOnProject": "Failed to revoke {role} on {project} from {uid}.",
-        "grantSuccessOnProject": "Granted {role} on {project} to {uid}",
-        "grantErrorOnProject": "Failed to grant {role} on {project} to {uid}.",
+        "grant": "Otorgar",
+        "revokeWideRoleConfirm": "¿Revocar {role} de {uid}? Esto elimina de inmediato su acceso a todos los proyectos que cubría.",
+        "revokeSuccess": "Se ha revocado {role} a {uid}",
+        "revokeError": "Error al revocar {role} a {uid}.",
+        "grantSuccess": "Se ha otorgado {role} a {uid}",
+        "grantError": "Error al otorgar {role} a {uid}.",
+        "revokeSuccessOnProject": "Se ha revocado {role} a {uid} en {project}",
+        "revokeErrorOnProject": "Error al revocar {role} a {uid} en {project}.",
+        "grantSuccessOnProject": "Se ha otorgado {role} a {uid} en {project}",
+        "grantErrorOnProject": "Error al otorgar {role} a {uid} en {project}.",
         "cascadeModal": {
-          "title": "Replace existing grants?",
-          "body": "This role already covers every project, so these existing grants will be revoked. They will not come back if this role is revoked later:",
-          "bodyMayReturn": "This role already covers every project, so these existing grants will be revoked. Some may come back on their own, reconciled from your identity provider at the next login, independently of this role:",
-          "confirm": "Grant and revoke the rest",
-          "cancel": "Cancel"
+          "title": "¿Reemplazar las asignaciones existentes?",
+          "body": "Este rol ya cubre todos los proyectos, así que se revocarán las asignaciones existentes. No volverán aunque se revoque este rol más adelante:",
+          "bodyMayReturn": "Este rol ya cubre todos los proyectos, así que se revocarán las asignaciones existentes. Algunas pueden volver por sí solas, reconciliadas desde tu proveedor de identidad en el siguiente inicio de sesión, con independencia de este rol:",
+          "confirm": "Otorgar y revocar el resto",
+          "cancel": "Cancelar"
         }
       }
     },
     "snapshots": {
-      "title": "Backups",
-      "info": "Create and manage backups of your Datashare data. Backups can be restored in case of data loss.",
-      "noSnapshots": "No backups found. Create your first backup to protect your data.",
-      "repositoryPath": "Backup storage path",
-      "repositoryPathHint": "This path must be configured in Elasticsearch's path.repo setting.",
+      "title": "Copias de seguridad",
+      "info": "Crear y gestionar copias de seguridad de tus datos de Datashare. Las copias de seguridad se pueden restaurar en caso de pérdida de datos.",
+      "noSnapshots": "No se han encontrado copias de seguridad. Crea tu primera copia de seguridad para proteger tus datos.",
+      "repositoryPath": "Ruta del almacenamiento de las copias de seguridad",
+      "repositoryPathHint": "Esta ruta debe configurarse en el ajuste path.repo de ElasticSearch.",
       "repository": {
-        "type": "Type",
-        "location": "Location",
+        "type": "Tipo",
+        "location": "Ubicación",
         "description": "Backups are stored on a {type} repository located at {location}"
       },
       "setup": {
-        "title": "Configure backup storage",
-        "description": "Your snapshots must be stored in one of the predefined paths. Please select one of the available paths below.",
-        "loading": "Loading available paths...",
+        "title": "Configurar el almacenamiento de copias de seguridad",
+        "description": "Las copias de seguridad deben guardarse en una de las rutas predefinidas. Selecciona una de las rutas disponibles.",
+        "loading": "Cargando rutas disponibles…",
         "noPathsTitle": "No backup paths available",
-        "noPathsDescription": "No backup paths have been configured in Elasticsearch. Please configure the path.repo setting in your Elasticsearch configuration to enable backups.",
-        "selectPath": "Select the filesystem repository location:",
-        "submit": "Configure"
+        "noPathsDescription": "No hay rutas de copias de seguridad configuradas en Elasticsearch. Configura el ajuste path.repo en la configuración de Elasticsearch para habilitar las copias de seguridad.",
+        "selectPath": "Selecciona la ubicación del repositorio de archivos:",
+        "submit": "Configurar"
       },
-      "refresh": "Refresh",
-      "create": "Create backup",
-      "creating": "Creating...",
+      "refresh": "Refrescar",
+      "create": "Crear copia de seguridad",
+      "creating": "Creando...",
       "list": {
-        "name": "Name",
-        "status": "Status",
-        "date": "Date",
-        "version": "Version",
+        "name": "Nombre",
+        "status": "Estado",
+        "date": "Fecha",
+        "version": "Versión",
         "distribution": "Distribution",
         "projects": "Projects",
         "actions": "Actions"
@@ -2238,24 +2238,24 @@
     }
   },
   "searchAdvancedModal": {
-    "title": "Advanced search",
-    "search": "Search",
-    "cancel": "Cancel",
-    "reset": "Reset",
-    "eg": "e.g.",
-    "and": "and",
-    "or": "or",
-    "anyOfTheseWords": "Any of these words",
-    "anyOfTheseWordsExample": "Paris Henry Coca",
-    "allTheseWords": "All these words",
+    "title": "Búsqueda avanzada",
+    "search": "Buscar",
+    "cancel": "Cancelar",
+    "reset": "Reiniciar",
+    "eg": "e.j.",
+    "and": "y",
+    "or": "o",
+    "anyOfTheseWords": "Cualquiera de estas palabras",
+    "anyOfTheseWordsExample": "París Henry Coca",
+    "allTheseWords": "Todas las palabras",
     "allTheseWordsExample1": "AND Paris AND Henry AND Coca",
     "allTheseWordsExample2": "+Paris +Henry +Coca",
-    "exactPhrase": "This exact phrase",
-    "exactPhraseExample": "\"Paris Henry Coca\"",
-    "noneOfTheseWords": "None of these words",
+    "exactPhrase": "Esta frase exacta",
+    "exactPhraseExample": "\"París Henry Coca\"",
+    "noneOfTheseWords": "Ninguna de estas palabras",
     "noneOfTheseWordsExample1": "NOT Paris NOT Henry NOT Coca",
     "noneOfTheseWordsExample2": "-Paris -Henry -Coca",
-    "singleCharWildcard": "Any word with 1 character between",
+    "singleCharWildcard": "Cualquier palabra con 1 carácter en medio",
     "singleCharWildcardExample": "Hen?y",
     "multiCharWildcard": "Any word with multiple characters between",
     "multiCharWildcardExample": "H*y",
