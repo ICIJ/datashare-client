@@ -979,10 +979,10 @@
     "title": "Iniciar sesión",
     "switchLanguage": "Cambiar idioma",
     "tagline": "Plataforma de búsqueda y descubrimiento de ICIJ",
-    "username": "Nombre de usuario/a",
+    "username": "Nombre de usuaria",
     "password": "Contraseña",
     "submit": "Iniciar sesión",
-    "error": "Nombre de usuario/a o contraseña no válidos."
+    "error": "Nombre de usuaria o contraseña no válidas."
   },
   "loginLocaleDropdownSelector": {
     "label": "Cambiar idioma:"
@@ -1543,7 +1543,7 @@
       "noResults": "No hay participantes que coincidan con tu búsqueda.",
       "fields": {
         "uid": {
-          "label": "Nombre de usuario/a"
+          "label": "Nombre de usuaria"
         },
         "name": {
           "label": "Nombre"
@@ -1569,7 +1569,7 @@
         "cancel": "Cancelar"
       },
       "actions": {
-        "copy": "Copiar nombre de usuario/a"
+        "copy": "Copiar nombre de usuaria"
       }
     }
   },
@@ -1759,7 +1759,7 @@
       },
       "fields": {
         "uid": {
-          "label": "Nombre de usuario/a"
+          "label": "Nombre de usuaria"
         },
         "name": {
           "label": "Nombre"
@@ -1779,11 +1779,11 @@
         "confirm": "Crear y administrar roles",
         "saveSuccess": "Cuenta creada",
         "saveError": "Error al crear la cuenta.",
-        "saveErrorConflict": "Este nombre de usuario/a ya está en uso.",
+        "saveErrorConflict": "Este nombre de usuaria ya está en uso.",
         "fields": {
           "username": {
-            "label": "Nombre de usuario/a",
-            "placeholder": "Nombre de usuario/a"
+            "label": "Nombre de usuaria",
+            "placeholder": "Nombre de usuaria"
           },
           "email": {
             "label": "Correo electrónico",
@@ -1812,7 +1812,7 @@
         "resetPassword": "Restablecer contraseña",
         "fields": {
           "username": {
-            "label": "Nombre de usuario/a"
+            "label": "Nombre de usuaria"
           },
           "name": {
             "label": "Nombre",
