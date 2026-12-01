@@ -50,7 +50,7 @@
     "okTitle": "Oui"
   },
   "appSpinner": {
-    "loading": "Loading..."
+    "loading": "Chargement en cours..."
   },
   "appPopoverHeader": {
     "close": "Fermer"
@@ -210,45 +210,45 @@
   "error": {
     "title": "Une erreur s'est produite.",
     "description": "Une erreur s'est produite. Merci de réessayer plus tard ou de contacter votre administrateur•ice si le problème persiste.",
-    "label": "Error",
-    "code": "Error {code}",
+    "label": "Erreur",
+    "code": "Erreur {code}",
     "reasons": {
       "notFound": {
         "label": "Page",
-        "title": "This page doesn't exist",
-        "cause": "The link may be broken or mistyped."
+        "title": "Cette page n'existe pas",
+        "cause": "Le lien peut être cassé ou mal tapé."
       },
       "forbidden": {
-        "label": "Access",
-        "title": "This page isn't available to you",
-        "cause": "Your role or Datashare's mode doesn't allow it."
+        "label": "Accès",
+        "title": "Cette page n'est pas accessible pour vous",
+        "cause": "Votre rôle ou le mode de Datashare n'autorise pas ceci."
       },
       "noProjects": {
-        "label": "Projects",
-        "title": "You don't have any project yet",
-        "cause": "Ask your administrator to give you access."
+        "label": "Projets",
+        "title": "Vous n'avez pas encore de projets",
+        "cause": "Demandez à votre administrateur•ice de vous donner l'accès."
       },
       "serverUnreachable": {
-        "label": "Server",
-        "title": "Datashare can't reach its server",
-        "cause": "It may be restarting. Wait a moment and try again."
+        "label": "Serveur",
+        "title": "Datashare ne peut pas atteindre son serveur",
+        "cause": "Il se peut que cela redémarre. Attendez un instant et réessayez."
       },
       "document": {
         "label": "Document",
-        "title": "We couldn't open this document",
-        "cause": "It may have been deleted, or the link may point to the wrong project."
+        "title": "Ce document n'a pas pu être ouvert",
+        "cause": "Il peut avoir été supprimé, ou le lien peut pointer vers le mauvais projet."
       }
     },
     "logout": "Se déconnecter",
     "actions": {
-      "retry": "Try again",
-      "back": "Back"
+      "retry": "Réessayer",
+      "back": "Précédent"
     },
     "faq": "FAQ",
     "userGuides": "Guide utilisateur•ice",
     "help": "Demander de l'aide",
-    "copyDetails": "Copy details",
-    "troubleshootingDetails": "Troubleshooting details"
+    "copyDetails": "Copier les détails",
+    "troubleshootingDetails": "Détails du dépannage"
   },
   "filtersPanelToggler": {
     "label": "Fermer les filtres"
@@ -496,10 +496,10 @@
     "fallback": "Afficher en texte brut"
   },
   "documentViewerArchive": {
-    "empty": "This archive has no extracted files.",
-    "error": "The content of this archive could not be loaded.",
-    "limit": "Showing the first {n} of {total} files.",
-    "more": "Show {n} of {left} more files"
+    "empty": "Cette archive n'a pas de fichiers extraits.",
+    "error": "Le contenu de cette archive n'a pas pu être chargé.",
+    "limit": "Affichage des {n} premiers fichiers sur un total de {total}.",
+    "more": "Afficher {n} sur {left} fichiers supplémentaires"
   },
   "documentViewerImage": {
     "rotateCounterClockwise": "Tourner 90° à gauche",
@@ -541,7 +541,7 @@
   "documentViewTabs": {
     "text": "Texte",
     "viewer": "Aperçu",
-    "play": "Play",
+    "play": "Lire",
     "metadata": "Métadonnées",
     "entities": "Entités"
   },
@@ -906,8 +906,8 @@
     "nullOption": "Détecter automatiquement (par défaut)"
   },
   "ocrVariant": {
-    "chi_sim": "Chinese (Simplified)",
-    "chi_tra": "Chinese (Traditional)"
+    "chi_sim": "Chinois (simplifié)",
+    "chi_tra": "Chinois (Traditionnel)"
   },
   "taskDocumentsFormOcrAlert": {
     "useDefault": "La langue OCR par défaut est utilisée.",
@@ -1283,7 +1283,7 @@
         "submit": "Valider",
         "submitError": "Une erreur s'est produite, impossible d'exécuter la recherche en lot.",
         "readError": "Impossible de lire le fichier de requêtes. Sélectionnez-le à nouveau et réessayez.",
-        "recommendedByError": "Unable to load the documents recommended by the selected users.",
+        "recommendedByError": "Impossible de charger les documents recommandés par les utilisateurs sélectionnés.",
         "submitSuccess": "La recherche en lot a été créée.",
         "editError": "Une erreur s'est produite, impossible de mettre à jour la recherche en lot.",
         "editSuccess": "La recherche en lot a été mise à jour."
@@ -1701,49 +1701,49 @@
       "key": {
         "copy": "Copier",
         "created": "La clé API a été créée",
-        "warning": "Veuillez copier cette clé dans un endroit sûr, vous ne pourrez plus la consulter ensuite sur Datashare.",
-        "warningOnce": "You won't be able to see it again.",
-        "security": "Keep your key out of shell history and config files.",
-        "securityLink": "Store your API key securely",
-        "docs": "How to use it",
+        "warning": "Veuillez copier cette clé dans un endroit sûr, comme un gestionnaire de mots de passe ou un fichier chiffré.",
+        "warningOnce": "Vous ne pourrez plus la revoir.",
+        "security": "Conservez votre clé hors de l'historique du shell et des fichiers de configuration.",
+        "securityLink": "Stockez votre clé API en toute sécurité",
+        "docs": "Comment l'utiliser",
         "delete": {
           "button": "Supprimer",
-          "error": "The API key could not be deleted.",
+          "error": "La clé API n'a pas pu être supprimée.",
           "description": "Les applications ou scripts utilisant cette clé ne seront plus en mesure d'accéder à l'API Datashare. Vous ne pourrez pas annuler cette action."
         },
-        "allProjects": "All projects",
-        "fetchError": "The API keys could not be loaded.",
-        "expired": "Expired",
-        "new": "New",
+        "allProjects": "Tous les projets",
+        "fetchError": "Les clés API n'ont pas pu être chargées.",
+        "expired": "Expirée",
+        "new": "Nouvelle",
         "fields": {
-          "key": "Key",
-          "projects": "Projects",
-          "created": "Created",
-          "expires": "Expires"
+          "key": "Clé",
+          "projects": "Projets",
+          "created": "Créée le",
+          "expires": "Expire"
         }
       },
       "mcp": {
-        "toggle": "Connect an AI assistant",
-        "description": "This key also lets AI assistants search, read and tag your documents through Datashare MCP.",
-        "learnMore": "Learn more",
-        "promptApiKey": "In a terminal, run this and paste your API key when prompted:",
-        "connect": "Then run:",
-        "codex": "Add to {path}:"
+        "toggle": "Connecter un assistant IA",
+        "description": "Cette clé permet également aux assistants IA de chercher, lire et taguer vos documents via le MCP de Datashare.",
+        "learnMore": "En savoir plus",
+        "promptApiKey": "Dans un terminal, exécutez ceci et collez votre clé API lorsque vous y êtes invité•e :",
+        "connect": "Puis exécutez :",
+        "codex": "Ajouter à {path}:"
       },
       "form": {
-        "intro": "Let scripts, <a href=\"https://github.com/ICIJ/datashare-tarentula\" target=\"_blank\">Tarentula</a> or an AI assistant use Datashare on your behalf. <a href=\"https://icij.gitbook.io/datashare/developers/backend/api\" target=\"_blank\">How to use the API</a>",
+        "intro": "Autorisez les scripts, <a href=\"https://github.com/ICIJ/datashare-tarentula\" target=\"_blank\">Tarentula</a> ou un assistant IA à utiliser Datashare en votre nom. <a href=\"https://icij.gitbook.io/datashare/developers/backend/api\" target=\"_blank\">Comment utiliser l'API</a>",
         "projects": {
-          "label": "Projects",
-          "description": "The key can reach all your projects unless you pick some. Picking every project leaves out the ones added later."
+          "label": "Projets",
+          "description": "La clé peut atteindre tous vos projets à moins que vous n'en choisissiez certains. Choisir tous les projets un à un empêche de sélectionner ceux ajoutés plus tard."
         },
         "expiresIn": {
-          "label": "Expires in",
-          "description": "After this, scripts using the key stop working. You can delete it sooner.",
-          "days": "{n} days",
-          "max": "Max allowed ({n} days)",
-          "maxAllowed": "Max allowed"
+          "label": "Expire dans",
+          "description": "Après cela, les scripts utilisant la clé ne fonctionneront plus. Vous pouvez la supprimer plus tôt.",
+          "days": "{n} jours",
+          "max": "Maximum autorisé ({n} jours)",
+          "maxAllowed": "Maximum autorisé"
         },
-        "error": "The API key could not be created."
+        "error": "La clé API n'a pas pu être créée."
       }
     },
     "users": {
