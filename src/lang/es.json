@@ -1558,18 +1558,18 @@
       "roleSelect": {
         "save": "Guardar",
         "cancel": "Cancelar",
-        "saveSuccess": "Roles updated successfully",
-        "saveError": "Failed to update roles. Please try again.",
-        "changedCount": "0 roles changed | 1 role changed | {count} roles changed"
+        "saveSuccess": "Roles actualizados con éxito",
+        "saveError": "Error al actualizar los roles. Inténtalo de nuevo.",
+        "changedCount": "0 roles cambiados | 1 rol cambiado | {count} roles cambiados"
       },
       "adminPromotionModal": {
-        "title": "Confirm admin promotions",
-        "body": "The following users will be granted administrator access:",
-        "confirm": "Confirm",
-        "cancel": "Cancel"
+        "title": "Confirmar promociones de administración",
+        "body": "Se otorgará acceso de Admin a los siguientes participantes:",
+        "confirm": "Confirmar",
+        "cancel": "Cancelar"
       },
       "actions": {
-        "copy": "Copy username"
+        "copy": "Copiar nombre de usuario/a"
       }
     }
   },
@@ -1702,80 +1702,80 @@
         "copy": "Copiar",
         "created": "Se ha creado la clave API",
         "warning": "Por favor, copie esta clave en un lugar seguro, no podrá volver a acceder a ella en Datashare.",
-        "warningOnce": "You won't be able to see it again.",
-        "security": "Keep your key out of shell history and config files.",
-        "securityLink": "Store your API key securely",
-        "docs": "How to use it",
+        "warningOnce": "No podrás verlo de nuevo.",
+        "security": "Mantenga su clave fuera del historial de la shell y de los archivos de configuración.",
+        "securityLink": "Almacena tu clave API de forma segura",
+        "docs": "Cómo usarlo",
         "delete": {
           "button": "Eliminar",
-          "error": "The API key could not be deleted.",
+          "error": "La clave API no pudo ser eliminada.",
           "description": "Cualquier aplicación o script que utilicen esta clave ya no podrá acceder a la API de Datashare. No puede deshacer esta acción."
         },
-        "allProjects": "All projects",
-        "fetchError": "The API keys could not be loaded.",
-        "expired": "Expired",
-        "new": "New",
+        "allProjects": "Todos los proyectos",
+        "fetchError": "Las claves API no se han podido cargar.",
+        "expired": "Caducado",
+        "new": "Nueva",
         "fields": {
-          "key": "Key",
-          "projects": "Projects",
-          "created": "Created",
-          "expires": "Expires"
+          "key": "Clave",
+          "projects": "Proyectos",
+          "created": "Creado",
+          "expires": "Caducidad"
         }
       },
       "mcp": {
-        "toggle": "Connect an AI assistant",
-        "description": "This key also lets AI assistants search, read and tag your documents through Datashare MCP.",
-        "learnMore": "Learn more",
-        "promptApiKey": "In a terminal, run this and paste your API key when prompted:",
-        "connect": "Then run:",
-        "codex": "Add to {path}:"
+        "toggle": "Conectar un asistente de IA",
+        "description": "Esta clave también permite a los asistentes de IA buscar, leer y etiquetar sus documentos a través de Datashare MCP.",
+        "learnMore": "Saber más",
+        "promptApiKey": "En un terminal, ejecuta esto y pega tu clave API cuando te pregunte:",
+        "connect": "Luego ejecuta:",
+        "codex": "Añadir a {path}:"
       },
       "form": {
-        "intro": "Let scripts, <a href=\"https://github.com/ICIJ/datashare-tarentula\" target=\"_blank\">Tarentula</a> or an AI assistant use Datashare on your behalf. <a href=\"https://icij.gitbook.io/datashare/developers/backend/api\" target=\"_blank\">How to use the API</a>",
+        "intro": "Deja que los scripts, <a href=\"https://github.com/ICIJ/datashare-tarentula\" target=\"_blank\">Tarentula</a> o un asistente de IA usen Datashare en tu nombre. <a href=\"https://icij.gitbook.io/datashare/developers/backend/api\" target=\"_blank\">Cómo usar la API</a>",
         "projects": {
-          "label": "Projects",
-          "description": "The key can reach all your projects unless you pick some. Picking every project leaves out the ones added later."
+          "label": "Proyectos",
+          "description": "La clave puede acceder a todos tus proyectos, salvo que elijas algunos. Seleccionarlos todos deja fuera los que se añadan después."
         },
         "expiresIn": {
-          "label": "Expires in",
-          "description": "After this, scripts using the key stop working. You can delete it sooner.",
-          "days": "{n} days",
-          "max": "Max allowed ({n} days)",
-          "maxAllowed": "Max allowed"
+          "label": "Caduca en",
+          "description": "Pasado este plazo, los scripts que usen la clave dejarán de funcionar. Puedes eliminarla antes.",
+          "days": "{n} días",
+          "max": "Máximo permitido ({n} días)",
+          "maxAllowed": "Max. permitido"
         },
-        "error": "The API key could not be created."
+        "error": "No se pudo crear la clave API."
       }
     },
     "users": {
-      "title": "Users",
-      "noAccess": "You do not have access to this page.",
-      "empty": "No users yet.",
-      "noResults": "No users match your search.",
-      "listUnsupported": "The users provider configured on this server can't list accounts, so they can't be shown here.",
-      "searchPlaceholder": "Search users",
-      "fetchError": "Failed to load users.",
+      "title": "Cuentas",
+      "noAccess": "No tienes acceso a esta página.",
+      "empty": "Todavía no hay cuentas.",
+      "noResults": "No hay cuentas que coincidan con tu búsqueda.",
+      "listUnsupported": "El proveedor de cuentas configurado en este servidor no permite listarlas, así que no se pueden mostrar aquí.",
+      "searchPlaceholder": "Buscar cuentas",
+      "fetchError": "Error al cargar las cuentas.",
       "add": {
-        "button": "Create user"
+        "button": "Crear cuenta"
       },
       "fields": {
         "uid": {
-          "label": "Username"
+          "label": "Nombre de usuario/a"
         },
         "name": {
-          "label": "Name"
+          "label": "Nombre"
         },
         "email": {
-          "label": "Email"
+          "label": "Correo electrónico"
         },
         "role": {
           "label": "Roles"
         }
       },
       "roleBadges": {
-        "more": "0 more | +1 more | +{count} more"
+        "more": "0 más | +1 más | +{count} más"
       },
       "create": {
-        "title": "Create user",
+        "title": "Crear cuenta",
         "confirm": "Crear y administrar roles",
         "saveSuccess": "Cuenta creada",
         "saveError": "Error al crear la cuenta.",
@@ -1914,44 +1914,44 @@
         "status": "Estado",
         "date": "Fecha",
         "version": "Versión",
-        "distribution": "Distribution",
-        "projects": "Projects",
-        "actions": "Actions"
+        "distribution": "Distribución",
+        "projects": "Proyectos",
+        "actions": "Acciones"
       },
       "status": {
-        "SUCCESS": "Completed",
-        "IN_PROGRESS": "In progress",
-        "FAILED": "Failed",
-        "PARTIAL": "Partial"
+        "SUCCESS": "Completado",
+        "IN_PROGRESS": "En progreso",
+        "FAILED": "Fallo",
+        "PARTIAL": "Parcial"
       },
       "restore": {
-        "title": "Restore backup",
-        "message": "This will restore all data from backup \"{name}\". Existing data may be overwritten.",
-        "warning": "This action cannot be undone.",
-        "confirm": "Restore",
-        "cancel": "Cancel"
+        "title": "Restaurar copia",
+        "message": "Esto restaurará todos los datos de la copia de seguridad \"{name}\". Los datos existentes pueden sobrescribirse.",
+        "warning": "Esta acción no se puede deshacer.",
+        "confirm": "Restaurar",
+        "cancel": "Cancelar"
       },
       "delete": {
-        "title": "Delete backup",
-        "message": "Are you sure you want to delete backup \"{name}\"?",
-        "confirm": "Delete",
-        "cancel": "Cancel"
+        "title": "Eliminar copia de seguridad",
+        "message": "¿Seguro que quieres eliminar la copia de seguridad \"{name}\"?",
+        "confirm": "Borrar",
+        "cancel": "Cancelar"
       },
       "deleteRepository": {
-        "label": "Delete repository",
-        "message": "Are you sure you want to delete the backup repository? Backups won't be available anymore."
+        "label": "Eliminar repositorio",
+        "message": "¿Seguro que quieres eliminar el repositorio de copias de seguridad? Las copias de seguridad ya no estarán disponibles."
       },
       "error": {
-        "repository": "Failed to access backup storage: {error}",
-        "repositoryDelete": "Failed to delete backup repository: {error}",
-        "fetch": "Failed to load backups: {error}",
-        "create": "Failed to create backup: {error}",
-        "delete": "Failed to delete backup: {error}",
-        "restore": "Failed to restore backup: {error}"
+        "repository": "No se pudo acceder al almacenamiento de copia de seguridad: {error}",
+        "repositoryDelete": "Error al eliminar la copia de seguridad del repositorio: {error}",
+        "fetch": "Error al cargar las copias de seguridad: {error}",
+        "create": "Error al crear la copia de seguridad: {error}",
+        "delete": "Error al eliminar la copia de seguridad: {error}",
+        "restore": "Error al restaurar la copia de seguridad: {error}"
       },
       "success": {
         "create": "Backup creation started",
-        "delete": "Backup deleted",
+        "delete": "Copia de seguridad eliminada",
         "restore": "Restore started",
         "repositoryCreated": "Backup repository configured",
         "repositoryDeleted": "Backup repository deleted"
@@ -1973,7 +1973,7 @@
       "list": "Lista"
     },
     "searchOperator": {
-      "label": "Search operator",
+      "label": "Operador de búsqueda",
       "and": "AND",
       "or": "OR"
     },
@@ -2036,11 +2036,11 @@
     }
   },
   "variant": {
-    "info": "Info",
-    "warning": "Warning",
-    "danger": "Danger",
-    "success": "Success",
-    "sensitive": "Sensitive content"
+    "info": "Información",
+    "warning": "Advertencia",
+    "danger": "Peligro",
+    "success": "Éxito",
+    "sensitive": "Contenido sensible"
   },
   "batchDownload": {
     "title": "Descarga en lotes",
@@ -2079,9 +2079,9 @@
   },
   "batchDownloadConfirmModal": {
     "title": "Your download may be truncated",
-    "knownTruncation": "Your search matches approximately {estimatedCount} documents ({estimatedSize}). Batch downloads are limited to {maxFiles} documents and {maxSize}, so only part of your results will be included.",
-    "unknownTruncation": "We couldn't verify your search size. Batch downloads are limited to {maxFiles} documents and {maxSize}, so your download may be truncated.",
-    "question": "Do you want to proceed anyway?"
+    "knownTruncation": "Tu búsqueda coincide con aproximadamente {estimatedCount} documentos ({estimatedSize}). Las descargas por lotes están limitadas a {maxFiles} documentos y {maxSize}, por lo que solo se incluirá una parte de tus resultados.",
+    "unknownTruncation": "No se ha podido verificar el tamaño de tu búsqueda. Las descargas por lotes están limitadas a {maxFiles} documentos y {maxSize}, por lo que tu descarga puede recortarse.",
+    "question": "¿Quieres continuar de todos modos?"
   },
   "widget": {
     "noData": "No hay datos",
@@ -2094,7 +2094,7 @@
     "barometer": {
       "document": "no hay archivos | 1 archivo | {total} archivos",
       "amongWhichOnDisk": "de los cuales {n} en el disco",
-      "duplicate": "No duplicates were detected during indexation | {n} duplicate ignored during indexation | {n} duplicates ignored during indexation"
+      "duplicate": "No se detectaron duplicados durante la indexación | {n} duplicado ignorado durante la indexación | {n} duplicados ignorados durante la indexación"
     },
     "diskUsage": {
       "details": "Ver el uso del disco"
@@ -2144,15 +2144,15 @@
     "title": "Número de documentos por fecha de creación"
   },
   "pathTreeLayouts": {
-    "tree": "Tree view",
-    "list": "List view",
-    "grid": "Folder view"
+    "tree": "Vista de árbol",
+    "list": "Vista de lista",
+    "grid": "Vista de carpeta"
   },
   "pathTreeBreadcrumb": {
     "datadir": "Inicio"
   },
   "pathTreeViewEntrySearchLink": {
-    "label": "Search in this folder"
+    "label": "Buscar en esta carpeta"
   },
   "projectCardUpdateDate": {
     "label": "Actualizado:"
@@ -2180,7 +2180,7 @@
     "label": "Todos los proyectos"
   },
   "projectDropdownSelectorButtonContent": {
-    "placeholder": "Select a project"
+    "placeholder": "Seleccione un proyecto"
   },
   "pathViewEntryMore": {
     "label": "No hay más directorios | Mostrar 1 directorio más | Mostrar {nextPageSize} de {directoriesLeft} directorios más"
@@ -2202,8 +2202,8 @@
     "label": "Su búsqueda no ha comenzado. Utilice el panel de búsqueda o añada filtros."
   },
   "searchBreadcrumbFormEntry": {
-    "lock": "Lock this filter value",
-    "unlock": "Unlock this filter value"
+    "lock": "Bloquear este valor de filtro",
+    "unlock": "Desbloquear este valor de filtro"
   },
   "searchBreadcrumbFormEntryOccurrences": {
     "label": "0 documentos | 1 documento | {occurrences} documentos",
@@ -2213,12 +2213,12 @@
     "clearFilters": "Limpiar filtros",
     "clearQuery": "Borrar consulta",
     "clearFiltersAndQuery": "Borrar filtros y consulta",
-    "unlockFilters": "Unlock filters",
-    "applyLockedFilters": "Apply locked filters",
-    "applyLockedFiltersDisabled": "All locked filters are already applied",
-    "applyLockedFiltersNoLocks": "No locks to apply",
-    "applyLockedFiltersSuccess": "Locked filters successfully applied",
-    "applyLockedFiltersError": "Locked filters couldn't be applied",
+    "unlockFilters": "Desbloquear filtros",
+    "applyLockedFilters": "Aplicar filtros bloqueados",
+    "applyLockedFiltersDisabled": "Todos los filtros bloqueados ya están aplicados",
+    "applyLockedFiltersNoLocks": "No hay bloqueos para aplicar",
+    "applyLockedFiltersSuccess": "Filtros bloqueados aplicados con éxito",
+    "applyLockedFiltersError": "No se han podido aplicar los filtros bloqueados",
     "saveSearch": "Guardar búsqueda",
     "createAlert": "Crear alerta"
   },
@@ -2257,30 +2257,30 @@
     "noneOfTheseWordsExample2": "-Paris -Henry -Coca",
     "singleCharWildcard": "Cualquier palabra con 1 carácter en medio",
     "singleCharWildcardExample": "Hen?y",
-    "multiCharWildcard": "Any word with multiple characters between",
+    "multiCharWildcard": "Cualquier palabra con varios caracteres en medio",
     "multiCharWildcardExample": "H*y",
-    "fuzzySearch": "With spelling changes",
-    "charactersDifferent": "Characters different",
+    "fuzzySearch": "Con cambios ortográficos",
+    "charactersDifferent": "Caracteres de diferencia",
     "fuzzySearchExample": "Henry~1",
-    "fuzzySearchExplanation1": "Also called fuzziness.",
-    "fuzzySearchExplanation2": "Number of change(s) in the characters in the words: insertions, deletions or substitutions of a single character, or transposition of 2 adjacent characters.",
-    "proximitySearch": "With phrase changes",
-    "maxWordsApart": "Max words apart",
+    "fuzzySearchExplanation1": "También llamado fuzziness.",
+    "fuzzySearchExplanation2": "Número de cambios en los caracteres de las palabras: inserción, eliminación o sustitución de un solo carácter, o transposición de dos caracteres adyacentes.",
+    "proximitySearch": "Con cambios de frase",
+    "maxWordsApart": "Máximo de palabras separadas",
     "proximitySearchExample": "\"Marie and Henry are in Paris\"~2",
-    "proximitySearchExplanation1": "Also called proximity search.",
-    "proximitySearchExplanation2": "The maximum distance with which words can be further apart or in a different order in the phrase.",
+    "proximitySearchExplanation1": "También llamada búsqueda de proximidad.",
+    "proximitySearchExplanation2": "La distancia máxima a la que pueden separarse las palabras o aparecer en distinto orden dentro de la frase.",
     "proximitySearchExplanation3": "\"Marie and Henry are in Paris\"~1 will find: \"and Marie Henry are in Paris\"",
     "proximitySearchExplanation4": "\"Marie and Henry are in Paris\"~2 will find: \"Henry and Marie are in Paris\"",
-    "searchInFields": "Search in field",
-    "allFields": "All fields",
+    "searchInFields": "Buscar en el campo",
+    "allFields": "Todos los campos",
     "fields": {
-      "tags": "Tags",
-      "name": "Name",
-      "author": "Author",
-      "recipients": "Recipients",
-      "content": "Content",
-      "path": "Path",
-      "threadId": "Thread ID"
+      "tags": "Etiquetas",
+      "name": "Nombre",
+      "author": "Autor/a",
+      "recipients": "Destinatarios/as",
+      "content": "Contenido",
+      "path": "Ruta",
+      "threadId": "ID del hilo"
     }
   },
   "searchSelection": {
@@ -2390,9 +2390,9 @@
     "rowRangeCompact": "de 0 tareas | de 1 tarea | de {total} tareas"
   },
   "rowPaginationUsers": {
-    "rowRange": "to {to} of 0 users | to {to} of 1 user | to {to} of {total} users",
-    "rowRangeFewer": "of 0 users | of 1 user | to {total} users",
-    "rowRangeCompact": "of 0 users | of 1 user | of {total} users"
+    "rowRange": "a {to} de 0 cuentas | a {to} de 1 cuenta | a {to} de {total} cuentas",
+    "rowRangeFewer": "de 0 cuentas | de 1 cuenta | a {total} cuentas",
+    "rowRangeCompact": "de 0 cuentas | de 1 cuenta | a {total} cuentas"
   },
   "themes": {
     "dark": "Modo oscuro",
