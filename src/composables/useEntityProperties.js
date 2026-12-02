@@ -128,17 +128,27 @@ export function entityTypeFamily(model, entityType) {
   if (!families) {
     return ENTITY_OTHER_FAMILY
   }
-  const ancestors = schemaAncestors(model, entityType)
-  return families.find(family => family.ancestor === null || ancestors.includes(family.ancestor))
+  const schema = standardSchema(model, entityType)
+  return families.find(family => matchesSchema(family.match, schema))
+}
+
+function matchesSchema(match, schema) {
+  if (!match) {
+    return true
+  }
+  if (match.edge) {
+    return !!schema?.edge
+  }
+  return !!schema?.ancestors?.includes(match.ancestor)
 }
 
 // ponytail: the ontology store only fetches FtM, so another standard always lands on its own
 // fallback family. A second standard needs its own ontology fetch keyed by model.
-function schemaAncestors(model, entityType) {
+function standardSchema(model, entityType) {
   if (model !== 'ftm') {
-    return []
+    return null
   }
-  return useStructuredEntityModelStore().type(entityType)?.ancestors ?? []
+  return useStructuredEntityModelStore().type(entityType) ?? null
 }
 
 /** The display name of a data standard, e.g. "FollowTheMoney" for `ftm`, else its raw name. */

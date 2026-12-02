@@ -181,6 +181,8 @@ const ONTOLOGY = {
     Ownership: { name: 'Ownership', label: 'Ownership', ancestors: ['Interest', 'Interval', 'Ownership'], caption: [], edge: { source: 'owner', target: 'asset' }, properties: {} },
     Vehicle: { name: 'Vehicle', label: 'Vehicle', ancestors: ['Asset', 'Thing', 'Value', 'Vehicle'], caption: [], edge: null, properties: {} },
     Note: { name: 'Note', label: 'Note', ancestors: ['Note'], caption: [], edge: null, properties: {} },
+    // An Interval that is not an edge: a document-like thing with dates, not a relationship.
+    Passport: { name: 'Passport', label: 'Passport', ancestors: ['Identification', 'Interval', 'Passport'], caption: [], edge: null, properties: {} },
     // One of the five types the real ontology ships with no featured list.
     Interest: { name: 'Interest', label: 'Interest', caption: [], edge: null, properties: {} },
     Stubby: {
@@ -317,7 +319,8 @@ describe('the ontology-backed helpers', () => {
       ['Address', 'entity-ftm-address'],
       ['Ownership', 'entity-ftm-relationship'],
       ['Vehicle', 'entity-ftm-asset'],
-      ['Note', 'entity-ftm-other']
+      ['Note', 'entity-ftm-other'],
+      ['Passport', 'entity-ftm-other']
     ])('puts the ftm schema %s in %s', (type, token) => {
       withOntology()
       expect(entityTypeFamily('ftm', type).token).toBe(token)
@@ -380,8 +383,8 @@ describe('the ontology-backed helpers', () => {
 describe('ENTITY_MODELS', () => {
   it('ends every standard with exactly one fallback family', () => {
     for (const { families } of Object.values(ENTITY_MODELS)) {
-      expect(families.filter(family => family.ancestor === null)).toHaveLength(1)
-      expect(families.at(-1).ancestor).toBeNull()
+      expect(families.filter(family => family.match === null)).toHaveLength(1)
+      expect(families.at(-1).match).toBeNull()
     }
   })
 

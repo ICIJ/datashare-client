@@ -193,7 +193,9 @@ No `ItemActionsGroup`: there is no entity backend for star, share or download.
 
 Calls made while writing the plan (not in the mockup or the user's words):
 - The family is read from `ancestors` in this order: Person, Company, PublicBody, Organization,
-  Address, Interval (relationship), Asset; anything else, and an unknown schema, is "other".
+  Address, relationship (any schema with an `edge`, i.e. linking two entities), Asset; anything
+  else, and an unknown schema, is "other". Not the Interval ancestor: Passport, Sanction or Event
+  are intervals without being links (found in the final review).
   Company also descends from Asset and Organization, hence the order.
 - One icon per family, not per schema (Figma says "icon per schema", planned): person `user`,
   company `buildings`, organization `users-three`, public body `bank`, address `map-pin`, asset
