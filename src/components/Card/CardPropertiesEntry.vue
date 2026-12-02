@@ -3,7 +3,8 @@ import { AppIcon } from '@icij/murmur'
 
 defineProps({
   /**
-   * Human-readable label for the row, announced to screen readers and shown in the icon tooltip.
+   * Human-readable label for the row: shown in the label column with `label`, otherwise announced
+   * to screen readers and shown in the icon tooltip.
    */
   title: {
     type: String
@@ -34,7 +35,8 @@ defineProps({
     <div
       v-if="!hideIcon"
       v-b-tooltip.body
-      class="card-properties-entry__icon above-stretched-link pe-2 flex-shrink-0"
+      class="card-properties-entry__icon pe-2 flex-shrink-0"
+      :class="{ 'above-stretched-link': !label }"
       :title="label ? undefined : title"
     >
       <app-icon

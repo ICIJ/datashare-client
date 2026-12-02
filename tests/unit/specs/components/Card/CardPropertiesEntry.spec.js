@@ -36,4 +36,11 @@ describe('CardPropertiesEntry.vue', () => {
     const wrapper = mountEntry({ label: true })
     expect(wrapper.find('.card-properties-entry__value').classes()).toContain('text-body')
   })
+
+  // With a visible label the icon has no tooltip to show, so it must not sit above the card's
+  // stretched link: a click on it opens the card like a click anywhere else.
+  it('leaves the icon under the stretched link with label', () => {
+    expect(mountEntry().find('.card-properties-entry__icon').classes()).toContain('above-stretched-link')
+    expect(mountEntry({ label: true }).find('.card-properties-entry__icon').classes()).not.toContain('above-stretched-link')
+  })
 })
