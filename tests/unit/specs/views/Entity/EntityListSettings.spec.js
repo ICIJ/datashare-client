@@ -6,6 +6,12 @@ import EntityListSettings from '@/views/Entity/EntityListSettings'
 import PageSettingsSection from '@/components/PageSettings/PageSettingsSection'
 import { useAppStore } from '@/store/modules'
 
+// The first push to entity.list resolves its lazy route components, and importing the app shell
+// and the whole entities view took 15s from a cold transform cache: past the 10s timeout. This
+// spec only needs the routes, not the views they render.
+vi.mock('@/views/App', () => ({ default: { render: () => null } }))
+vi.mock('@/views/Entity/Entity', () => ({ default: { render: () => null } }))
+
 const mountSettings = () => {
   const core = CoreSetup.init().useAll().useRouterWithoutGuards()
   return mount(EntityListSettings, { global: { plugins: core.plugins }, props: { visible: true } })
@@ -26,6 +32,11 @@ describe('EntityListSettings.vue', () => {
 
   it('offers a sort section and a per-page section', () => {
     expect(sectionLabels(mountSettings())).toHaveLength(2)
+  })
+
+  it('labels the per-page section with the entities wording', () => {
+    const [, perPage] = mountSettings().findAllComponents(PageSettingsSection)
+    expect(perPage.text()).toContain('Entities per page')
   })
 
   it('offers relevance and entity id as the only sort options', () => {
