@@ -31,6 +31,13 @@ describe('ProjectLink.vue', () => {
     expect(wrapper.findComponent({ name: 'ProjectThumbnail' }).exists()).toBeFalsy()
   })
 
+  it('should display the project id when `showId` is set', () => {
+    const project = 'local-datashare'
+    const props = { project, showId: true }
+    const wrapper = mount(ProjectLink, { global: { plugins, renderStubDefaultSlot: true }, props })
+    expect(wrapper.find('.project-label__id').text()).toBe('local-datashare')
+  })
+
   it('should be instanciated with an object instead of a project name', () => {
     const project = { name: 'local-datashare' }
     const props = { project }
