@@ -47,7 +47,7 @@ const sortBy = ref({
 })
 
 const perPage = ref({
-  label: perPageLabel,
+  label: perPageLabel('entity.title'),
   type: INPUT_RADIO,
   open: true,
   modelValue: useUrlParamWithStore('perPage', {
