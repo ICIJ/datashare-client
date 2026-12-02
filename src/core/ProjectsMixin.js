@@ -77,7 +77,6 @@ const ProjectsMixin = superclass =>
      * @returns {Object} The project matching with this name
      */
     findProject(name) {
-      // A lookup does not need the sorted list
       return find(this.config.get('projects', []), { name })
     }
 

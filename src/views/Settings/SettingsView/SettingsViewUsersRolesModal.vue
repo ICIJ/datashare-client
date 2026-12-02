@@ -117,7 +117,6 @@ const targetHasWideRole = computed(() => targetWideGrants.value.length > 0)
 
 const availableProjects = computed(() => {
   if (targetHasWideRole.value) return []
-  // core.projects is already ordered by label in the active locale
   return core.projects.filter(({ name }) => !assignedProjects.value.has(name))
 })
 
