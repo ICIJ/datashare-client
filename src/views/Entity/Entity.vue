@@ -101,8 +101,17 @@ const q = useUrlParam('q', { to: ENTITY_LIST_ROUTE, transform: query => query ||
  * target `entity.list`, so they land in one batched navigation and Back restores the previous list.
  */
 function searchEntities(query) {
+  // The same query on page 1 leaves the URL as it is, so watchedQuery would not refresh: search
+  // anyway, or a failed load could only be retried by reloading the page.
+  if (isUnchangedList(query)) {
+    refresh()
+  }
   q.value = query
   page.value = 1
+}
+
+function isUnchangedList(query) {
+  return q.value === (query || undefined) && route.query.page === '1'
 }
 
 /**
