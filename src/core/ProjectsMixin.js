@@ -3,8 +3,8 @@ import find from 'lodash/find'
 import findIndex from 'lodash/findIndex'
 import iteratee from 'lodash/iteratee'
 import noop from 'lodash/noop'
-import sortBy from 'lodash/sortBy'
 import { useSearchStore } from '@/store/modules'
+import { projectComparator } from '@/utils/projects'
 
 /**
   Mixin class extending the core to add helpers for projects.
@@ -141,11 +141,11 @@ const ProjectsMixin = superclass =>
     }
 
     /**
-     * List all projects this user has access to.
+     * List all projects this user has access to, ordered by label in the active locale.
      * @returns {Array:String}
      */
     get projects() {
-      return sortBy(this.config.get('projects', []), iteratee('name'))
+      return [...this.config.get('projects', [])].sort(projectComparator(this.i18n?.global?.locale?.value))
     }
 
     /**

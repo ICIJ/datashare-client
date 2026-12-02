@@ -40,3 +40,12 @@ export function displayLabelOf(resolved) {
 export function projectDisplayLabel(project, core) {
   return displayLabelOf(resolveProject(project, core))
 }
+
+/**
+ * Build a comparator ordering projects by display label, then by name, with the
+ * collation rules of the given locale (e.g. the active i18n locale).
+ */
+export function projectComparator(locale) {
+  const { compare } = new Intl.Collator(locale)
+  return (a, b) => compare(displayLabelOf(a), displayLabelOf(b)) || compare(a.name, b.name)
+}

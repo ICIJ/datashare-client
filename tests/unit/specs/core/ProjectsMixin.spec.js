@@ -145,4 +145,24 @@ describe('ProjectsMixin', () => {
     expect(core.projects).toHaveLength(1)
     expect(core.findProject('foo').label).toBe('Foo V2')
   })
+
+  it('lists projects ordered by label, not by name', () => {
+    core.config.set('projects', [{ name: 'a-id', label: 'Zebra' }, { name: 'z-id', label: 'Aardvark' }])
+    expect(core.projectIds).toEqual(['z-id', 'a-id'])
+  })
+
+  it('re-sorts projects when the locale changes', () => {
+    core.config.set('projects', [{ name: 'sh', label: '上海' }, { name: 'bj', label: '北京' }])
+    core.i18n.global.locale.value = 'en'
+    expect(core.projectIds).toEqual(['sh', 'bj'])
+    core.i18n.global.locale.value = 'zh'
+    expect(core.projectIds).toEqual(['bj', 'sh'])
+    core.i18n.global.locale.value = 'en'
+  })
+
+  it('falls back to the first project by label as default project', () => {
+    core.config.set('defaultProject', undefined)
+    core.config.set('projects', [{ name: 'a-id', label: 'Zebra' }, { name: 'z-id', label: 'Aardvark' }])
+    expect(core.defaultProject).toBe('z-id')
+  })
 })
