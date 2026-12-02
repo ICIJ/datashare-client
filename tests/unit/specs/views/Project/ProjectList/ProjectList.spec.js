@@ -19,9 +19,10 @@ describe('ProjectList.vue', () => {
   let core
 
   const projects = [
-    { name: 'foo', label: 'Foo', description: 'animals' },
-    { name: 'bar', label: 'Bar', description: 'plants' },
-    { name: 'baz', label: 'Baz', description: 'minerals' }
+    // Labels disagree with names so sorting by label and by name differ
+    { name: 'foo', label: 'Ant', description: 'animals' },
+    { name: 'bar', label: 'Zoo', description: 'plants' },
+    { name: 'baz', label: 'Mole', description: 'minerals' }
   ]
 
   beforeEach(async () => {
@@ -60,7 +61,7 @@ describe('ProjectList.vue', () => {
   it('filters projects by label', async () => {
     const wrapper = shallowMount(ProjectList, { global: { plugins: core.plugins, renderStubDefaultSlot: true } })
     await flushPromises()
-    await core.router.push({ query: { q: 'Bar' } })
+    await core.router.push({ query: { q: 'Zoo' } })
     await flushPromises()
     const entries = wrapper.findComponent({ name: 'ProjectEntries' })
     expect(entries.props('projects')).toHaveLength(1)
@@ -84,5 +85,21 @@ describe('ProjectList.vue', () => {
     await flushPromises()
     const entries = wrapper.findComponent({ name: 'ProjectEntries' })
     expect(entries.props('projects')).toHaveLength(0)
+  })
+
+  it('sorts projects by label ascending by default', async () => {
+    const wrapper = shallowMount(ProjectList, { global: { plugins: core.plugins, renderStubDefaultSlot: true } })
+    await core.router.push({ query: {} })
+    await flushPromises()
+    const names = wrapper.findComponent({ name: 'ProjectEntries' }).props('projects').map(({ name }) => name)
+    expect(names).toEqual(['foo', 'baz', 'bar'])
+  })
+
+  it('sorts projects by label descending', async () => {
+    const wrapper = shallowMount(ProjectList, { global: { plugins: core.plugins, renderStubDefaultSlot: true } })
+    await core.router.push({ query: { sort: 'name', order: 'desc' } })
+    await flushPromises()
+    const names = wrapper.findComponent({ name: 'ProjectEntries' }).props('projects').map(({ name }) => name)
+    expect(names).toEqual(['bar', 'baz', 'foo'])
   })
 })

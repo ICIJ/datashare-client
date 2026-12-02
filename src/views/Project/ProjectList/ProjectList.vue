@@ -18,11 +18,12 @@ import { useToast } from '@/composables/useToast'
 import { useWait } from '@/composables/useWait'
 import { useAppStore } from '@/store/modules'
 import useMode from '@/composables/useMode'
+import { projectComparator } from '@/utils/projects'
 
 const DOCUMENTS_COUNT_FIELD = 'documentsCount'
 const MAX_EXTRACTION_DATE_FIELD = 'updateDate'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const core = useCore()
 const { toast } = useToast()
 const { isServer } = useMode()
@@ -100,6 +101,11 @@ const filteredProjects = computed(() => {
 
 const sortedProjects = computed(() => {
   const [sort, order] = orderBy.value
+  // The "name" column displays labels, so it sorts by label in the active locale
+  if (sort === 'name') {
+    const sorted = [...filteredProjects.value].sort(projectComparator(locale.value))
+    return order === 'desc' ? sorted.reverse() : sorted
+  }
   return orderArrayBy(filteredProjects.value, sort, order)
 })
 
