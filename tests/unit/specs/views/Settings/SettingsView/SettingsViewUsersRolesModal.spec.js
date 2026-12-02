@@ -782,10 +782,11 @@ describe('SettingsViewUsersRolesModal.vue', () => {
     expect(wrapper.findComponent(PageTableGeneric).exists()).toBe(false)
   })
 
-  it('lists instance, then domain, then the remaining projects A-Z by label in the scope picker', () => {
+  // core.projects is already ordered by label in the active locale (see ProjectsMixin.spec.js)
+  it('lists instance, then domain, then the remaining projects in core.projects order in the scope picker', () => {
     mockProjects = [{ name: 'zeta' }, { name: 'alpha', label: 'Omega' }, { name: 'beta' }]
     const wrapper = mountComponent({ user: { uid: 'alice@example.org', permissions: [] } })
-    expect(wrapper.vm.projectPickerOptions.map(({ name }) => name)).toEqual(['*', '**', 'beta', 'alpha', 'zeta'])
+    expect(wrapper.vm.projectPickerOptions.map(({ name }) => name)).toEqual(['*', '**', 'zeta', 'alpha', 'beta'])
   })
 
   it('only offers the instance and domain scopes under OAuth, where a new project grant would not stick', () => {

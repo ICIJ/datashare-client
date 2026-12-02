@@ -1,4 +1,4 @@
-import { projectDisplayLabel, toProjectList } from '@/utils/projects'
+import { projectComparator, projectDisplayLabel, toProjectList } from '@/utils/projects'
 
 describe('projects', () => {
   describe('toProjectList', () => {
@@ -47,6 +47,30 @@ describe('projects', () => {
     it('falls back to the name in title case without a label', () => {
       expect(projectDisplayLabel('local-datashare', core)).toBe('Local Datashare')
       expect(projectDisplayLabel({ name: 'my-project' }, core)).toBe('My Project')
+    })
+  })
+
+  describe('projectComparator', () => {
+    const namesOf = projects => projects.map(({ name }) => name)
+
+    it('orders by label, falling back to the title-cased name', () => {
+      const projects = [{ name: 'zz', label: 'beta' }, { name: 'mm', label: 'Ecole' }, { name: 'alpha-docs' }, { name: 'b2', label: 'Ébène' }]
+      expect(namesOf(projects.sort(projectComparator('en')))).toEqual(['alpha-docs', 'zz', 'b2', 'mm'])
+    })
+
+    it('follows the collation rules of the given locale', () => {
+      const projects = [{ name: 'sh', label: '上海' }, { name: 'bj', label: '北京' }]
+      expect(namesOf([...projects].sort(projectComparator('zh')))).toEqual(['bj', 'sh'])
+      expect(namesOf([...projects].sort(projectComparator('en')))).toEqual(['sh', 'bj'])
+    })
+
+    it('breaks ties between identical labels by name', () => {
+      const projects = [{ name: 'b', label: 'Same' }, { name: 'a', label: 'Same' }]
+      expect(namesOf(projects.sort(projectComparator('en')))).toEqual(['a', 'b'])
+    })
+
+    it('does not throw on a locale Intl does not know', () => {
+      expect(() => [{ name: 'a' }, { name: 'b' }].sort(projectComparator('ach'))).not.toThrow()
     })
   })
 })

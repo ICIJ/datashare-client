@@ -23,7 +23,7 @@ import { useConfirmModal } from '@/composables/useConfirmModal.js'
 import { usePolicies } from '@/composables/usePolicies.js'
 import { useCore } from '@/composables/useCore.js'
 import { useToast } from '@/composables/useToast.js'
-import { displayLabelOf, projectDisplayLabel } from '@/utils/projects'
+import { projectDisplayLabel } from '@/utils/projects'
 import { compareGrants, DEFAULT_DOMAIN, isInstanceOrDomainRole, NO_ROLE, parsePermission, ROLE, ROLE_LOWERCASE } from '@/enums/roles.js'
 
 // The wildcard project casbin uses to represent the instance-wide scope in this UI. Granting there
@@ -117,9 +117,8 @@ const targetHasWideRole = computed(() => targetWideGrants.value.length > 0)
 
 const availableProjects = computed(() => {
   if (targetHasWideRole.value) return []
-  return core.projects
-    .filter(({ name }) => !assignedProjects.value.has(name))
-    .sort((a, b) => displayLabelOf(a).localeCompare(displayLabelOf(b)))
+  // core.projects is already ordered by label in the active locale
+  return core.projects.filter(({ name }) => !assignedProjects.value.has(name))
 })
 
 const canGrantInstanceRole = computed(() => isInstanceAdmin.value && !roles.value.some(({ role }) => role === ROLE.INSTANCE_ADMIN))
