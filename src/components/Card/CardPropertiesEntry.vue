@@ -19,6 +19,12 @@ defineProps({
    */
   hideIcon: {
     type: Boolean
+  },
+  /**
+   * Show the title in a visible label column before the value, instead of only to screen readers.
+   */
+  label: {
+    type: Boolean
   }
 })
 </script>
@@ -29,23 +35,41 @@ defineProps({
       v-if="!hideIcon"
       v-b-tooltip.body
       class="card-properties-entry__icon above-stretched-link pe-2 flex-shrink-0"
-      :title="title"
+      :title="label ? undefined : title"
     >
       <app-icon
         size="1.25em"
         :name="icon"
       />
     </div>
-    <span class="visually-hidden">{{ title }}:</span>
-    <div class="card-properties-entry__value">
+    <span
+      v-if="label"
+      class="card-properties-entry__label text-truncate pe-2 flex-shrink-0"
+    >{{ title }}</span>
+    <span
+      v-else
+      class="visually-hidden"
+    >{{ title }}:</span>
+    <div
+      class="card-properties-entry__value"
+      :class="{ 'text-body': label }"
+    >
       <slot />
     </div>
   </div>
 </template>
 
 <style lang="scss" scoped>
-.card-properties-entry__value {
-  // Lets the value shrink below its content so `text-truncate` values end with an ellipsis
-  min-width: 0;
+.card-properties-entry {
+  --card-properties-entry-label-width: 112px;
+
+  &__label {
+    width: var(--card-properties-entry-label-width);
+  }
+
+  &__value {
+    // Lets the value shrink below its content so `text-truncate` values end with an ellipsis
+    min-width: 0;
+  }
 }
 </style>
