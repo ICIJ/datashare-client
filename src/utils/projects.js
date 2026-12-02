@@ -1,5 +1,6 @@
 import castArray from 'lodash/castArray'
 import isObject from 'lodash/isObject'
+import memoize from 'lodash/memoize'
 import startCase from 'lodash/startCase'
 
 /**
@@ -47,13 +48,7 @@ export function projectDisplayLabel(project, core) {
  */
 export function projectComparator(locale) {
   const { compare } = new Intl.Collator(locale)
-  // Display labels can be costly (startCase), so compute each one once per comparator
-  const labels = new Map()
-  const labelOf = (project) => {
-    if (!labels.has(project)) {
-      labels.set(project, displayLabelOf(project))
-    }
-    return labels.get(project)
-  }
-  return (a, b) => compare(labelOf(a), labelOf(b)) || compare(a.name, b.name)
+  const labelOf = memoize(displayLabelOf)
+  const compareLabels = (a, b) => compare(labelOf(a), labelOf(b))
+  return (a, b) => compareLabels(a, b) || compare(a.name, b.name)
 }
