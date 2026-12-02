@@ -99,12 +99,20 @@ const filteredProjects = computed(() => {
   return extendedProjects.value
 })
 
+function sortByLabel(projects, order) {
+  const comparator = projectComparator(locale.value)
+  const sorted = [...projects].sort(comparator)
+  if (order === 'desc') {
+    return sorted.reverse()
+  }
+  return sorted
+}
+
 const sortedProjects = computed(() => {
   const [sort, order] = orderBy.value
   // The "name" column displays labels, so it sorts by label in the active locale
   if (sort === 'name') {
-    const sorted = [...filteredProjects.value].sort(projectComparator(locale.value))
-    return order === 'desc' ? sorted.reverse() : sorted
+    return sortByLabel(filteredProjects.value, order)
   }
   return orderArrayBy(filteredProjects.value, sort, order)
 })
