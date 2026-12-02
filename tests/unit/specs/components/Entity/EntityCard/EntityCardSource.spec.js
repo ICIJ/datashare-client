@@ -34,7 +34,7 @@ describe('EntityCardSource.vue', () => {
     const wrapper = mountSource({ entity: { ...entity, documentIds: ['d1', 'd2', 'd3'] } })
     expect(wrapper.findAllComponents(RouterLinkDocument)).toHaveLength(1)
     expect(wrapper.findComponent(RouterLinkDocument).props('id')).toBe('d1')
-    expect(wrapper.find('.entity-card-source__more').text()).toBe('+2')
+    expect(wrapper.find('.entity-card-source__more [aria-hidden]').text()).toBe('+2')
   })
 
   it('lists every id in the overflow title', () => {
@@ -78,12 +78,25 @@ describe('EntityCardSource.vue', () => {
     const wrapper = mountSource({ index: '' })
     expect(wrapper.findAllComponents(RouterLinkDocument)).toHaveLength(0)
     expect(wrapper.find('.entity-card-source__id').text()).toBe('doc-1')
-    expect(wrapper.find('.entity-card-source__more').text()).toBe('+1')
+    expect(wrapper.find('.entity-card-source__more [aria-hidden]').text()).toBe('+1')
   })
 
   it('renders a dash and no link when the entity has no source document', () => {
     const wrapper = mountSource({ entity: { ...entity, documentIds: [] } })
     expect(wrapper.findAllComponents(RouterLinkDocument)).toHaveLength(0)
     expect(wrapper.text()).toContain('—')
+  })
+
+  // The deleted rows announced "Data model:" and "Source document:"; in the footer only icons
+  // carry that meaning, so screen readers get the labels back as hidden text.
+  it('names the model and the source document for screen readers', () => {
+    const hidden = mountSource().findAll('.visually-hidden').map(node => node.text())
+    expect(hidden).toContain('Data model:')
+    expect(hidden).toContain('Source document:')
+  })
+
+  it('tells screen readers how many other documents there are', () => {
+    const wrapper = mountSource({ entity: { ...entity, documentIds: ['d1', 'd2', 'd3'] } })
+    expect(wrapper.find('.entity-card-source__more .visually-hidden').text()).toBe('and 2 more documents')
   })
 })
