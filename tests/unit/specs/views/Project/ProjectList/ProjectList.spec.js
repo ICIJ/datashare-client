@@ -26,7 +26,8 @@ describe('ProjectList.vue', () => {
   ]
 
   beforeEach(async () => {
-    core = CoreSetup.init().useAll().useRouterWithoutGuards()
+    // A stub route keeps the first navigation from lazy-loading the app's real views (slow on a cold cache)
+    core = CoreSetup.init().useAll().useRouter([{ path: '/', component: {} }])
     core.config.set('projects', projects)
 
     api.elasticsearch.countByProject.mockResolvedValue({ aggregations: { index: { buckets: [] } } })
