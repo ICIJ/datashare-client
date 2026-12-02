@@ -30,4 +30,16 @@ describe('ProjectLabel.vue', () => {
     expect(wrapper.find('.project-label__display').text()).toBe('France 1998')
     expect(wrapper.find('.project-label__id').text()).toBe('france1998')
   })
+
+  it('names the project id in a tooltip', () => {
+    const wrapper = mountLabel({ project: 'banana-papers', showId: true })
+    expect(wrapper.find('.project-label__id').attributes('title')).toBe('Project ID: banana-papers')
+  })
+
+  it('names the project id for screen readers instead of the bare id', () => {
+    const wrapper = mountLabel({ project: 'banana-papers', showId: true })
+    expect(wrapper.find('.project-label__id').attributes('aria-hidden')).toBe('true')
+    expect(wrapper.find('.project-label__id-sr').text()).toBe('(Project ID: banana-papers)')
+    expect(wrapper.find('.project-label__id-sr').classes()).toContain('visually-hidden')
+  })
 })

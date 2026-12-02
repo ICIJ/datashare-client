@@ -1,5 +1,7 @@
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+
 import { useCore } from '@/composables/useCore'
 import ProjectThumbnail from '@/components/Project/ProjectThumbnail'
 import { displayLabelOf, resolveProject } from '@/utils/projects'
@@ -42,12 +44,15 @@ const props = defineProps({
 })
 
 const core = useCore()
+const { t } = useI18n()
 
 const resolvedProject = computed(() => resolveProject(props.project, core))
 
 const showThumbnail = computed(() => !props.hideThumbnail)
 
 const projectDisplay = computed(() => displayLabelOf(resolvedProject.value))
+
+const projectIdDescription = computed(() => t('projectLabel.id', { id: resolvedProject.value.name }))
 </script>
 
 <template>
@@ -66,10 +71,14 @@ const projectDisplay = computed(() => displayLabelOf(resolvedProject.value))
       <span class="project-label__display">
         <slot>{{ projectDisplay }}</slot>
       </span>
-      <span
-        v-if="showId"
-        class="project-label__id font-monospace text-body-secondary text-truncate"
-      >{{ resolvedProject.name }}</span>
+      <template v-if="showId">
+        <span
+          class="project-label__id font-monospace text-body-secondary text-truncate"
+          :title="projectIdDescription"
+          aria-hidden="true"
+        >{{ resolvedProject.name }}</span>
+        <span class="project-label__id-sr visually-hidden">({{ projectIdDescription }})</span>
+      </template>
     </span>
   </span>
 </template>
