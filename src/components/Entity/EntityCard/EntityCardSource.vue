@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import uniq from 'lodash/uniq'
 import { AppIcon } from '@icij/murmur'
 
@@ -21,6 +22,8 @@ const props = defineProps({
     default: ''
   }
 })
+
+const { t } = useI18n()
 
 const modelLabel = computed(() => entityModelLabel(props.entity?.model))
 
@@ -52,6 +55,7 @@ const isLinkable = computed(() => !!props.index)
         class="flex-shrink-0"
         :name="IPhBrain"
       />
+      <span class="visually-hidden">{{ t('entityCard.properties.model') }}:</span>
       <span class="entity-card-source__model flex-shrink-0">{{ modelLabel }}</span>
       <span
         class="flex-shrink-0"
@@ -62,6 +66,7 @@ const isLinkable = computed(() => !!props.index)
       class="flex-shrink-0"
       :name="IPhFile"
     />
+    <span class="visually-hidden">{{ t('entityCard.properties.sourceDocument') }}:</span>
     <template v-if="!firstId">
       &#8212;
     </template>
@@ -81,7 +86,10 @@ const isLinkable = computed(() => !!props.index)
       v-if="hiddenCount > 0"
       class="entity-card-source__more flex-shrink-0"
       :title="allIds"
-    >+{{ hiddenCount }}</span>
+    >
+      <span aria-hidden="true">+{{ hiddenCount }}</span>
+      <span class="visually-hidden">{{ t('entityCard.moreDocuments', { n: hiddenCount }, hiddenCount) }}</span>
+    </span>
   </div>
 </template>
 
