@@ -150,6 +150,60 @@ exposed `scrollIntoView` with the document selector.
 
 No "Advanced" button.
 
+### PR 4: `feat(entity): lay out the entity card like the design`
+
+Added 2026-12-02, after PR 3, on top of it. Decided by the user: a new PR, no card actions, the
+entity type badge shown. Mockup: Figma file `zuUb7ndAVzky62jhRP1edJ`, examples "Example: entity
+(person)" (node `17632:91587`) and "Example: entity (company)" (node `17763:93239`), component
+`EntityTypeBadge` (node `17833:96973`), `ItemCardProperties` Type=Entity (node `17753:93203`).
+
+The card, top to bottom:
+
+1. **Title:** the entity caption, plain text, medium weight, no icon (today a bold "Name" row).
+2. **Property rows:** the schema's featured properties, each as icon, label (fixed-width column,
+   secondary color, truncated) and value (body color, truncated). Today rows have an icon and no
+   visible label.
+3. **"+ N properties":** how many other properties of the entity hold a value. Text only.
+4. **Footer line:** data model icon + model name ("FollowTheMoney" for `ftm`), a middle dot, file
+   icon + the first source document id (a link, truncated), "+N" when there are more.
+5. **Badges row:** the project (`ProjectButton`, as today) and the new `EntityTypeBadge`.
+
+The "Data schema" row is replaced by the badge, the "Data model", "Source document" and "Project"
+rows by the footer and the badges row.
+
+`EntityTypeBadge`: a bordered white chip (same look as the project button), an icon colored by
+the schema's family and the schema label. Eight families with the Figma `entity-ftm-*` colors:
+person `#7c3aed`, company `#1d63d6`, organization `#0f7c74`, public body `#a16207`, address
+`#4d7c0f`, asset `#c2410c`, relationship `#334155`, other `#5b6577`. The family comes from the
+schema's `ancestors` in the ontology (`/api/models/ftm`).
+Every mapping lives in one file, `src/enums/entityModels.js` (asked by the user), keyed by data
+standard (`entity.model`). Each standard has its label and its ordered families: the ancestor that
+selects the family, plus the family's icon and color. The naming follows the Figma variables,
+`entity-<standard>-<family>` (`entity-ftm-person`), so other standards can be added without
+renaming. The colors are the variables of the "Color Styles" collection in the Datashare library,
+group `color` (code syntax `entity-ftm-*`).
+
+Fallbacks:
+- a schema of a known standard that matches no family uses that standard's own `other` family
+  (`entity-ftm-other`);
+- a standard the client does not know uses a generic `entity-other`. It has the same color as
+  `entity-ftm-other` for now, and is still to be added in Figma.
+
+No `ItemActionsGroup`: there is no entity backend for star, share or download.
+
+Calls made while writing the plan (not in the mockup or the user's words):
+- The family is read from `ancestors` in this order: Person, Company, PublicBody, Organization,
+  Address, Interval (relationship), Asset; anything else, and an unknown schema, is "other".
+  Company also descends from Asset and Organization, hence the order.
+- One icon per family, not per schema (Figma says "icon per schema", planned): person `user`,
+  company `buildings`, organization `users-three`, public body `bank`, address `map-pin`, asset
+  `coins`, relationship `arrows-left-right`, other `circle-dashed` (Phosphor).
+- Property rows keep the generic `tag` icon: the ontology payload carries no property type, so
+  the per-property icons of the mockup (globe, calendar) have nothing to derive from.
+- The badge colors are the same in dark mode (the Figma variables have no dark value).
+- `ENTITY_MODELS` holds `ftm` only. Any other model shows its raw name and the `entity-other`
+  badge.
+
 ## Testing
 
 - PR 1: an `ItemEntriesList` spec (slot per state, `replace` wins, `scrollIntoView` targets the
