@@ -29,9 +29,8 @@ export default {
   tags: ['autodocs'],
   args: {
     entity,
-    project: 'banana-papers',
     index: 'banana-papers',
-    properties: ['name', 'entityType', 'ftm_country', 'sourceDocument', 'model', 'project']
+    properties: ['ftm_country']
   },
   render: args => ({
     components: { EntityCardProperties },
@@ -45,7 +44,7 @@ export const Default = {}
 // An ontology-free label: "ftm_incorporationDate" has no mapping anywhere, so it must read as
 // "Incorporation date" through the humanizing fallback.
 export const UnmappedProperty = {
-  args: { properties: ['name', 'ftm_incorporationDate'] }
+  args: { properties: ['ftm_incorporationDate'] }
 }
 
 // Both values of a multi-valued property have to be visible.
@@ -56,5 +55,5 @@ export const MultiValuedProperty = {
 // Past three values the row caps and keeps the rest in the title attribute, so one verbose
 // property cannot push the other rows off the card.
 export const CappedMultiValuedProperty = {
-  args: { properties: ['name', 'ftm_alias'] }
+  args: { properties: ['ftm_alias'] }
 }
