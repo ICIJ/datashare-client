@@ -26,16 +26,9 @@ const entity = {
   }
 }
 
-const properties = [
-  'name',
-  'entityType',
-  'ftm_country',
-  'ftm_birthDate',
-  'ftm_position',
-  'sourceDocument',
-  'model',
-  'project'
-]
+// Model property rows only: the caption, the schema, the source document, the model and the
+// project have their own places on the card.
+const properties = ['ftm_country', 'ftm_birthDate', 'ftm_position']
 
 export default {
   title: 'Components/Entity/EntityCard/EntityCard',
@@ -59,10 +52,14 @@ export default {
   },
   render: args => ({
     components: { EntityCard },
-    // Nothing else in Storybook fetches the ontology, and without it every card falls back to
-    // the same five rows, which would make the per-schema stories below show nothing.
+    // Nothing else in Storybook fetches the ontology, and without it every card lists no rows and
+    // shows the fallback badge, which would make the per-schema stories below show nothing.
+    // The cached result is written back because WithoutOntology clears the shared store, and a
+    // story opened after it would otherwise keep the empty model.
     setup() {
-      useStructuredEntityModelStore().fetchOnce()
+      const store = useStructuredEntityModelStore()
+      // fetch swallows its own error and resolves null, so there is nothing to catch here.
+      store.fetchOnce().then(model => (store.model = model)).catch(() => null)
       return { args }
     },
     template: `<entity-card v-bind="args" />`
@@ -89,7 +86,8 @@ export const PersonSchema = {
 }
 
 // The heterogeneous case: a second entity in the same dataset carrying none of the properties the
-// first one has. Every missing row must render the dash placeholder.
+// first one has. A featured property with no value is not a row, so the card keeps its title,
+// footer and badges only.
 export const SparseEntity = {
   args: {
     entity: {
@@ -124,8 +122,8 @@ export const CompanyEntity = {
   }
 }
 
-// A common entity, a country or a large company, is cited by many documents. The row caps at
-// three and counts the rest rather than growing the card without bound.
+// A common entity, a country or a large company, is cited by many documents. The footer shows the
+// first one and counts the rest rather than growing the card without bound.
 export const ManySourceDocuments = {
   args: {
     entity: {
@@ -140,4 +138,18 @@ export const NoSourceDocument = {
   args: {
     entity: { ...entity, documentIds: [] }
   }
+}
+
+// An older backend with no /api/models route: no featured rows, the raw schema name in a
+// fallback badge, and the title, the count and the footer still in place.
+export const WithoutOntology = {
+  args: { properties: undefined },
+  render: args => ({
+    components: { EntityCard },
+    setup() {
+      useStructuredEntityModelStore().model = null
+      return { args }
+    },
+    template: `<entity-card v-bind="args" />`
+  })
 }

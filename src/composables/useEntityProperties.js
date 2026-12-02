@@ -156,9 +156,10 @@ export function entityTypeLabel(entityType) {
  * The caption, the schema, the source document, the model and the project have their own places
  * on the card, so none of them is a row.
  *
- * Two exclusions. A stub property is inferred from a relation rather than written, so it holds no
- * values and would render an empty row. The one property the caption actually used would print
- * the same text twice, since `featured` opens with a caption candidate for most schemata.
+ * Two exclusions. A property holding no value would render a dash row while the "+ N properties"
+ * line counts the ones that do. A stub property is inferred from a relation rather than written,
+ * so it is never a row even if a dataset fills it. The one property the caption actually used would print the
+ * same text twice, since `featured` opens with a caption candidate for most schemata.
  */
 export function featuredProperties(entity) {
   const type = useStructuredEntityModelStore().type(entity?.entityType)
@@ -170,6 +171,7 @@ export function featuredProperties(entity) {
     .filter(property => property !== captioned)
     .filter(property => !type?.properties?.[property]?.stub)
     .map(property => namespaced(entity, property))
+    .filter(key => entityPropertyValues(entity, key).length)
 }
 
 /**

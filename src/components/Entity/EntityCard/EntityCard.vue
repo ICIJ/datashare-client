@@ -3,6 +3,9 @@ import { computed } from 'vue'
 
 import EntityCardProperties from './EntityCardProperties'
 
+import EntityTypeBadge from '@/components/Entity/EntityTypeBadge/EntityTypeBadge'
+import ProjectButton from '@/components/Project/ProjectButton'
+
 import ItemCard from '@/components/Card/ItemCard'
 import { entityCaption, featuredProperties } from '@/composables/useEntityProperties'
 
@@ -11,7 +14,8 @@ const props = defineProps({
     type: Object
   },
   /**
-   * The project the entity belongs to, shown as a badge and used to resolve source documents.
+   * The project the entity belongs to, shown next to the entity type and used to resolve source
+   * documents.
    */
   project: {
     type: [Object, String],
@@ -24,8 +28,8 @@ const props = defineProps({
     type: String
   },
   /**
-   * Rows to render. Omit it and the card asks the ontology for its own schema's featured
-   * properties, so a Person card and a Company card in one list show different rows.
+   * Model property rows to render. Omit it and the card asks the ontology for its own schema's
+   * featured properties, so a Person card and a Company card in one list show different rows.
    */
   properties: {
     type: Array,
@@ -82,11 +86,26 @@ const caption = computed(() => entityCaption(props.entity))
     >
       <span class="visually-hidden">{{ caption }}</span>
     </router-link>
+    <p class="entity-card__title fw-medium text-break mb-2">
+      {{ caption }}
+    </p>
     <entity-card-properties
       :entity="entity"
       :properties="properties"
       :index="index"
     />
+    <div class="entity-card__badges d-flex flex-wrap gap-2 mt-2">
+      <project-button
+        :project="project"
+        size="sm"
+        no-link
+        disabled
+      />
+      <entity-type-badge
+        :model="entity?.model"
+        :entity-type="entity?.entityType"
+      />
+    </div>
   </item-card>
 </template>
 

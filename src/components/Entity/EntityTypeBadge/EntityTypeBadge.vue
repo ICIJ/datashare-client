@@ -51,7 +51,8 @@ const style = computed(() => ({ '--entity-type-badge-color': family.value.color 
   font-size: $font-size-sm;
   line-height: 1;
   background: var(--bs-body-bg);
-  border: 1px solid var(--bs-border-color-translucent);
+  // Same border as ProjectButton, which sits next to it on the entity card
+  border: 1px solid var(--bs-light);
   border-radius: var(--bs-border-radius);
 
   &__icon {
