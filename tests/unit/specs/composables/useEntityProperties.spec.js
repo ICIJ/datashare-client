@@ -235,7 +235,7 @@ describe('the ontology-backed helpers', () => {
   describe('featuredProperties', () => {
     it('returns the schema featured properties, namespaced', () => {
       withOntology()
-      expect(featuredProperties(person({ ftm_name: ['Jane Doe'] }))).toEqual(['ftm_nationality', 'ftm_birthDate'])
+      expect(featuredProperties(person({ ftm_name: ['Jane Doe'], ftm_nationality: ['lu'], ftm_birthDate: ['1964-03-12'] }))).toEqual(['ftm_nationality', 'ftm_birthDate'])
     })
 
     it('drops a featured property the caption already shows', () => {
@@ -243,11 +243,11 @@ describe('the ontology-backed helpers', () => {
       expect(featuredProperties(person({ ftm_name: ['Jane Doe'] }))).not.toContain('ftm_name')
     })
 
-    // The caption fell back to the entity id, so nothing was shown twice and the empty name row
-    // is informative rather than duplicated.
-    it('keeps the name row when the caption could not use it', () => {
+    // A featured property with no value would render a dash row while the "+ N properties" line
+    // below it counts properties that do hold values.
+    it('drops a featured property holding no value', () => {
       withOntology()
-      expect(featuredProperties(person())).toContain('ftm_name')
+      expect(featuredProperties(person({ ftm_name: ['Jane Doe'], ftm_birthDate: ['1964-03-12'] }))).toEqual(['ftm_birthDate'])
     })
 
     // Only the property the caption actually used is dropped. Excluding every caption CANDIDATE
@@ -255,7 +255,7 @@ describe('the ontology-backed helpers', () => {
     // showed neither even when `city` held the only value it had.
     it('drops only the caption property that was actually used', () => {
       withOntology()
-      const address = { ...person(), entityType: 'Address', properties: { ftm_full: ['1 Main St'], ftm_city: ['Luxembourg'] } }
+      const address = { ...person(), entityType: 'Address', properties: { ftm_full: ['1 Main St'], ftm_city: ['Luxembourg'], ftm_street: ['Main St'] } }
       const rows = featuredProperties(address)
       expect(rows).not.toContain('ftm_full')
       expect(rows).toContain('ftm_city')
@@ -264,15 +264,15 @@ describe('the ontology-backed helpers', () => {
 
     it('drops the second caption candidate when the first has no value', () => {
       withOntology()
-      const address = { ...person(), entityType: 'Address', properties: { ftm_city: ['Luxembourg'] } }
+      const address = { ...person(), entityType: 'Address', properties: { ftm_city: ['Luxembourg'], ftm_street: ['Main St'] } }
       const rows = featuredProperties(address)
       expect(rows).not.toContain('ftm_city')
-      expect(rows).toContain('ftm_full')
+      expect(rows).toContain('ftm_street')
     })
 
     it('never returns a stub property', () => {
       withOntology()
-      const entity = { ...person(), entityType: 'Stubby' }
+      const entity = { ...person({ ftm_agencyClient: ['Acme'], ftm_birthDate: ['1964-03-12'] }), entityType: 'Stubby' }
       expect(featuredProperties(entity)).not.toContain('ftm_agencyClient')
       expect(featuredProperties(entity)).toContain('ftm_birthDate')
     })
