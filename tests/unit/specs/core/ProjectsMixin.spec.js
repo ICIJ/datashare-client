@@ -151,6 +151,20 @@ describe('ProjectsMixin', () => {
     expect(core.projectIds).toEqual(['z-id', 'a-id'])
   })
 
+  it('finds a project without sorting the list', () => {
+    let reads = 0
+    const labelled = name => ({
+      name,
+      get label() {
+        reads++
+        return name
+      }
+    })
+    core.config.set('projects', [labelled('b'), labelled('a'), labelled('c')])
+    expect(core.findProject('a').name).toBe('a')
+    expect(reads).toBe(0)
+  })
+
   it('re-sorts projects when the locale changes', () => {
     core.config.set('projects', [{ name: 'sh', label: '上海' }, { name: 'bj', label: '北京' }])
     core.i18n.global.locale.value = 'en'

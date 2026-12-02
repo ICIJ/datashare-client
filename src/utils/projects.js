@@ -47,5 +47,13 @@ export function projectDisplayLabel(project, core) {
  */
 export function projectComparator(locale) {
   const { compare } = new Intl.Collator(locale)
-  return (a, b) => compare(displayLabelOf(a), displayLabelOf(b)) || compare(a.name, b.name)
+  // Display labels can be costly (startCase), so compute each one once per comparator
+  const labels = new Map()
+  const labelOf = (project) => {
+    if (!labels.has(project)) {
+      labels.set(project, displayLabelOf(project))
+    }
+    return labels.get(project)
+  }
+  return (a, b) => compare(labelOf(a), labelOf(b)) || compare(a.name, b.name)
 }

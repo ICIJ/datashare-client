@@ -69,6 +69,19 @@ describe('projects', () => {
       expect(namesOf(projects.sort(projectComparator('en')))).toEqual(['a', 'b'])
     })
 
+    it('reads each project display label only once per sort', () => {
+      let reads = 0
+      const projects = Array.from({ length: 100 }, (_, i) => ({
+        name: `p-${i}`,
+        get label() {
+          reads++
+          return `Label ${(i * 37) % 100}`
+        }
+      }))
+      projects.sort(projectComparator('en'))
+      expect(reads).toBe(100)
+    })
+
     it('does not throw on a locale Intl does not know', () => {
       expect(() => [{ name: 'a' }, { name: 'b' }].sort(projectComparator('ach'))).not.toThrow()
     })
