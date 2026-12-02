@@ -141,6 +141,11 @@ function schemaAncestors(model, entityType) {
   return useStructuredEntityModelStore().type(entityType)?.ancestors ?? []
 }
 
+/** The display name of a data standard, e.g. "FollowTheMoney" for `ftm`, else its raw name. */
+export function entityModelLabel(model) {
+  return ENTITY_MODELS[model]?.label ?? model ?? ''
+}
+
 /** The schema's label from the ontology, else its raw name. */
 export function entityTypeLabel(entityType) {
   return useStructuredEntityModelStore().type(entityType)?.label ?? entityType ?? ''

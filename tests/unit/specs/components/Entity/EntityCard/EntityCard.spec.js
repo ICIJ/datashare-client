@@ -163,7 +163,7 @@ describe('EntityCard.vue', () => {
 
   it('keeps source document links above the stretched link', () => {
     const wrapper = mountCard({ project: 'banana-papers' })
-    const links = wrapper.findAll('.entity-card-properties-entry-source-document__link')
+    const links = wrapper.findAll('.entity-card-source__link')
     expect(links.length).toBeGreaterThan(0)
     links.forEach(link => expect(link.classes()).toContain('above-stretched-link'))
   })

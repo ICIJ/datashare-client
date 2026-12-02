@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import EntityCardPropertiesEntry from './EntityCardPropertiesEntry'
+import EntityCardSource from './EntityCardSource'
 
 import { hiddenPropertyCount } from '@/composables/useEntityProperties'
 
@@ -46,5 +47,9 @@ const hasHidden = computed(() => hiddenCount.value > 0)
     >
       {{ t('entityCard.moreProperties', { n: hiddenCount }, hiddenCount) }}
     </p>
+    <entity-card-source
+      :entity="entity"
+      :index="index"
+    />
   </div>
 </template>
