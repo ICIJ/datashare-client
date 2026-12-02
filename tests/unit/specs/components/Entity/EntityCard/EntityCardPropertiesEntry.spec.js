@@ -82,7 +82,7 @@ describe('EntityCardPropertiesEntry.vue', () => {
 
   it('labels an unmapped model property with its humanized key', () => {
     const wrapper = mountWith(EntityCardPropertiesEntry, { entity, property: 'ftm_country' })
-    expect(wrapper.find('.visually-hidden').text()).toBe('Country:')
+    expect(wrapper.find('.card-properties-entry__label').text()).toBe('Country')
   })
 
   it('falls back to a dash when the entity does not carry the property', () => {
