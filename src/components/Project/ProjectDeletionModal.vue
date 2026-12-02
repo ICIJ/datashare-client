@@ -70,6 +70,7 @@ onBeforeMount(
             :project="project"
             hide-thumbnail
           />
+          <span class="project-deletion-modal__id font-monospace text-body-secondary">({{ project.name }})</span>
         </template>
       </i18n-t>
     </template>
