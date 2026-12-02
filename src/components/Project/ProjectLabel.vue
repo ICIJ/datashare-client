@@ -32,6 +32,12 @@ const props = defineProps({
    */
   noCaption: {
     type: Boolean
+  },
+  /**
+   * Display the project id (its `name`) under the label.
+   */
+  showId: {
+    type: Boolean
   }
 })
 
@@ -56,8 +62,14 @@ const projectDisplay = computed(() => displayLabelOf(resolvedProject.value))
         class="project-label__thumbnail me-2"
       />
     </slot>
-    <span class="project-label__display">
-      <slot>{{ projectDisplay }}</slot>
+    <span class="project-label__text">
+      <span class="project-label__display">
+        <slot>{{ projectDisplay }}</slot>
+      </span>
+      <span
+        v-if="showId"
+        class="project-label__id font-monospace text-body-secondary text-truncate"
+      >{{ resolvedProject.name }}</span>
     </span>
   </span>
 </template>
@@ -68,5 +80,22 @@ const projectDisplay = computed(() => displayLabelOf(resolvedProject.value))
   justify-content: flex-start;
   align-items: center;
   vertical-align: top;
+  max-width: 100%;
+
+  &__thumbnail {
+    flex-shrink: 0;
+  }
+
+  &__text {
+    display: inline-flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__id {
+    font-size: 0.75rem;
+    font-weight: normal;
+    line-height: 1.25rem;
+  }
 }
 </style>

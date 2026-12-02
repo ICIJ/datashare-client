@@ -8,6 +8,7 @@
       <project-label
         :project="project"
         :hide-thumbnail="hideThumbnail"
+        :show-id="showId"
       />
     </slot>
   </component>
@@ -28,6 +29,10 @@ const props = defineProps({
     default: false
   },
   disabled: {
+    type: Boolean,
+    default: false
+  },
+  showId: {
     type: Boolean,
     default: false
   }
