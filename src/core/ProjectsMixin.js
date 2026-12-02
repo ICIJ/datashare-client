@@ -146,7 +146,10 @@ const ProjectsMixin = superclass =>
      * @returns {Array:String}
      */
     get projects() {
-      return [...this.config.get('projects', [])].sort(projectComparator(this.i18n?.global?.locale?.value))
+      const locale = this.i18n?.global?.locale?.value
+      const comparator = projectComparator(locale)
+      const projects = [...this.config.get('projects', [])]
+      return projects.sort(comparator)
     }
 
     /**
