@@ -9,8 +9,11 @@ import {
   useEntityProperties,
   entityPropertyValues,
   entityCaption,
-  humanizePropertyKey
+  humanizePropertyKey,
+  entityTypeFamily,
+  entityTypeLabel
 } from '@/composables/useEntityProperties'
+import { ENTITY_MODELS, ENTITY_OTHER_FAMILY } from '@/enums/entityModels'
 
 const entity = {
   entityId: 'NK-7f3a',
@@ -139,6 +142,7 @@ const ONTOLOGY = {
     Person: {
       name: 'Person',
       label: 'Person',
+      ancestors: ['LegalEntity', 'Person', 'Thing'],
       featured: ['name', 'nationality', 'birthDate'],
       caption: ['name', 'alias'],
       edge: null,
@@ -156,6 +160,7 @@ const ONTOLOGY = {
     Address: {
       name: 'Address',
       label: 'Address',
+      ancestors: ['Address', 'Thing'],
       featured: ['full', 'city', 'street', 'country'],
       caption: ['full', 'summary', 'city', 'remarks'],
       edge: null,
@@ -168,6 +173,13 @@ const ONTOLOGY = {
         remarks: { label: 'Remarks', range: null, stub: false }
       }
     },
+    // Ancestors as the live ontology ships them: Company also descends from Asset and
+    // Organization, which is what the family order has to get right.
+    Company: { name: 'Company', label: 'Company', ancestors: ['Asset', 'Company', 'LegalEntity', 'Organization', 'Thing', 'Value'], caption: [], edge: null, properties: {} },
+    PublicBody: { name: 'PublicBody', label: 'Public body', ancestors: ['LegalEntity', 'Organization', 'PublicBody', 'Thing'], caption: [], edge: null, properties: {} },
+    Ownership: { name: 'Ownership', label: 'Ownership', ancestors: ['Interest', 'Interval', 'Ownership'], caption: [], edge: { source: 'owner', target: 'asset' }, properties: {} },
+    Vehicle: { name: 'Vehicle', label: 'Vehicle', ancestors: ['Asset', 'Thing', 'Value', 'Vehicle'], caption: [], edge: null, properties: {} },
+    Note: { name: 'Note', label: 'Note', ancestors: ['Note'], caption: [], edge: null, properties: {} },
     // One of the five types the real ontology ships with no featured list.
     Interest: { name: 'Interest', label: 'Interest', caption: [], edge: null, properties: {} },
     Stubby: {
@@ -292,6 +304,54 @@ describe('the ontology-backed helpers', () => {
     expect(featuredProperties({ ...person(), entityType: 'Interest' })).toContain('entityType')
   })
 
+  describe('entityTypeFamily', () => {
+    it.each([
+      ['Person', 'entity-ftm-person'],
+      ['Company', 'entity-ftm-company'],
+      ['PublicBody', 'entity-ftm-public-body'],
+      ['Address', 'entity-ftm-address'],
+      ['Ownership', 'entity-ftm-relationship'],
+      ['Vehicle', 'entity-ftm-asset'],
+      ['Note', 'entity-ftm-other']
+    ])('puts the ftm schema %s in %s', (type, token) => {
+      withOntology()
+      expect(entityTypeFamily('ftm', type).token).toBe(token)
+    })
+
+    it('puts an unknown ftm schema in the ftm other family', () => {
+      withOntology()
+      expect(entityTypeFamily('ftm', 'Spaceship').token).toBe('entity-ftm-other')
+    })
+
+    it('puts every ftm schema in the ftm other family without the ontology', () => {
+      withOntology(null)
+      expect(entityTypeFamily('ftm', 'Person').token).toBe('entity-ftm-other')
+    })
+
+    it('puts an unknown standard in the generic other family', () => {
+      withOntology()
+      expect(entityTypeFamily('acme', 'Person')).toBe(ENTITY_OTHER_FAMILY)
+      expect(entityTypeFamily(undefined, 'Person')).toBe(ENTITY_OTHER_FAMILY)
+    })
+  })
+
+  describe('entityTypeLabel', () => {
+    it('reads the label from the ontology', () => {
+      withOntology()
+      expect(entityTypeLabel('PublicBody')).toBe('Public body')
+    })
+
+    it('falls back to the raw schema name', () => {
+      withOntology()
+      expect(entityTypeLabel('Spaceship')).toBe('Spaceship')
+    })
+
+    it('returns an empty string without a schema', () => {
+      withOntology()
+      expect(entityTypeLabel(undefined)).toBe('')
+    })
+  })
+
   describe('entityCaption with the ontology', () => {
     it('uses the first caption property that has a value', () => {
       const store = withOntology()
@@ -309,5 +369,20 @@ describe('the ontology-backed helpers', () => {
       withOntology()
       expect(entityCaption(person({ ftm_alias: ['Jane D.'] }))).toBe('Jane D.')
     })
+  })
+})
+
+describe('ENTITY_MODELS', () => {
+  it('ends every standard with exactly one fallback family', () => {
+    for (const { families } of Object.values(ENTITY_MODELS)) {
+      expect(families.filter(family => family.ancestor === null)).toHaveLength(1)
+      expect(families.at(-1).ancestor).toBeNull()
+    }
+  })
+
+  it('names every token entity-<standard>-<family>', () => {
+    for (const [standard, { families }] of Object.entries(ENTITY_MODELS)) {
+      families.forEach(family => expect(family.token).toBe(`entity-${standard}-${family.name}`))
+    }
   })
 })
