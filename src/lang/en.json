@@ -200,6 +200,9 @@
       "title": "Entities settings"
     },
     "backToList": "Back to entities",
+    "toolbar": {
+      "placeholder": "Type entities"
+    },
     "view": {
       "placeholder": "The details of this entity come with the next version."
     }
