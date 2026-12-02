@@ -42,3 +42,10 @@ defineProps({
     </div>
   </div>
 </template>
+
+<style lang="scss" scoped>
+.card-properties-entry__value {
+  // Lets the value shrink below its content so `text-truncate` values end with an ellipsis
+  min-width: 0;
+}
+</style>
