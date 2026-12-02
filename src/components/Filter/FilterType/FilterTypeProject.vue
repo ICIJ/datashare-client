@@ -39,7 +39,7 @@ const fuse = computed(() => {
   return new Fuse(core.projects, {
     threshold: 0.1,
     shouldSort: false,
-    keys: ['name', 'id']
+    keys: ['name', 'label']
   })
 })
 
