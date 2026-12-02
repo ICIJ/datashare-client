@@ -27,6 +27,7 @@ defineProps({
       <project-link
         :project="project"
         hide-thumbnail
+        show-id
         class="fw-medium"
       />
     </div>

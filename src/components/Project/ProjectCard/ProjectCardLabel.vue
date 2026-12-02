@@ -19,6 +19,7 @@ defineProps({
     <project-link
       :project="project"
       hide-thumbnail
+      show-id
     />
     <hook
       name="project-card-label:after"
@@ -27,10 +28,14 @@ defineProps({
   </h3>
 </template>
 
-<style scoped>
+<style lang="scss" scoped>
 .project-card-label {
   margin: 0;
   font-size: 20px;
   font-weight: 700;
+
+  :deep(.project-label__text) {
+    gap: $spacer-xs;
+  }
 }
 </style>
