@@ -88,7 +88,7 @@ git commit -m "docs(entity): plan the entity card redesign ICIJ/datashare#2508"
     | `public-body` | `PublicBody` | `entity-ftm-public-body` | `IPhBank` | `#a16207` |
     | `organization` | `Organization` | `entity-ftm-organization` | `IPhUsersThree` | `#0f7c74` |
     | `address` | `Address` | `entity-ftm-address` | `IPhMapPin` | `#4d7c0f` |
-    | `relationship` | `Interval` | `entity-ftm-relationship` | `IPhArrowsLeftRight` | `#334155` |
+    | `relationship` | `edge` (not an ancestor) | `entity-ftm-relationship` | `IPhArrowsLeftRight` | `#334155` |
     | `asset` | `Asset` | `entity-ftm-asset` | `IPhCoins` | `#c2410c` |
     | `other` | `null` | `entity-ftm-other` | `IPhCircleDashed` | `#5b6577` |
 
