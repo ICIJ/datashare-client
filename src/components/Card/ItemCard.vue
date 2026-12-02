@@ -90,6 +90,8 @@ const classList = computed(() => ({
 
   &__body {
     flex: 1;
+    // Lets the body shrink below its content so long values truncate instead of overflowing
+    min-width: 0;
   }
 }
 </style>
