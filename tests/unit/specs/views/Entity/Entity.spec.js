@@ -8,18 +8,26 @@ import EntityCard from '@/components/Entity/EntityCard/EntityCard'
 import EntityCardPlaceholder from '@/components/Entity/EntityCard/EntityCardPlaceholder'
 import EntityCardProperties from '@/components/Entity/EntityCard/EntityCardProperties'
 import EntityEntriesList from '@/components/Entity/EntityEntries/EntityEntriesList'
+import EntityToolbar from '@/components/Entity/EntityToolbar/EntityToolbar'
 import DocumentFloating from '@/components/Document/DocumentFloating'
 import EntityViewPlaceholder from '@/views/Entity/EntityView/EntityViewPlaceholder'
 import EmptyState from '@/components/EmptyState/EmptyState'
 import { elasticsearch } from '@/api/elasticsearch'
 import { apiInstance as api } from '@/api/apiInstance'
 import { useEntityStore } from '@/store/modules/entity'
+import { useAppStore } from '@/store/modules'
 
 const hit = (id, index = 'banana-papers.entities') => ({
   _id: id,
   _index: index,
   _source: { entityId: id.replace('ftm_', ''), model: 'ftm', entityType: 'Person', properties: {} }
 })
+
+// Lets useUrlParam's 50ms batch push, then the route-driven refresh settle.
+const settle = async () => {
+  await new Promise(resolve => setTimeout(resolve, 120))
+  await flushPromises()
+}
 
 const response = (hits = [], total = hits.length) => ({ hits: { hits, total: { value: total } } })
 
@@ -236,5 +244,61 @@ describe('Entity.vue', () => {
     await flushPromises()
     expect(core.router.currentRoute.value.name).toBe('entity.view')
     expect(core.router.currentRoute.value.query.page).toBeUndefined()
+  })
+
+  it('passes the URL query and the user projects to the toolbar', async () => {
+    const { wrapper } = await mountView({ query: { q: 'Jane' } })
+    const toolbar = wrapper.findComponent(EntityToolbar)
+    expect(toolbar.props('query')).toBe('Jane')
+    expect(toolbar.props('projects')).toEqual(['banana-papers', 'flowera'])
+  })
+
+  it('searches the submitted query from page 1', async () => {
+    const { wrapper, core, store } = await mountView({ hits: [hit('ftm_NK-1')], query: { page: '3' } })
+    await wrapper.findComponent(EntityToolbar).vm.$emit('submit', 'Jane')
+    await settle()
+    expect(core.router.currentRoute.value.query.q).toBe('Jane')
+    expect(core.router.currentRoute.value.query.page).toBe('1')
+    expect(store.query).toBe('Jane')
+    expect(store.from).toBe(0)
+  })
+
+  it('goes back to page 1 when the same query is submitted again', async () => {
+    const { wrapper, core, search } = await mountView({ hits: [hit('ftm_NK-1')], query: { q: 'Jane', page: '3' } })
+    await wrapper.findComponent(EntityToolbar).vm.$emit('submit', 'Jane')
+    await settle()
+    expect(core.router.currentRoute.value.query.page).toBe('1')
+    expect(search).toHaveBeenCalledTimes(2)
+  })
+
+  it('drops q from the URL for an empty query', async () => {
+    const { wrapper, core } = await mountView({ hits: [hit('ftm_NK-1')], query: { q: 'Jane' } })
+    await wrapper.findComponent(EntityToolbar).vm.$emit('submit', '')
+    await settle()
+    expect(core.router.currentRoute.value.query.q).toBeUndefined()
+  })
+
+  it('closes the open entity in one navigation when searching', async () => {
+    const params = { project: 'banana-papers', id: 'ftm_NK-1' }
+    const { wrapper, core } = await mountView({ hits: [hit('ftm_NK-1')], params })
+    await wrapper.findComponent(EntityToolbar).vm.$emit('submit', 'Jane')
+    await settle()
+    expect(core.router.currentRoute.value.name).toBe('entity.list')
+    core.router.back()
+    await settle()
+    expect(core.router.currentRoute.value.name).toBe('entity.view')
+  })
+
+  it('keeps the toolbar on the error and empty states', async () => {
+    const { wrapper: errored } = await mountView({ reject: new Error('boom') })
+    expect(errored.findComponent(EntityToolbar).exists()).toBe(true)
+    const { wrapper: empty } = await mountView({ hits: [] })
+    expect(empty.findComponent(EntityToolbar).exists()).toBe(true)
+  })
+
+  it('opens the settings from the toolbar', async () => {
+    const { wrapper } = await mountView()
+    await wrapper.findComponent(EntityToolbar).vm.$emit('update:toggleSettings', true)
+    expect(useAppStore().settings.closed).toBe(false)
   })
 })
