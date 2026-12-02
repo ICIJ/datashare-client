@@ -11,6 +11,7 @@ import IPhCirclesThreePlus from '~icons/ph/circles-three-plus'
 import IPhTag from '~icons/ph/tag'
 
 import { useViewProperties } from '@/composables/useViewProperties'
+import { ENTITY_MODELS, ENTITY_OTHER_FAMILY } from '@/enums/entityModels'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 import { SORT_TYPE_KEY, useViewSettings } from '@/composables/useViewSettings'
 
@@ -115,6 +116,34 @@ export function propertyLabel(entityType, key) {
   const [, ...rest] = (key ?? '').split(NAMESPACE_SEPARATOR)
   const bare = rest.join(NAMESPACE_SEPARATOR)
   return type?.properties?.[bare]?.label ?? humanizePropertyKey(key)
+}
+
+/**
+ * The display family of a schema: its icon, color and design token. A standard missing from
+ * ENTITY_MODELS gets the generic family; a schema of a known standard that matches none of its
+ * families, or the ontology failing to load, gets that standard's own fallback.
+ */
+export function entityTypeFamily(model, entityType) {
+  const families = ENTITY_MODELS[model]?.families
+  if (!families) {
+    return ENTITY_OTHER_FAMILY
+  }
+  const ancestors = schemaAncestors(model, entityType)
+  return families.find(family => family.ancestor === null || ancestors.includes(family.ancestor))
+}
+
+// ponytail: the ontology store only fetches FtM, so another standard always lands on its own
+// fallback family. A second standard needs its own ontology fetch keyed by model.
+function schemaAncestors(model, entityType) {
+  if (model !== 'ftm') {
+    return []
+  }
+  return useStructuredEntityModelStore().type(entityType)?.ancestors ?? []
+}
+
+/** The schema's label from the ontology, else its raw name. */
+export function entityTypeLabel(entityType) {
+  return useStructuredEntityModelStore().type(entityType)?.label ?? entityType ?? ''
 }
 
 // Rows every card shows whatever its schema, appended after the featured ones. None of them is an
