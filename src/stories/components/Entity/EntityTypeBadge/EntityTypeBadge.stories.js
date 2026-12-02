@@ -11,7 +11,7 @@ const ONTOLOGY = {
     PublicBody: { name: 'PublicBody', label: 'Public body', ancestors: ['LegalEntity', 'Organization', 'PublicBody', 'Thing'] },
     Organization: { name: 'Organization', label: 'Organization', ancestors: ['LegalEntity', 'Organization', 'Thing'] },
     Address: { name: 'Address', label: 'Address', ancestors: ['Address', 'Thing'] },
-    Ownership: { name: 'Ownership', label: 'Ownership', ancestors: ['Interest', 'Interval', 'Ownership'] },
+    Ownership: { name: 'Ownership', label: 'Ownership', ancestors: ['Interest', 'Interval', 'Ownership'], edge: { source: 'owner', target: 'asset' } },
     Vehicle: { name: 'Vehicle', label: 'Vehicle', ancestors: ['Asset', 'Thing', 'Value', 'Vehicle'] },
     Note: { name: 'Note', label: 'Note', ancestors: ['Note'] }
   }
