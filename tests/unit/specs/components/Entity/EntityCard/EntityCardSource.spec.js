@@ -1,0 +1,89 @@
+import { mount } from '@vue/test-utils'
+
+import CoreSetup from '~tests/unit/CoreSetup'
+import EntityCardSource from '@/components/Entity/EntityCard/EntityCardSource'
+import RouterLinkDocument from '@/components/RouterLink/RouterLinkDocument'
+
+const entity = {
+  entityId: 'NK-7f3a',
+  model: 'ftm',
+  entityType: 'Person',
+  documentIds: ['doc-1', 'doc-2'],
+  properties: { ftm_name: ['Jane Doe'] }
+}
+
+// RouterLinkDocument resolves an href through the router, which useAll() does not install.
+// RouterLinkDocument.spec.js adds it the same way.
+const mountSource = (props) => {
+  const core = CoreSetup.init().useAll().useRouterWithoutGuards()
+  return mount(EntityCardSource, { global: { plugins: core.plugins }, props: { entity, index: 'local-datashare', ...props } })
+}
+
+describe('EntityCardSource.vue', () => {
+  it('shows the data model name', () => {
+    expect(mountSource().text()).toContain('FollowTheMoney')
+  })
+
+  it('shows an unknown model as is', () => {
+    expect(mountSource({ entity: { ...entity, model: 'acme' } }).text()).toContain('acme')
+  })
+
+  // One line in the card footer: an entity cited by hundreds of documents gets one link and a
+  // count, never a list that pushes the rest of the card down.
+  it('links the first source document and counts the rest', () => {
+    const wrapper = mountSource({ entity: { ...entity, documentIds: ['d1', 'd2', 'd3'] } })
+    expect(wrapper.findAllComponents(RouterLinkDocument)).toHaveLength(1)
+    expect(wrapper.findComponent(RouterLinkDocument).props('id')).toBe('d1')
+    expect(wrapper.find('.entity-card-source__more').text()).toBe('+2')
+  })
+
+  it('lists every id in the overflow title', () => {
+    const wrapper = mountSource({ entity: { ...entity, documentIds: ['d1', 'd2', 'd3'] } })
+    expect(wrapper.find('.entity-card-source__more').attributes('title')).toBe('d1, d2, d3')
+  })
+
+  it('keeps the document link above the stretched link', () => {
+    const link = mountSource().find('.entity-card-source__link')
+    expect(link.classes()).toContain('above-stretched-link')
+  })
+
+  // In Datashare, routing is the ROOT document id (RouterLinkBatchSearchResult passes
+  // item.rootId, and Document.rootUrl fetches by this.routing). The entities index carries no
+  // root id, so asserting the document's own id as its routing is wrong for any embedded
+  // document. Omitting it is equivalent for root documents, because document.js falls back to
+  // `routing || id`, and it stops claiming a routing this component cannot know.
+  it('asserts no routing, which it cannot know from the entities index', () => {
+    expect(mountSource().findComponent(RouterLinkDocument).props('routing')).toBeUndefined()
+  })
+
+  it('counts a repeated document id only once', () => {
+    const wrapper = mountSource({ entity: { ...entity, documentIds: ['doc-1', 'doc-1'] } })
+    expect(wrapper.findAllComponents(RouterLinkDocument)).toHaveLength(1)
+    expect(wrapper.find('.entity-card-source__more').exists()).toBe(false)
+  })
+
+  it('skips a blank document id rather than linking an undefined route', () => {
+    const wrapper = mountSource({ entity: { ...entity, documentIds: [null, '', 'doc-1'] } })
+    expect(wrapper.findComponent(RouterLinkDocument).props('id')).toBe('doc-1')
+  })
+
+  it('shows no overflow marker for a single source document', () => {
+    const wrapper = mountSource({ entity: { ...entity, documentIds: ['doc-1'] } })
+    expect(wrapper.find('.entity-card-source__more').exists()).toBe(false)
+  })
+
+  // vue-router rejects an empty required param, so a project that resolves to no index cannot
+  // produce a document route at all. The id stays readable instead of throwing.
+  it('renders the id as plain text when there is no index to link against', () => {
+    const wrapper = mountSource({ index: '' })
+    expect(wrapper.findAllComponents(RouterLinkDocument)).toHaveLength(0)
+    expect(wrapper.find('.entity-card-source__id').text()).toBe('doc-1')
+    expect(wrapper.find('.entity-card-source__more').text()).toBe('+1')
+  })
+
+  it('renders a dash and no link when the entity has no source document', () => {
+    const wrapper = mountSource({ entity: { ...entity, documentIds: [] } })
+    expect(wrapper.findAllComponents(RouterLinkDocument)).toHaveLength(0)
+    expect(wrapper.text()).toContain('—')
+  })
+})
