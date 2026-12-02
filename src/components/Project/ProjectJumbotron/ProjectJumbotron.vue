@@ -91,6 +91,7 @@ const promptProjectDeletion = async () => {
         <project-label
           :project="project"
           :hide-thumbnail="!compact"
+          show-id
         />
         <hook
           name="project-jumbotron-label:after"

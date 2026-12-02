@@ -23,6 +23,12 @@ describe('ProjectJumbotron.vue', () => {
     expect(wrapper.exists()).toBe(true)
   })
 
+  it('shows the project id under the project label', () => {
+    const project = { name: 'local-datashare' }
+    const wrapper = shallowMount(ProjectJumbotron, { global: { plugins }, props: { project } })
+    expect(wrapper.findComponent({ name: 'ProjectLabel' }).props('showId')).toBe(true)
+  })
+
   describe('DisplayRole in server mode', () => {
     const project = { name: 'citrus-confidential' }
 

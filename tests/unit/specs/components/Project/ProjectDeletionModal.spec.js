@@ -1,4 +1,4 @@
-import { shallowMount, flushPromises } from '@vue/test-utils'
+import { mount, shallowMount, flushPromises } from '@vue/test-utils'
 
 import CoreSetup from '~tests/unit/CoreSetup'
 import ProjectDeletionModal from '@/components/Project/ProjectDeletionModal'
@@ -48,6 +48,13 @@ describe('ProjectDeletionModal.vue', () => {
     await wrapper.trigger('ok')
     expect(api.removeProject).toBeCalledWith(project.name)
     expect(wrapper.vm.$core.projects).toHaveLength(0)
+  })
+
+  it('shows the project id next to its label in the title', () => {
+    const stubs = { AppModal: { template: '<div><slot name="title" /></div>' } }
+    const wrapper = mount(ProjectDeletionModal, { global: { plugins, stubs }, props: { project } })
+    expect(wrapper.find('.project-label__display').text()).toBe('Default')
+    expect(wrapper.find('.project-deletion-modal__id').text()).toBe(`(${project.name})`)
   })
 
   it('should call the API to retrieve project recommendations count in server mode', async () => {
