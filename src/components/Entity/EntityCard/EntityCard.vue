@@ -85,7 +85,6 @@ const caption = computed(() => entityCaption(props.entity))
     <entity-card-properties
       :entity="entity"
       :properties="properties"
-      :project="project"
       :index="index"
     />
   </item-card>

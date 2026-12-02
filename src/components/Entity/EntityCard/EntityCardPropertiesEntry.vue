@@ -24,17 +24,6 @@ const props = defineProps({
   },
   hideIcon: {
     type: Boolean
-  },
-  // Declared but unused: EntityCardProperties hands the same props to every row, and an
-  // undeclared one falls through onto the root div as an attribute, where a project object
-  // serialises to "[object Object]".
-  project: {
-    type: [Object, String],
-    default: undefined
-  },
-  index: {
-    type: String,
-    default: undefined
   }
 })
 
@@ -67,6 +56,7 @@ const allValues = computed(() => (capped.value ? values.value.join(', ') : undef
     :title="display"
     :icon="icon"
     :hide-icon="hideIcon"
+    label
   >
     <slot>
       <span

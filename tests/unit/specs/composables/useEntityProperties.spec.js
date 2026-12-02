@@ -11,7 +11,8 @@ import {
   entityCaption,
   humanizePropertyKey,
   entityTypeFamily,
-  entityTypeLabel
+  entityTypeLabel,
+  hiddenPropertyCount
 } from '@/composables/useEntityProperties'
 import { ENTITY_MODELS, ENTITY_OTHER_FAMILY } from '@/enums/entityModels'
 
@@ -234,15 +235,7 @@ describe('the ontology-backed helpers', () => {
   describe('featuredProperties', () => {
     it('returns the schema featured properties, namespaced', () => {
       withOntology()
-      expect(featuredProperties(person({ ftm_name: ['Jane Doe'] }))).toEqual([
-        'name',
-        'entityType',
-        'ftm_nationality',
-        'ftm_birthDate',
-        'sourceDocument',
-        'model',
-        'project'
-      ])
+      expect(featuredProperties(person({ ftm_name: ['Jane Doe'] }))).toEqual(['ftm_nationality', 'ftm_birthDate'])
     })
 
     it('drops a featured property the caption already shows', () => {
@@ -284,24 +277,36 @@ describe('the ontology-backed helpers', () => {
       expect(featuredProperties(entity)).toContain('ftm_birthDate')
     })
 
-    it('returns only the datashare rows for a type with no featured list', () => {
+    it('returns no rows for a type with no featured list', () => {
       withOntology()
       const entity = { ...person(), entityType: 'Interest' }
-      expect(featuredProperties(entity)).toEqual(['name', 'entityType', 'sourceDocument', 'model', 'project'])
+      expect(featuredProperties(entity)).toEqual([])
     })
 
-    it('returns only the datashare rows when the ontology failed to load', () => {
+    it('returns no rows when the ontology failed to load', () => {
       withOntology(null)
-      expect(featuredProperties(person())).toEqual(['name', 'entityType', 'sourceDocument', 'model', 'project'])
+      expect(featuredProperties(person())).toEqual([])
     })
   })
 
-  // The rows now differ per schema, so a card that never names its schema leaves a user with no
-  // way to tell why two cards in one list look different.
-  it('names the schema on every card', () => {
-    withOntology()
-    expect(featuredProperties(person())).toContain('entityType')
-    expect(featuredProperties({ ...person(), entityType: 'Interest' })).toContain('entityType')
+  describe('hiddenPropertyCount', () => {
+    it('counts the properties holding a value that the card does not show', () => {
+      withOntology()
+      const entity = person({ ftm_name: ['Jane Doe'], ftm_nationality: ['lu'], ftm_email: ['a@example.org'], ftm_phone: ['1'] })
+      // email and phone: name is the caption and nationality is a row
+      expect(hiddenPropertyCount(entity, ['ftm_nationality'])).toBe(2)
+    })
+
+    it('ignores empty properties', () => {
+      withOntology()
+      const entity = person({ ftm_name: ['Jane Doe'], ftm_email: [], ftm_phone: [''] })
+      expect(hiddenPropertyCount(entity, [])).toBe(0)
+    })
+
+    it('returns 0 for an entity without properties', () => {
+      withOntology()
+      expect(hiddenPropertyCount({ ...person(), properties: undefined }, [])).toBe(0)
+    })
   })
 
   describe('entityTypeFamily', () => {
