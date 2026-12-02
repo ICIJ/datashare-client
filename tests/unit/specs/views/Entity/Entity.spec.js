@@ -266,6 +266,14 @@ describe('Entity.vue', () => {
     expect(search).toHaveBeenCalledTimes(2)
   })
 
+  // The URL does not change, so only an explicit refresh gives the error state a retry.
+  it('searches again when the same query is resubmitted on page 1', async () => {
+    const { wrapper, search } = await mountView({ reject: new Error('timeout'), query: { q: 'Jane', page: '1' } })
+    await wrapper.findComponent(EntityToolbar).vm.$emit('submit', 'Jane')
+    await settle()
+    expect(search).toHaveBeenCalledTimes(2)
+  })
+
   it('drops q from the URL for an empty query', async () => {
     const { wrapper, core } = await mountView({ hits: [hit('ftm_NK-1')], query: { q: 'Jane' } })
     await wrapper.findComponent(EntityToolbar).vm.$emit('submit', '')
