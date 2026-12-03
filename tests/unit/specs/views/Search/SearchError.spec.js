@@ -23,7 +23,7 @@ const ERRORS = {
   timeout: { displayName: 'RequestTimeout', message: 'timeout of 60000ms exceeded' },
   rejected: { status: 400, message: 'Request failed with status code 400' },
   forbidden: { status: 403, message: 'Request failed with status code 403' },
-  missing: { status: 404, message: 'Request failed with status code 404' },
+  missing: { status: 404, message: '[index_not_found_exception] no such index [foo]' },
   server: { status: 500, message: 'Request failed with status code 500' },
   unknown: new TypeError('x is undefined')
 }

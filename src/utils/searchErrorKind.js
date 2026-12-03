@@ -1,18 +1,33 @@
-const SYNTAX_PATTERN = /\[(query_shard|parse)_exception\]/
-const NETWORK_STATUSES = [502, 503, 504]
+const SYNTAX_PATTERN = /Failed to parse query|Cannot parse/
+const MISSING_INDEX = '[index_not_found_exception]'
+const NETWORK_STATUSES = [502, 503]
 const STATUS_KINDS = {
   400: 'rejected',
   403: 'forbidden',
-  404: 'missing',
   500: 'server'
 }
 const ASYNC_SEARCH_TIMEOUT = 'Async search exceeded the maximum wait time'
 
+function bodyError(error) {
+  const value = error?.response?.data?.error
+  return typeof value === 'string' ? value : ''
+}
+
 function isCsrf(error) {
   const message = error?.message ?? ''
-  const bodyError = error?.response?.data?.error
-  const body = typeof bodyError === 'string' ? bodyError : ''
-  return message.includes('CSRF') || body.includes('CSRF')
+  return message.includes('CSRF') || bodyError(error).includes('CSRF')
+}
+
+function isTimeout(error) {
+  const message = error?.message ?? ''
+  const isRequestTimeout = error?.displayName === 'RequestTimeout'
+  const isAsyncTimeout = message.includes(ASYNC_SEARCH_TIMEOUT)
+  return isRequestTimeout || isAsyncTimeout || error?.status === 504
+}
+
+function isNetwork(error) {
+  const isGatewayError = NETWORK_STATUSES.includes(error?.status) && !bodyError(error)
+  return isGatewayError || error?.displayName === 'ConnectionFault'
 }
 
 export function searchErrorKind(error) {
@@ -27,11 +42,17 @@ export function searchErrorKind(error) {
   if (status === 401) {
     return 'session'
   }
-  if (error?.displayName === 'RequestTimeout' || message.includes(ASYNC_SEARCH_TIMEOUT)) {
+  if (isTimeout(error)) {
     return 'timeout'
   }
-  if (NETWORK_STATUSES.includes(status) || error?.displayName === 'ConnectionFault') {
+  if (isNetwork(error)) {
     return 'network'
+  }
+  if (status === 404 && message.includes(MISSING_INDEX)) {
+    return 'missing'
+  }
+  if (status === 502) {
+    return 'server'
   }
   return STATUS_KINDS[status] ?? 'unknown'
 }
