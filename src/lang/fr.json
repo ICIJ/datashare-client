@@ -237,7 +237,6 @@
   },
   "search": {
     "title": "Rechercher des documents",
-    "errorStateLabel": "La recherche n'a pas pu être effectuée. Cela peut être dû à une erreur du serveur ou à une erreur de syntaxe dans la requête.",
     "emptyStateLabel": "Il n'y a aucun document dans ce projet pour le moment...",
     "emptyStateAction": "Ajouter des documents",
     "errors": {

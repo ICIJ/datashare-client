@@ -237,7 +237,6 @@
   },
   "search": {
     "title": "Buscar",
-    "errorStateLabel": "No hemos podido realizar su búsqueda. Esto puede deberse a un error del servidor o a una petición errónea.",
     "emptyStateLabel": "Oh, está solitario por aquí... Este proyecto aún no tiene documentos.",
     "emptyStateAction": "Añadir documentos",
     "errors": {
