@@ -30,12 +30,20 @@ const props = defineProps({
   project: {
     type: String,
     required: true
+  },
+  /**
+   * The row label, when it does not come from `entity` and `property`: a reverse link is named
+   * after the far end of its edge.
+   */
+  title: {
+    type: String,
+    default: undefined
   }
 })
 
 const route = useRoute()
 
-const label = computed(() => propertyLabel(props.entity?.entityType, props.property))
+const label = computed(() => props.title ?? propertyLabel(props.entity?.entityType, props.property))
 
 // One icon for the row: the family of the first linked entity, since a property's range is one
 // schema and its entities share a family.

@@ -6,7 +6,7 @@ import EntityCardLinkEntry from './EntityCardLinkEntry'
 import EntityCardPropertiesEntry from './EntityCardPropertiesEntry'
 import EntityCardSource from './EntityCardSource'
 
-import { entityPropertyValues, hiddenPropertyCount, linkProperties } from '@/composables/useEntityProperties'
+import { entityPropertyValues, hiddenPropertyCount, linkProperties, propertyLabel } from '@/composables/useEntityProperties'
 import { useEntityStore } from '@/store/modules/entity'
 
 const props = defineProps({
@@ -52,6 +52,15 @@ const linkRows = computed(() => {
     .filter(row => row.linked.length)
 })
 
+// Rows of entities linked through an edge (Jane Doe's employer): named after the far end of the
+// edge. They are not properties of the entity, so the "+ N properties" count ignores them.
+const reverseRows = computed(() => {
+  return entityStore.reverseLinks(props.project, props.entity?.entityId).map(row => ({
+    ...row,
+    title: propertyLabel(row.edgeType, [props.entity?.model, row.property].join('_'))
+  }))
+})
+
 const shownKeys = computed(() => [...props.properties, ...linkRows.value.map(row => row.key)])
 const hiddenCount = computed(() => hiddenPropertyCount(props.entity, shownKeys.value))
 const hasHidden = computed(() => hiddenCount.value > 0)
@@ -70,6 +79,15 @@ const hasHidden = computed(() => hiddenCount.value > 0)
       :key="row.key"
       :entity="entity"
       :property="row.key"
+      :linked="row.linked"
+      :project="project"
+    />
+    <entity-card-link-entry
+      v-for="row in reverseRows"
+      :key="row.key"
+      :entity="entity"
+      :property="row.property"
+      :title="row.title"
       :linked="row.linked"
       :project="project"
     />
