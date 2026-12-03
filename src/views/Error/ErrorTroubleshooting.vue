@@ -3,8 +3,6 @@ import { ref } from 'vue'
 import { AppIcon, HapticCopy } from '@icij/murmur'
 import { useI18n } from 'vue-i18n'
 
-import VersionNumber from '@/components/VersionNumber'
-
 defineProps({
   /**
    * Troubleshooting entries as `[name, value]` pairs.
@@ -71,10 +69,7 @@ const toggleDetails = () => {
       variant="light"
       size="sm"
     />
-    <version-number
-      tooltip-placement="top"
-      class="error__details__version"
-    />
+    <slot />
   </div>
 </template>
 
@@ -84,10 +79,6 @@ const toggleDetails = () => {
   flex-wrap: wrap;
   align-items: center;
   gap: $spacer;
-
-  &__version {
-    color: var(--bs-secondary-color);
-  }
 
   &__toggle {
     padding: 0;
