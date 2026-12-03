@@ -1,10 +1,12 @@
+import { SEARCH_ERROR_KIND } from '@/enums/searchErrorKinds'
+
 const SYNTAX_PATTERN = /Failed to parse query|Cannot parse/
 const MISSING_INDEX = '[index_not_found_exception]'
 const NETWORK_STATUSES = [502, 503]
 const STATUS_KINDS = {
-  400: 'rejected',
-  403: 'forbidden',
-  500: 'server'
+  400: SEARCH_ERROR_KIND.REJECTED,
+  403: SEARCH_ERROR_KIND.FORBIDDEN,
+  500: SEARCH_ERROR_KIND.SERVER
 }
 const ASYNC_SEARCH_TIMEOUT = 'Async search exceeded the maximum wait time'
 
@@ -34,25 +36,25 @@ export function searchErrorKind(error) {
   const status = error?.status
   const message = error?.message ?? ''
   if (SYNTAX_PATTERN.test(message)) {
-    return 'syntax'
+    return SEARCH_ERROR_KIND.SYNTAX
   }
   if (status === 403 && isCsrf(error)) {
-    return 'csrf'
+    return SEARCH_ERROR_KIND.CSRF
   }
   if (status === 401) {
-    return 'session'
+    return SEARCH_ERROR_KIND.SESSION
   }
   if (isTimeout(error)) {
-    return 'timeout'
+    return SEARCH_ERROR_KIND.TIMEOUT
   }
   if (isNetwork(error)) {
-    return 'network'
+    return SEARCH_ERROR_KIND.NETWORK
   }
   if (status === 404 && message.includes(MISSING_INDEX)) {
-    return 'missing'
+    return SEARCH_ERROR_KIND.MISSING
   }
   if (status === 502) {
-    return 'server'
+    return SEARCH_ERROR_KIND.SERVER
   }
-  return STATUS_KINDS[status] ?? 'unknown'
+  return STATUS_KINDS[status] ?? SEARCH_ERROR_KIND.UNKNOWN
 }
