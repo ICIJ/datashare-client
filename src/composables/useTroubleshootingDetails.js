@@ -3,7 +3,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { apiInstance as api } from '@/api/apiInstance'
 import { parseUserAgent } from '@/utils/userAgent'
-import { useAuth } from '@/composables/useAuth'
+import { useCore } from '@/composables/useCore'
 
 const hasValue = ([, value]) => value !== null && value !== undefined && value !== ''
 const toLine = ([name, value]) => `${name}: ${value}`
@@ -23,7 +23,7 @@ let serverVersionPromise = null
 export function useTroubleshootingDetails({ code, message, reason, details }) {
   const route = useRoute()
   const router = useRouter()
-  const { username } = useAuth()
+  const core = useCore()
 
   const occurredAt = new Date().toISOString()
   const clientHash = import.meta.env.VITE_GIT_HASH ?? ''
@@ -46,7 +46,7 @@ export function useTroubleshootingDetails({ code, message, reason, details }) {
     URL: fullUrl.value,
     ...toValue(details),
     Date: occurredAt,
-    User: username.value,
+    User: core.auth.me.value,
     Browser: browser,
     OS: os,
     Client: clientHash.substring(0, 7),

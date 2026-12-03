@@ -7,7 +7,7 @@ import searchErrorDark from '@/assets/images/illustrations/app-modal-alert-namin
 import ButtonIcon from '@/components/Button/ButtonIcon'
 import EmptyState from '@/components/EmptyState/EmptyState'
 import ErrorTroubleshooting from '@/views/Error/ErrorTroubleshooting'
-import { useAuth } from '@/composables/useAuth'
+import { useSigninUrl } from '@/composables/useAuth'
 import { useCore } from '@/composables/useCore'
 import { useTroubleshootingDetails } from '@/composables/useTroubleshootingDetails'
 import { SEARCH_ERROR_ACTION, SEARCH_ERROR_KIND } from '@/enums/searchErrorKinds'
@@ -23,7 +23,7 @@ const ACTIONS = {
 
 const { t } = useI18n()
 const core = useCore()
-const { signinUrl } = useAuth()
+const signinUrl = useSigninUrl()
 const searchStore = useSearchStore()
 const error = computed(() => searchStore.error)
 
