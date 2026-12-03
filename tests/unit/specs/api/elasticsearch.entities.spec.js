@@ -67,3 +67,36 @@ describe('searchEntities', () => {
     expect(clause.entityId.mode).toBeUndefined()
   })
 })
+
+describe('getEntitiesByIds', () => {
+  let spy
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    spy = vi.spyOn(elasticsearch, 'search').mockResolvedValue({ hits: { hits: [], total: { value: 0 } } })
+  })
+
+  afterEach(() => spy.mockRestore())
+
+  const lastCall = () => spy.mock.calls.at(-1)[0]
+
+  it('looks the ids up in the entities index of every project', async () => {
+    await elasticsearch.getEntitiesByIds({ indices: ['banana-papers', 'flowera'], entityIds: ['NK-1'] })
+    expect(lastCall().index).toBe('banana-papers.entities,flowera.entities')
+  })
+
+  it('matches the entityId field, not the elasticsearch _id', async () => {
+    await elasticsearch.getEntitiesByIds({ indices: ['banana-papers'], entityIds: ['NK-1', 'NK-2'] })
+    expect(lastCall().body.query.terms.entityId).toEqual(['NK-1', 'NK-2'])
+  })
+
+  it('asks for as many hits as ids', async () => {
+    await elasticsearch.getEntitiesByIds({ indices: ['banana-papers'], entityIds: ['NK-1', 'NK-2'] })
+    expect(lastCall().size).toBe(2)
+  })
+
+  it('tolerates a project whose entities index does not exist', async () => {
+    await elasticsearch.getEntitiesByIds({ indices: ['banana-papers'], entityIds: ['NK-1'] })
+    expect(lastCall().ignore_unavailable).toBe(true)
+  })
+})
