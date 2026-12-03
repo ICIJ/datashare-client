@@ -328,7 +328,9 @@ export function datasharePlugin(Client) {
   Client.prototype.getEntitiesByIds = function ({ indices = [], entityIds = [] } = {}) {
     return this._search({
       index: indices.map(entitiesIndex).join(','),
-      size: entityIds.length,
+      // One hit per id in every project: FtM ids are deterministic, so one dataset loaded into
+      // two projects holds each id twice, and a smaller size would drop a project's own match.
+      size: entityIds.length * indices.length,
       body: { query: { terms: { entityId: entityIds } } },
       ...IGNORE_MISSING_INDEX
     })

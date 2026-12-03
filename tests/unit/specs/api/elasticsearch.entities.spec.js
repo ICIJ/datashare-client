@@ -95,6 +95,12 @@ describe('getEntitiesByIds', () => {
     expect(lastCall().size).toBe(2)
   })
 
+  // FtM ids are deterministic: one dataset loaded into two projects gives each id a hit in both.
+  it('asks for one hit per id in every project', async () => {
+    await elasticsearch.getEntitiesByIds({ indices: ['banana-papers', 'flowera'], entityIds: ['NK-1', 'NK-2'] })
+    expect(lastCall().size).toBe(4)
+  })
+
   it('tolerates a project whose entities index does not exist', async () => {
     await elasticsearch.getEntitiesByIds({ indices: ['banana-papers'], entityIds: ['NK-1'] })
     expect(lastCall().ignore_unavailable).toBe(true)
