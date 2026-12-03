@@ -1,5 +1,11 @@
 const SYNTAX_PATTERN = /\[(query_shard|parse)_exception\]/
 const NETWORK_STATUSES = [502, 503, 504]
+const STATUS_KINDS = {
+  400: 'rejected',
+  403: 'forbidden',
+  404: 'missing',
+  500: 'server'
+}
 const ASYNC_SEARCH_TIMEOUT = 'Async search exceeded the maximum wait time'
 
 function isCsrf(error) {
@@ -27,5 +33,5 @@ export function searchErrorKind(error) {
   if (NETWORK_STATUSES.includes(status) || error?.displayName === 'ConnectionFault') {
     return 'network'
   }
-  return 'unknown'
+  return STATUS_KINDS[status] ?? 'unknown'
 }
