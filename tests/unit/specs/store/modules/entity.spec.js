@@ -20,6 +20,7 @@ describe('useEntityStore', () => {
     spy = vi.spyOn(elasticsearch, 'searchEntities')
     // No ontology unless a test provides one: the link lookup then has nothing to resolve.
     vi.spyOn(useStructuredEntityModelStore(), 'fetchOnce').mockResolvedValue(null)
+    vi.spyOn(elasticsearch, 'getEdgesTo').mockResolvedValue(response())
   })
 
   afterEach(() => vi.restoreAllMocks())
@@ -237,6 +238,132 @@ describe('useEntityStore', () => {
       expect(store.hitById('banana-papers', 'ftm_NK-1')._id).toBe('ftm_NK-1')
       expect(store.hitById('banana-papers', 'ftm_addr-1')._id).toBe('ftm_addr-1')
       expect(store.hitById('flowera', 'ftm_addr-1')).toBeUndefined()
+    })
+  })
+
+  describe('reverse links', () => {
+    const ONTOLOGY = {
+      types: {
+        Person: { name: 'Person', properties: { addressEntity: { label: 'Address', range: 'Address', stub: false } } },
+        Address: { name: 'Address', properties: {} },
+        Company: { name: 'Company', properties: {} },
+        Employment: {
+          name: 'Employment',
+          edge: { source: 'employee', target: 'employer' },
+          properties: { employee: { label: 'Employee', range: 'Person' }, employer: { label: 'Employer', range: 'Company' } }
+        }
+      }
+    }
+
+    const entityHit = (entityId, entityType, properties = {}, index = 'banana-papers.entities') => ({
+      _id: `ftm_${entityId}`,
+      _index: index,
+      _source: { entityId, model: 'ftm', entityType, properties }
+    })
+
+    const employment = (id, employee, employer, index) => entityHit(id, 'Employment', { ftm_employee: [employee], ftm_employer: [employer] }, index)
+
+    const jane = entityHit('NK-1', 'Person', { ftm_name: ['Jane Doe'], ftm_addressEntity: ['addr-1'] })
+    const acme = entityHit('co-1', 'Company', { ftm_name: ['Acme Holdings'] })
+    const blueRiver = entityHit('co-2', 'Company', { ftm_name: ['Blue River Trading'] })
+
+    let edges
+    let lookup
+
+    beforeEach(() => {
+      const modelStore = useStructuredEntityModelStore()
+      modelStore.fetchOnce.mockImplementation(async () => {
+        modelStore.model = ONTOLOGY
+        return ONTOLOGY
+      })
+      edges = elasticsearch.getEdgesTo.mockResolvedValue(response([employment('job-1', 'NK-1', 'co-1'), employment('job-2', 'NK-1', 'co-2')]))
+      lookup = vi.spyOn(elasticsearch, 'getEntitiesByIds').mockResolvedValue(response([acme, blueRiver]))
+    })
+
+    const searched = async (hits = [jane]) => {
+      spy.mockResolvedValue(response(hits))
+      const store = useEntityStore()
+      store.projects = ['banana-papers']
+      await store.search()
+      return store
+    }
+
+    it('asks for the edges pointing at the hits, then resolves their far ends with the direct links in one lookup', async () => {
+      await searched()
+      expect(edges).toHaveBeenCalledTimes(1)
+      expect(edges.mock.calls[0][0]).toMatchObject({
+        indices: ['banana-papers'],
+        entityIds: ['NK-1'],
+        types: ['Employment'],
+        properties: ['ftm_employee', 'ftm_employer']
+      })
+      expect(lookup).toHaveBeenCalledTimes(1)
+      expect(lookup.mock.calls[0][0].entityIds).toEqual(['addr-1', 'NK-1', 'co-1', 'co-2'])
+    })
+
+    it('still resolves the direct links when the edge request fails', async () => {
+      edges.mockRejectedValue(new Error('boom'))
+      const store = await searched()
+      expect(lookup).toHaveBeenCalledTimes(1)
+      expect(lookup.mock.calls[0][0].entityIds).toEqual(['addr-1'])
+      expect(store.edgeHits).toEqual([])
+      expect(store.error).toBeNull()
+    })
+
+    it('asks for no edge without an edge schema in the ontology', async () => {
+      const modelStore = useStructuredEntityModelStore()
+      const withoutEdges = { types: { Person: ONTOLOGY.types.Person, Address: ONTOLOGY.types.Address } }
+      modelStore.fetchOnce.mockImplementation(async () => {
+        modelStore.model = withoutEdges
+        return withoutEdges
+      })
+      await searched()
+      expect(edges).not.toHaveBeenCalled()
+    })
+
+    it('drops the edges of a search that is no longer the latest', async () => {
+      const store = useEntityStore()
+      store.projects = ['banana-papers']
+      let releaseStale
+      edges.mockImplementationOnce(() => new Promise((resolve) => {
+        releaseStale = () => resolve(response([employment('job-stale', 'NK-1', 'co-1')]))
+      }))
+      edges.mockImplementationOnce(() => Promise.resolve(response([employment('job-fresh', 'NK-2', 'co-2')])))
+      spy.mockResolvedValueOnce(response([jane]))
+      spy.mockResolvedValueOnce(response([entityHit('NK-2', 'Person')]))
+      const stale = store.search()
+      await vi.waitFor(() => expect(edges).toHaveBeenCalledTimes(1))
+      await store.search()
+      releaseStale()
+      await stale
+      expect(store.edgeHits.map(({ _id }) => _id)).toEqual(['ftm_job-fresh'])
+    })
+
+    it('groups the far ends of a card into rows', async () => {
+      const store = await searched()
+      expect(store.reverseLinks('banana-papers', 'NK-1')).toEqual([
+        { key: 'Employment.employer', edgeType: 'Employment', property: 'employer', linked: [acme, blueRiver] }
+      ])
+    })
+
+    it('reads the other end when the card is the target', async () => {
+      lookup.mockResolvedValue(response([jane]))
+      const store = await searched([acme])
+      expect(store.reverseLinks('banana-papers', 'co-1')).toEqual([
+        { key: 'Employment.employee', edgeType: 'Employment', property: 'employee', linked: [jane] }
+      ])
+    })
+
+    it('uses only the edges and far ends of the card project', async () => {
+      edges.mockResolvedValue(response([employment('job-1', 'NK-1', 'co-1', 'flowera.entities')]))
+      const store = await searched()
+      expect(store.reverseLinks('banana-papers', 'NK-1')).toEqual([])
+    })
+
+    it('gives no row for an edge whose two ends are the card', async () => {
+      edges.mockResolvedValue(response([employment('job-self', 'NK-1', 'NK-1')]))
+      const store = await searched()
+      expect(store.reverseLinks('banana-papers', 'NK-1')).toEqual([])
     })
   })
 })
