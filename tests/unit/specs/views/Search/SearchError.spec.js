@@ -53,7 +53,7 @@ describe('SearchError.vue', () => {
     ['rejected', 'The server rejected your search (error 400). Check your query in the search bar.'],
     ['forbidden', 'You don\'t have access to this project (error 403). Ask your administrator for access.'],
     ['missing', 'This project could not be found (error 404). It may have been deleted.'],
-    ['server', 'The server failed to run your search (error 500). Copy the details below for support.'],
+    ['server', 'The server failed to run your search (error 500). Check your query for a syntax error, like an unclosed quote. Otherwise, copy the details below for support.'],
     ['unknown', 'Something went wrong with your search. Copy the details below for support.']
   ])('explains a %s error', (kind, label) => {
     const wrapper = factory(ERRORS[kind])
