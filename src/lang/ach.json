@@ -240,14 +240,7 @@
     "emptyStateLabel": "crwdns7760:0crwdne7760:0",
     "emptyStateAction": "crwdns7762:0crwdne7762:0",
     "errors": {
-      "badRequest": "crwdns7764:0crwdne7764:0",
-      "internalError": "crwdns7766:0crwdne7766:0",
-      "noConnections": "crwdns7768:0crwdne7768:0",
-      "notFound": "crwdns7770:0crwdne7770:0",
-      "requestTimeout": "crwdns7772:0crwdne7772:0",
-      "serviceUnavailable": "crwdns7774:0crwdne7774:0",
-      "somethingWrong": "crwdns7776:0crwdne7776:0",
-      "tryAgain": "crwdns7778:0crwdne7778:0"
+      "notFound": "crwdns7770:0crwdne7770:0"
     },
     "field": {
       "all": "crwdns7780:0crwdne7780:0",
