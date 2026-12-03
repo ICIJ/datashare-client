@@ -247,7 +247,22 @@
       "requestTimeout": "Ihre Abfrage war aufgrund eines Timeouts nicht erfolgreich",
       "serviceUnavailable": "Der Server kann Ihre Anfrage nicht erfüllen",
       "somethingWrong": "Es ist ein Fehler aufgetreten",
-      "tryAgain": "Erneut versuchen"
+      "tryAgain": "Erneut versuchen",
+      "syntax": "Ihre Abfrage enthält einen Syntaxfehler, etwa ein nicht geschlossenes Anführungszeichen oder eine nicht geschlossene Klammer. Korrigieren Sie ihn in der Suchleiste.",
+      "csrf": "Ihre Sitzung ist nicht mehr synchron. Laden Sie die Seite neu, um fortzufahren.",
+      "session": "Ihre Sitzung ist abgelaufen. Melden Sie sich erneut an, um fortzufahren.",
+      "network": "Der Server ist nicht erreichbar. Überprüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+      "timeout": "Ihre Suche hat zu lange gedauert. Versuchen Sie es erneut oder schränken Sie Ihre Abfrage ein.",
+      "rejected": "Der Server hat Ihre Suche abgelehnt (Fehler 400). Überprüfen Sie Ihre Abfrage in der Suchleiste.",
+      "forbidden": "Sie haben keinen Zugriff auf dieses Projekt (Fehler 403). Bitten Sie Ihre Administratorin oder Ihren Administrator um Zugriff.",
+      "missing": "Dieses Projekt wurde nicht gefunden (Fehler 404). Es wurde möglicherweise gelöscht.",
+      "server": "Der Server konnte Ihre Suche nicht ausführen (Fehler 500). Prüfen Sie Ihre Abfrage auf Syntaxfehler, etwa ein nicht geschlossenes Anführungszeichen. Kopieren Sie andernfalls die Details unten für den Support.",
+      "unknown": "Bei Ihrer Suche ist ein Fehler aufgetreten. Kopieren Sie die Details unten für den Support.",
+      "actions": {
+        "reload": "Seite neu laden",
+        "login": "Anmelden",
+        "retry": "Erneut versuchen"
+      }
     },
     "field": {
       "all": "Alle Felder",

@@ -247,7 +247,22 @@
       "requestTimeout": "Su consulta no tuvo éxito debido a un tiempo de espera",
       "serviceUnavailable": "El servidor no puede realizar tu búsqueda",
       "somethingWrong": "Error",
-      "tryAgain": "Intentar de nuevo"
+      "tryAgain": "Intentar de nuevo",
+      "syntax": "Tu consulta tiene un error de sintaxis, como unas comillas o un paréntesis sin cerrar. Corrígelo en la barra de búsqueda.",
+      "csrf": "Tu sesión no está sincronizada. Recarga la página para continuar.",
+      "session": "Tu sesión ha caducado. Vuelve a iniciar sesión para continuar.",
+      "network": "No se ha podido conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo.",
+      "timeout": "Tu búsqueda ha tardado demasiado. Inténtalo de nuevo o acota tu consulta.",
+      "rejected": "El servidor ha rechazado tu búsqueda (error 400). Revisa tu consulta en la barra de búsqueda.",
+      "forbidden": "No tienes acceso a este proyecto (error 403). Pide acceso a tu administrador.",
+      "missing": "No se ha encontrado este proyecto (error 404). Puede que se haya eliminado.",
+      "server": "El servidor no ha podido ejecutar tu búsqueda (error 500). Comprueba que tu consulta no tenga un error de sintaxis, como unas comillas sin cerrar. Si no, copia los detalles de abajo para el soporte.",
+      "unknown": "Algo ha fallado en tu búsqueda. Copia los detalles de abajo para el soporte.",
+      "actions": {
+        "reload": "Recargar la página",
+        "login": "Iniciar sesión",
+        "retry": "Intentar de nuevo"
+      }
     },
     "field": {
       "all": "Todos los campos",

@@ -247,7 +247,22 @@
       "requestTimeout": "Votre requête n'a pas abouti en raison d'un délai d'attente.",
       "serviceUnavailable": "Le serveur ne peut répondre à votre requête.",
       "somethingWrong": "Une erreur s'est produite.",
-      "tryAgain": "Réessayez"
+      "tryAgain": "Réessayez",
+      "syntax": "Votre requête contient une erreur de syntaxe, comme un guillemet ou une parenthèse non fermés. Corrigez-la dans la barre de recherche.",
+      "csrf": "Votre session est désynchronisée. Rechargez la page pour continuer.",
+      "session": "Votre session a expiré. Reconnectez-vous pour continuer.",
+      "network": "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
+      "timeout": "Votre recherche a pris trop de temps. Réessayez ou affinez votre requête.",
+      "rejected": "Le serveur a refusé votre recherche (erreur 400). Vérifiez votre requête dans la barre de recherche.",
+      "forbidden": "Vous n'avez pas accès à ce projet (erreur 403). Demandez l'accès à votre administrateur.",
+      "missing": "Ce projet est introuvable (erreur 404). Il a peut-être été supprimé.",
+      "server": "Le serveur n'a pas pu exécuter votre recherche (erreur 500). Vérifiez que votre requête ne contient pas d'erreur de syntaxe, comme un guillemet non fermé. Sinon, copiez les détails ci-dessous pour le support.",
+      "unknown": "Une erreur s'est produite lors de votre recherche. Copiez les détails ci-dessous pour le support.",
+      "actions": {
+        "reload": "Recharger la page",
+        "login": "Se connecter",
+        "retry": "Réessayer"
+      }
     },
     "field": {
       "all": "Tous les champs",
