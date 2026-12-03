@@ -244,6 +244,35 @@ The rows (proposed by the builder, approved by the user):
 
 Non-goals: reverse links, links across projects, lookups beyond one hop.
 
+### PR 6: `feat(entity): show the entities linking to a card`
+
+Added 2026-12-03, on top of PR 5 (#584). Why: a relationship such as an employment is stored on an
+edge entity (Employment, `employee` -> `employer`) that points at the person, not on the person.
+The mockup shows one ("Employers" on a Person). Decided by the user: a reverse row shows only when
+such a link exists.
+
+How (proposed by the builder, the user asked for the plan on this basis):
+- **Finding the edges:** after the hits, one request for the edge entities of the hits' projects
+  whose source or target property (the ontology's `edge: {source, target}` of every edge schema)
+  holds the id of a hit. Then the existing linked-entities lookup resolves, in the same single
+  request, the direct links and the entities at the far end of every edge. A page costs three
+  requests: list, edges, entities. If the edge request fails, the direct links still resolve.
+- **Row label:** the ontology label of the edge property at the far end. Jane Doe, the
+  `employee` of an Employment, reads "Employer: Acme Holdings"; Acme Holdings reads "Employee:
+  Jane Doe, John Roe, Ana Silva". The ontology payload carries no reverse property names
+  (`employers` on Person cannot be matched to `employee` on Employment, and both sides of Family
+  are Person), so the far end's label is the only one that is always derivable.
+- **Rows:** one per (edge schema, far property), after the direct link rows, sorted by label.
+  Value, icon, click and truncation as the direct link rows: the far entities' captions, linking
+  to them; unresolved far ends are dropped, and a row with none is not shown.
+- Reverse rows are not entity properties, so they do not change "+ N properties".
+- An edge whose two ends are the same entity gives no row.
+
+Test data: `.superpowers/fixtures/edges/` (git-ignored) holds a CSV and an FtM mapping producing 4
+Person, 5 Company, 5 Employment and 3 Ownership, loaded in `local-datashare`.
+
+Non-goals: rows for the edge entity itself (role, dates), edges across projects, more than one hop.
+
 ## Testing
 
 - PR 1: an `ItemEntriesList` spec (slot per state, `replace` wins, `scrollIntoView` targets the
