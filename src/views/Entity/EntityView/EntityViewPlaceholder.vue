@@ -2,7 +2,6 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { entitiesIndex } from '@/api/elasticsearch'
 import { entityCaption } from '@/composables/useEntityProperties'
 import { useEntityStore } from '@/store/modules/entity'
 
@@ -26,13 +25,9 @@ const props = defineProps({
 const { t } = useI18n()
 const entityStore = useEntityStore()
 
-const isRoutedHit = function ({ _id: id, _index: index }) {
-  return id === props.id && index === entitiesIndex(props.project)
-}
-
-// A deep link can name an entity that is not in the loaded page: the id stands in for its name
-// until the detail view fetches the entity itself.
-const hit = computed(() => entityStore.hits.find(isRoutedHit) ?? null)
+// The entity is on the page, or linked from it when a card's link opened it. A deep link can name
+// one that is neither: the id stands in for its name until the detail view fetches the entity.
+const hit = computed(() => entityStore.hitById(props.project, props.id) ?? null)
 const caption = computed(() => (hit.value ? entityCaption(hit.value._source) : props.id))
 </script>
 

@@ -36,4 +36,12 @@ describe('EntityViewPlaceholder.vue', () => {
     expect(wrapper.text()).toContain('ftm_NK-9')
     expect(wrapper.text()).toContain('flowera')
   })
+
+  // Following a link on a card opens an entity that is usually not on the page.
+  it('captions a linked entity that is not on the page', () => {
+    const core = CoreSetup.init().createPinia().useAll()
+    useEntityStore().linkedHits = [hit('ftm_addr-1', 'banana-papers', 'Springfield')]
+    const wrapper = mount(EntityViewPlaceholder, { global: { plugins: core.plugins }, props: { project: 'banana-papers', id: 'ftm_addr-1' } })
+    expect(wrapper.find('.entity-view-placeholder__caption').text()).toBe('Springfield')
+  })
 })
