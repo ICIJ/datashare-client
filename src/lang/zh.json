@@ -237,7 +237,6 @@
   },
   "search": {
     "title": "Search",
-    "errorStateLabel": "我们无法执行您的搜索。这可能是由于服务器错误或您的查询语句存在语法错误。",
     "emptyStateLabel": "噢，这里好冷清……此项目目前还没有任何文档。",
     "emptyStateAction": "添加文档",
     "errors": {
