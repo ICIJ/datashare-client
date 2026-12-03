@@ -1,0 +1,97 @@
+<script setup>
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+import searchError from '@/assets/images/illustrations/app-modal-alert-naming-light.svg'
+import searchErrorDark from '@/assets/images/illustrations/app-modal-alert-naming-dark.svg'
+import ButtonIcon from '@/components/Button/ButtonIcon'
+import EmptyState from '@/components/EmptyState/EmptyState'
+import ErrorTroubleshooting from '@/views/Error/ErrorTroubleshooting'
+import { useAuth } from '@/composables/useAuth'
+import { useTroubleshootingDetails } from '@/composables/useTroubleshootingDetails'
+import { useSearchStore } from '@/store/modules'
+import { searchErrorKind } from '@/utils/searchErrorKind'
+
+const props = defineProps({
+  /**
+   * The error of the failed search.
+   */
+  error: {
+    type: null,
+    default: null
+  }
+})
+
+const ACTIONS = {
+  csrf: 'reload',
+  session: 'login',
+  network: 'retry',
+  timeout: 'retry'
+}
+
+const { t } = useI18n()
+const { signinUrl } = useAuth()
+const searchStore = useSearchStore()
+
+const kind = computed(() => searchErrorKind(props.error))
+const action = computed(() => ACTIONS[kind.value])
+const actionHref = computed(() => (action.value === 'login' ? signinUrl.value : undefined))
+
+const { rows, text } = useTroubleshootingDetails({
+  code: () => props.error?.status,
+  message: () => props.error?.message ?? String(props.error),
+  reason: kind,
+  details: () => ({ Query: searchStore.q })
+})
+
+const runAction = () => {
+  if (action.value === 'reload') {
+    window.location.reload()
+  }
+  if (action.value === 'retry') {
+    searchStore.refresh()
+  }
+}
+</script>
+
+<template>
+  <div class="search-error">
+    <empty-state
+      :image="searchError"
+      :image-dark="searchErrorDark"
+      :label="t(`search.errors.${kind}`)"
+    />
+    <div
+      v-if="action"
+      class="search-error__actions"
+    >
+      <button-icon
+        class="search-error__action"
+        variant="outline-primary"
+        :href="actionHref"
+        @click="runAction"
+      >
+        {{ t(`search.errors.actions.${action}`) }}
+      </button-icon>
+    </div>
+    <error-troubleshooting
+      :rows="rows"
+      :text="text"
+    />
+  </div>
+</template>
+
+<style lang="scss" scoped>
+.search-error {
+  display: flex;
+  flex-direction: column;
+  gap: $spacer;
+  max-width: 500px;
+  margin: 0 auto;
+
+  &__actions {
+    display: flex;
+    justify-content: center;
+  }
+}
+</style>

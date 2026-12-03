@@ -86,14 +86,14 @@ const toggleDetails = () => {
   gap: $spacer;
 
   &__version {
-    color: rgba(var(--bs-light-rgb), 0.5);
+    color: var(--bs-secondary-color);
   }
 
   &__toggle {
     padding: 0;
     border: 0;
     box-shadow: none;
-    color: rgba(var(--bs-light-rgb), 0.8);
+    color: var(--bs-body-color);
     text-decoration: none;
 
     &__caret {
@@ -107,8 +107,8 @@ const toggleDetails = () => {
 
   &__copy {
     --bs-btn-bg: transparent;
-    --bs-btn-color: var(--bs-light);
-    --bs-btn-border-color: rgba(var(--bs-light-rgb), 0.35);
+    --bs-btn-color: var(--bs-body-color);
+    --bs-btn-border-color: var(--bs-border-color);
   }
 
   &__list {
