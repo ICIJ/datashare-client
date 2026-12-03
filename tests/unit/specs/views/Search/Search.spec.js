@@ -2,6 +2,7 @@ import { shallowMount, flushPromises } from '@vue/test-utils'
 
 import CoreSetup from '~tests/unit/CoreSetup'
 import Search from '@/views/Search/Search'
+import SearchError from '@/views/Search/SearchError'
 import SearchToolbar from '@/components/Search/SearchToolbar/SearchToolbar'
 import { markJustSubmitted } from '@/composables/useSearchFilter'
 import { useSearchStore, useLockedFiltersStore } from '@/store/modules'
@@ -48,6 +49,14 @@ describe('Search.vue', () => {
 
   it('is a Vue instance', () => {
     expect(wrapper.vm).toBeTruthy()
+  })
+
+  it('shows the search error when the search fails', async () => {
+    const error = { status: 500 }
+    await flushPromises()
+    useSearchStore().setError(error)
+    await flushPromises()
+    expect(wrapper.findComponent(SearchError).props('error')).toEqual(error)
   })
 
   it('cancels the active search when the view unmounts', () => {
