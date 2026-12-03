@@ -12,6 +12,8 @@ describe('searchErrorKind', () => {
     [{ status: 503 }, 'network'],
     [{ status: 504 }, 'timeout'],
     [{ status: 502, response: { data: { error: 'async search submitted but response could not be parsed' } } }, 'server'],
+    [{ status: 503, response: { data: { error: { root_cause: [{ type: 'no_shard_available_action_exception' }] } } } }, 'server'],
+    [{ status: 503, response: { data: { error: 'search unavailable' } } }, 'server'],
     [{ status: 400, message: '[query_shard_exception] No mapping found for [x] in order to sort on' }, 'rejected'],
     [{ status: 404, message: '[index_not_found_exception] no such index [foo]' }, 'missing'],
     [{ status: 404, message: '[resource_not_found_exception] async search not found' }, 'unknown'],
