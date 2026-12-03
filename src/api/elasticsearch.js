@@ -22,6 +22,9 @@ export function entitiesIndex(project) {
   return `${project}.entities`
 }
 
+// Elasticsearch's default index.max_result_window: a larger `size` is refused with a 400.
+const MAX_RESULT_WINDOW = 10000
+
 // Content fields to exclude from search results (large text fields)
 const CONTENT_FIELDS = ['content', 'content_translated']
 
@@ -352,7 +355,8 @@ export function datasharePlugin(Client) {
       index: indices.map(entitiesIndex).join(','),
       // One hit per id in every project: FtM ids are deterministic, so one dataset loaded into
       // two projects holds each id twice, and a smaller size would drop a project's own match.
-      size: entityIds.length * indices.length,
+      // Capped at elasticsearch's default max_result_window, past which the request is refused.
+      size: Math.min(entityIds.length * indices.length, MAX_RESULT_WINDOW),
       body: { query: { terms: { entityId: entityIds } } },
       ...IGNORE_MISSING_INDEX
     })

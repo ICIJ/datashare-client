@@ -96,6 +96,14 @@ describe('getEntitiesByIds', () => {
   })
 
   // FtM ids are deterministic: one dataset loaded into two projects gives each id a hit in both.
+  // Past elasticsearch's default max_result_window the request is refused with a 400, and every
+  // link row of the page would go with it.
+  it('never asks for more hits than elasticsearch returns', async () => {
+    const entityIds = Array.from({ length: 6000 }, (_, i) => `NK-${i}`)
+    await elasticsearch.getEntitiesByIds({ indices: ['banana-papers', 'flowera'], entityIds })
+    expect(lastCall().size).toBe(10000)
+  })
+
   it('asks for one hit per id in every project', async () => {
     await elasticsearch.getEntitiesByIds({ indices: ['banana-papers', 'flowera'], entityIds: ['NK-1', 'NK-2'] })
     expect(lastCall().size).toBe(4)
