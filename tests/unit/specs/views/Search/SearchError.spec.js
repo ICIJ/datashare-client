@@ -119,6 +119,13 @@ describe('SearchError.vue', () => {
     expect(refresh).toHaveBeenCalledOnce()
   })
 
+  it('lists the backend reason in the troubleshooting details', async () => {
+    const wrapper = factory(ERRORS.csrf)
+    await flushPromises()
+    const text = wrapper.findComponent(ErrorTroubleshooting).props('text')
+    expect(text).toContain('Error: CSRF token wrong or missing')
+  })
+
   it('lists the query in the troubleshooting details', async () => {
     searchStore.setQuery('foo AND "bar')
     const wrapper = factory(ERRORS.syntax)
