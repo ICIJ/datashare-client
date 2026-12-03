@@ -4,7 +4,8 @@ import useAuth from '@/composables/useAuth.js'
 
 const mockCore = {
   config: { get: vi.fn() },
-  auth: { getUsername: vi.fn(), isBasicAuth: vi.fn() }
+  auth: { getUsername: vi.fn(), isBasicAuth: vi.fn() },
+  router: { resolve: vi.fn(() => ({ href: '#/login' })) }
 }
 
 vi.mock('@/composables/useCore', () => ({
@@ -54,6 +55,25 @@ describe('useAuth', () => {
       await flushPromises()
       expect(wrapper.vm.isCurrentUser('alice@example.com')).toBe(true)
       expect(wrapper.vm.isCurrentUser('bob@example.com')).toBe(false)
+    })
+  })
+
+  describe('signinUrl', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs()
+    })
+
+    it('points signinUrl to the login route in form auth', () => {
+      const wrapper = factory()
+      expect(wrapper.vm.signinUrl).toBe('#/login')
+      expect(mockCore.router.resolve).toHaveBeenCalledWith({ name: 'login' })
+    })
+
+    it('points signinUrl to the external sign-in URL otherwise', () => {
+      vi.stubEnv('VITE_DS_AUTH_SIGNIN', '/auth/signin')
+      mockCore.config.get.mockReturnValue(undefined)
+      const wrapper = factory()
+      expect(wrapper.vm.signinUrl).toBe('/auth/signin')
     })
   })
 })

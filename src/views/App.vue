@@ -42,13 +42,14 @@ import { computed, onMounted, onBeforeUnmount, useTemplateRef } from 'vue'
 import compact from 'lodash/compact'
 import get from 'lodash/get'
 import property from 'lodash/property'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 
 import AppSidebar from '@/components/AppSidebar/AppSidebar'
 import Hook from '@/components/Hook/Hook'
 import PageOffcanvas from '@/components/PageOffcanvas/PageOffcanvas'
 import ScrollTracker from '@/components/ScrollTracker'
+import { useAuth } from '@/composables/useAuth'
 import { useCore } from '@/composables/useCore'
 import { useToast } from '@/composables/useToast'
 import { useAppStore } from '@/store/modules'
@@ -57,15 +58,10 @@ const core = useCore()
 const appStore = useAppStore()
 const { t } = useI18n()
 const route = useRoute()
-const router = useRouter()
 const { toast } = useToast()
 const sidebar = useTemplateRef('sidebar')
 
-const signinUrl = computed(() => {
-  const isFormAuth = core.config.get('auth') === 'form'
-  const { href } = router.resolve({ name: 'login' })
-  return isFormAuth ? href : import.meta.env.VITE_DS_AUTH_SIGNIN
-})
+const { signinUrl } = useAuth()
 
 // Function to handle HTTP errors
 const handleHttpError = (err) => {
