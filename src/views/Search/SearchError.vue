@@ -10,7 +10,7 @@ import ErrorTroubleshooting from '@/views/Error/ErrorTroubleshooting'
 import { useAuth } from '@/composables/useAuth'
 import { useCore } from '@/composables/useCore'
 import { useTroubleshootingDetails } from '@/composables/useTroubleshootingDetails'
-import { SEARCH_ERROR_KIND } from '@/enums/searchErrorKinds'
+import { SEARCH_ERROR_ACTION, SEARCH_ERROR_KIND } from '@/enums/searchErrorKinds'
 import { useSearchStore } from '@/store/modules'
 import { searchErrorKind } from '@/utils/searchErrorKind'
 
@@ -25,10 +25,10 @@ const props = defineProps({
 })
 
 const ACTIONS = {
-  [SEARCH_ERROR_KIND.CSRF]: 'reload',
-  [SEARCH_ERROR_KIND.SESSION]: 'login',
-  [SEARCH_ERROR_KIND.NETWORK]: 'retry',
-  [SEARCH_ERROR_KIND.TIMEOUT]: 'retry'
+  [SEARCH_ERROR_KIND.CSRF]: SEARCH_ERROR_ACTION.RELOAD,
+  [SEARCH_ERROR_KIND.SESSION]: SEARCH_ERROR_ACTION.LOGIN,
+  [SEARCH_ERROR_KIND.NETWORK]: SEARCH_ERROR_ACTION.RETRY,
+  [SEARCH_ERROR_KIND.TIMEOUT]: SEARCH_ERROR_ACTION.RETRY
 }
 
 const { t } = useI18n()
@@ -39,8 +39,8 @@ const searchStore = useSearchStore()
 const kind = computed(() => searchErrorKind(props.error))
 // The browser prompts for basic auth credentials again on reload, and has no sign-in page to link to.
 const isBasicAuth = computed(() => core.config.get('auth') === 'basic')
-const action = computed(() => (kind.value === SEARCH_ERROR_KIND.SESSION && isBasicAuth.value ? 'reload' : ACTIONS[kind.value]))
-const actionHref = computed(() => (action.value === 'login' ? signinUrl.value : undefined))
+const action = computed(() => (kind.value === SEARCH_ERROR_KIND.SESSION && isBasicAuth.value ? SEARCH_ERROR_ACTION.RELOAD : ACTIONS[kind.value]))
+const actionHref = computed(() => (action.value === SEARCH_ERROR_ACTION.LOGIN ? signinUrl.value : undefined))
 
 const { rows, text } = useTroubleshootingDetails({
   code: () => props.error?.status,
@@ -50,10 +50,10 @@ const { rows, text } = useTroubleshootingDetails({
 })
 
 const runAction = () => {
-  if (action.value === 'reload') {
+  if (action.value === SEARCH_ERROR_ACTION.RELOAD) {
     window.location.reload()
   }
-  if (action.value === 'retry') {
+  if (action.value === SEARCH_ERROR_ACTION.RETRY) {
     searchStore.refresh()
   }
 }

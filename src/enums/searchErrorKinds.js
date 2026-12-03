@@ -10,3 +10,9 @@ export const SEARCH_ERROR_KIND = Object.freeze({
   SERVER: 'server',
   UNKNOWN: 'unknown'
 })
+
+export const SEARCH_ERROR_ACTION = Object.freeze({
+  RELOAD: 'reload',
+  LOGIN: 'login',
+  RETRY: 'retry'
+})
