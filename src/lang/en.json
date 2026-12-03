@@ -273,7 +273,6 @@
   },
   "search": {
     "title": "Search documents",
-    "errorStateLabel": "We were unable to perform your search. This might be due to a server error or a syntax error in your query.",
     "emptyStateLabel": "Oh, it’s lonely in here... This project has no documents yet.",
     "emptyStateAction": "Add documents",
     "errors": {
@@ -284,7 +283,18 @@
       "requestTimeout": "Your query did not succeed because of a timeout.",
       "serviceUnavailable": "The server is unable to satisfy your request.",
       "somethingWrong": "Something went wrong.",
-      "tryAgain": "Try again"
+      "tryAgain": "Try again",
+      "syntax": "Your query has a syntax error, like an unclosed quote or bracket. Fix it in the search bar.",
+      "csrf": "Your session is out of sync. Reload the page to continue.",
+      "session": "Your session has expired. Log in again to continue.",
+      "network": "The server could not be reached. Check your connection and try again.",
+      "timeout": "Your search took too long. Try again, or narrow your query.",
+      "unknown": "Something went wrong with your search. Copy the details below for support.",
+      "actions": {
+        "reload": "Reload the page",
+        "login": "Log in",
+        "retry": "Try again"
+      }
     },
     "field": {
       "all": "All fields",

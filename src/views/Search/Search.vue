@@ -5,8 +5,6 @@ import { useI18n } from 'vue-i18n'
 
 import searchEmpty from '@/assets/images/illustrations/search-empty-light.svg'
 import searchEmptyDark from '@/assets/images/illustrations/search-empty-dark.svg'
-import searchError from '@/assets/images/illustrations/app-modal-alert-naming-light.svg'
-import searchErrorDark from '@/assets/images/illustrations/app-modal-alert-naming-dark.svg'
 import ButtonBackToSearch from '@/components/Button/ButtonBackToSearch'
 import DocumentModal from '@/components/Document/DocumentModal'
 import EmptyState from '@/components/EmptyState/EmptyState'
@@ -14,6 +12,7 @@ import PageContainer from '@/components/PageContainer/PageContainer'
 import SearchToolbar from '@/components/Search/SearchToolbar/SearchToolbar'
 import SearchBreadcrumb from '@/views/Search/SearchBreadcrumb'
 import SearchCarousel from '@/views/Search/SearchCarousel'
+import SearchError from '@/views/Search/SearchError'
 import SearchSelection from '@/views/Search/SearchSelection'
 import SearchNav from '@/views/Search/SearchNav'
 import DocumentEntries from '@/components/Document/DocumentEntries/DocumentEntries'
@@ -211,11 +210,9 @@ watch(
           wrapper-class="mt-3"
         />
         <div class="search__main__results">
-          <empty-state
+          <search-error
             v-if="isErroed"
-            :image="searchError"
-            :image-dark="searchErrorDark"
-            :label="t('search.errorStateLabel')"
+            :error="searchStore.error"
           />
           <empty-state
             v-else-if="isEmpty"
