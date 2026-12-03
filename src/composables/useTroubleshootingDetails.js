@@ -8,6 +8,8 @@ import { useAuth } from '@/composables/useAuth'
 const hasValue = ([, value]) => value !== null && value !== undefined && value !== ''
 const toLine = ([name, value]) => `${name}: ${value}`
 
+let serverVersionPromise = null
+
 /**
  * Collects what a user should send along with an error report: the error
  * itself, where it happened, who saw it and which versions were running.
@@ -63,10 +65,12 @@ export function useTroubleshootingDetails({ code, message, reason, details }) {
 
   const fetchServerVersion = async () => {
     try {
-      const version = await api.getVersionSilently()
+      serverVersionPromise ??= api.getVersionSilently()
+      const version = await serverVersionPromise
       serverVersion.value = version['git.tag'] || version['git.build.version']
     }
     catch {
+      serverVersionPromise = null
       // The backend may be the very thing that failed: the details stay useful without its version.
     }
   }
