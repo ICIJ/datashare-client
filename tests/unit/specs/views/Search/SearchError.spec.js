@@ -60,6 +60,11 @@ describe('SearchError.vue', () => {
     expect(wrapper.find('.empty-state').text()).toContain(label)
   })
 
+  it('does not show the version', () => {
+    const wrapper = factory(ERRORS.server)
+    expect(wrapper.find('.version-number').exists()).toBe(false)
+  })
+
   it('shows no action for a syntax error', () => {
     const wrapper = factory(ERRORS.syntax)
     expect(wrapper.find('.search-error__action').exists()).toBe(false)

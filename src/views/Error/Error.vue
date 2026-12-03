@@ -6,6 +6,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { Api } from '@/api'
 import { ERROR_REASONS } from '@/enums/errorReasons'
 import ButtonIcon from '@/components/Button/ButtonIcon'
+import VersionNumber from '@/components/VersionNumber'
 import ErrorLinks from '@/views/Error/ErrorLinks'
 import ErrorTroubleshooting from '@/views/Error/ErrorTroubleshooting'
 import { useAuth } from '@/composables/useAuth'
@@ -225,7 +226,9 @@ const { rows: troubleshootingRows, text: troubleshootingText } = useTroubleshoot
       <error-troubleshooting
         :rows="troubleshootingRows"
         :text="troubleshootingText"
-      />
+      >
+        <version-number tooltip-placement="top" />
+      </error-troubleshooting>
       <error-links :is-authenticated="showsFooterLogout" />
     </footer>
   </div>

@@ -80,6 +80,11 @@ describe('Error.vue', () => {
       expect(wrapper.find('.error__container .error__details').exists()).toBe(false)
     })
 
+    it('shows the version next to the troubleshooting details', () => {
+      const wrapper = mount(Error, { global: { plugins } })
+      expect(wrapper.find('.error__details .version-number').exists()).toBe(true)
+    })
+
     it('should display troubleshooting details', async () => {
       core.useRouterWithoutGuards()
       await core.router.push('/ds/local-datashare/missing')
