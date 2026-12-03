@@ -86,6 +86,18 @@ describe('SearchError.vue', () => {
     expect(wrapper.find('.search-error__action').attributes('href')).toBe(href)
   })
 
+  it('reloads the page on an expired session with basic auth', async () => {
+    core.config.set('auth', 'basic')
+    const reload = vi.fn()
+    const { href } = window.location
+    vi.spyOn(window, 'location', 'get').mockReturnValue({ href, reload })
+    const wrapper = factory(ERRORS.session)
+    const action = wrapper.find('.search-error__action')
+    expect(action.attributes('href')).toBeUndefined()
+    await action.trigger('click')
+    expect(reload).toHaveBeenCalledOnce()
+  })
+
   it('re-runs the search on retry', async () => {
     const refresh = vi.spyOn(searchStore, 'refresh').mockResolvedValue()
     const wrapper = factory(ERRORS.network)

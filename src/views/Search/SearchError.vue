@@ -8,6 +8,7 @@ import ButtonIcon from '@/components/Button/ButtonIcon'
 import EmptyState from '@/components/EmptyState/EmptyState'
 import ErrorTroubleshooting from '@/views/Error/ErrorTroubleshooting'
 import { useAuth } from '@/composables/useAuth'
+import { useCore } from '@/composables/useCore'
 import { useTroubleshootingDetails } from '@/composables/useTroubleshootingDetails'
 import { useSearchStore } from '@/store/modules'
 import { searchErrorKind } from '@/utils/searchErrorKind'
@@ -30,11 +31,14 @@ const ACTIONS = {
 }
 
 const { t } = useI18n()
+const core = useCore()
 const { signinUrl } = useAuth()
 const searchStore = useSearchStore()
 
 const kind = computed(() => searchErrorKind(props.error))
-const action = computed(() => ACTIONS[kind.value])
+// The browser prompts for basic auth credentials again on reload, and has no sign-in page to link to.
+const isBasicAuth = computed(() => core.config.get('auth') === 'basic')
+const action = computed(() => (kind.value === 'session' && isBasicAuth.value ? 'reload' : ACTIONS[kind.value]))
 const actionHref = computed(() => (action.value === 'login' ? signinUrl.value : undefined))
 
 const { rows, text } = useTroubleshootingDetails({
