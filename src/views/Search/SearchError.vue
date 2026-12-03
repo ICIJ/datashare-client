@@ -10,6 +10,7 @@ import ErrorTroubleshooting from '@/views/Error/ErrorTroubleshooting'
 import { useAuth } from '@/composables/useAuth'
 import { useCore } from '@/composables/useCore'
 import { useTroubleshootingDetails } from '@/composables/useTroubleshootingDetails'
+import { SEARCH_ERROR_KIND } from '@/enums/searchErrorKinds'
 import { useSearchStore } from '@/store/modules'
 import { searchErrorKind } from '@/utils/searchErrorKind'
 
@@ -24,10 +25,10 @@ const props = defineProps({
 })
 
 const ACTIONS = {
-  csrf: 'reload',
-  session: 'login',
-  network: 'retry',
-  timeout: 'retry'
+  [SEARCH_ERROR_KIND.CSRF]: 'reload',
+  [SEARCH_ERROR_KIND.SESSION]: 'login',
+  [SEARCH_ERROR_KIND.NETWORK]: 'retry',
+  [SEARCH_ERROR_KIND.TIMEOUT]: 'retry'
 }
 
 const { t } = useI18n()
@@ -38,7 +39,7 @@ const searchStore = useSearchStore()
 const kind = computed(() => searchErrorKind(props.error))
 // The browser prompts for basic auth credentials again on reload, and has no sign-in page to link to.
 const isBasicAuth = computed(() => core.config.get('auth') === 'basic')
-const action = computed(() => (kind.value === 'session' && isBasicAuth.value ? 'reload' : ACTIONS[kind.value]))
+const action = computed(() => (kind.value === SEARCH_ERROR_KIND.SESSION && isBasicAuth.value ? 'reload' : ACTIONS[kind.value]))
 const actionHref = computed(() => (action.value === 'login' ? signinUrl.value : undefined))
 
 const { rows, text } = useTroubleshootingDetails({
