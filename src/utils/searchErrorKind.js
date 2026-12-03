@@ -28,7 +28,7 @@ function isTimeout(error) {
 }
 
 function isNetwork(error) {
-  const isGatewayError = NETWORK_STATUSES.includes(error?.status) && !bodyError(error)
+  const isGatewayError = NETWORK_STATUSES.includes(error?.status) && !error?.response?.data?.error
   return isGatewayError || error?.displayName === 'ConnectionFault'
 }
 
@@ -53,7 +53,7 @@ export function searchErrorKind(error) {
   if (status === 404 && message.includes(MISSING_INDEX)) {
     return SEARCH_ERROR_KIND.MISSING
   }
-  if (status === 502) {
+  if (NETWORK_STATUSES.includes(status)) {
     return SEARCH_ERROR_KIND.SERVER
   }
   return STATUS_KINDS[status] ?? SEARCH_ERROR_KIND.UNKNOWN
