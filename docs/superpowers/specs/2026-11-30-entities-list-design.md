@@ -239,6 +239,9 @@ The rows (proposed by the builder, approved by the user):
   stays counted in "+ N properties". A row appears once the lookup answers; the card does not
   wait for it.
 
+- **Featured links** (call made while writing the plan): a featured property that is a link
+  (Ownership `owner`) leaves the featured rows and becomes a link row, rather than showing a raw id.
+
 Non-goals: reverse links, links across projects, lookups beyond one hop.
 
 ## Testing
