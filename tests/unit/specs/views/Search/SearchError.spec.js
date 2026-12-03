@@ -41,7 +41,8 @@ describe('SearchError.vue', () => {
   })
 
   const factory = (error) => {
-    return mount(SearchError, { props: { error }, global: { plugins: core.plugins } })
+    searchStore.setError(error)
+    return mount(SearchError, { global: { plugins: core.plugins } })
   }
 
   it.each([

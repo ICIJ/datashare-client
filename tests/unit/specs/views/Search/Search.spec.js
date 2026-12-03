@@ -56,7 +56,7 @@ describe('Search.vue', () => {
     await flushPromises()
     useSearchStore().setError(error)
     await flushPromises()
-    expect(wrapper.findComponent(SearchError).props('error')).toEqual(error)
+    expect(wrapper.findComponent(SearchError).exists()).toBe(true)
   })
 
   it('cancels the active search when the view unmounts', () => {
