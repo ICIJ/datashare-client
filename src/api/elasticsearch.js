@@ -321,6 +321,25 @@ export function datasharePlugin(Client) {
   }
 
   /**
+   * Retrieves the entities with the given ids from the entities index of each project.
+   *
+   * Matches `entityId` rather than `_id`: a link property holds the bare entity id, and the
+   * elasticsearch `_id` adds a model prefix the client should not have to rebuild.
+   * @param {Object} options
+   * @param {string[]} [options.indices=[]] - The project names
+   * @param {string[]} [options.entityIds=[]] - The entity ids to retrieve
+   * @returns {Promise<Object>} The raw elasticsearch response
+   */
+  Client.prototype.getEntitiesByIds = function ({ indices = [], entityIds = [] } = {}) {
+    return this._search({
+      index: indices.map(entitiesIndex).join(','),
+      size: entityIds.length,
+      body: { query: { terms: { entityId: entityIds } } },
+      ...IGNORE_MISSING_INDEX
+    })
+  }
+
+  /**
    * Submits an async search. Returns the async envelope: either a completed
    * result (is_running:false) or a running handle ({ id, is_running:true }).
    * @param {Object} options
