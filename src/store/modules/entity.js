@@ -137,7 +137,7 @@ export const useEntityStore = defineStore('entity', () => {
   /**
    * The rows of entities linked to `entityId` through an edge of `project`: one per edge schema
    * and far end property, holding the resolved far entities. Unresolved far ends are dropped, and
-   * so is a row left empty.
+   * so is a row left empty. The card orders them, by the label it gives them.
    */
   const reverseLinks = (project, entityId) => {
     const index = entitiesIndex(project)
@@ -152,7 +152,6 @@ export const useEntityStore = defineStore('entity', () => {
     return Object.values(rows)
       .map(row => ({ ...row, linked: uniq(row.linked) }))
       .filter(row => row.linked.length)
-      .sort((a, b) => a.key.localeCompare(b.key))
   }
 
   /** The entity `entityId` links to, searched in the entities index of `project` only. */

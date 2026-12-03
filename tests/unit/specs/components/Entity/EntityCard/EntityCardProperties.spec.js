@@ -127,6 +127,12 @@ describe('EntityCardProperties.vue', () => {
           ancestors: ['Employment'],
           edge: { source: 'employee', target: 'employer' },
           properties: { employee: { label: 'Employee', range: 'Person' }, employer: { label: 'Employer', range: 'Company' } }
+        },
+        Ownership: {
+          name: 'Ownership',
+          ancestors: ['Ownership'],
+          edge: { source: 'owner', target: 'asset' },
+          properties: { owner: { label: 'Owner', range: 'Person' }, asset: { label: 'Asset', range: 'Company' } }
         }
       }
     }
@@ -165,6 +171,13 @@ describe('EntityCardProperties.vue', () => {
     it('lists the reverse rows after the direct link rows', () => {
       const labels = mountJane().findAll('.card-properties-entry__label').map(label => label.text())
       expect(labels).toEqual(['Address', 'Employer'])
+    })
+
+    // By label, as the reader sees them: 'Ownership.asset' sorts after 'Employment.employer' by key.
+    it('sorts the reverse rows by label', () => {
+      const ownership = entityHit('own-1', 'Ownership', { ftm_owner: ['NK-1'], ftm_asset: ['co-2'] })
+      const labels = mountJane({ edgeHits: [employment('job-1', 'co-1'), ownership] }).findAll('.card-properties-entry__label').map(label => label.text())
+      expect(labels).toEqual(['Address', 'Asset', 'Employer'])
     })
 
     it('leaves the property count alone', () => {
