@@ -289,6 +289,10 @@
       "session": "Your session has expired. Log in again to continue.",
       "network": "The server could not be reached. Check your connection and try again.",
       "timeout": "Your search took too long. Try again, or narrow your query.",
+      "rejected": "The server rejected your search (error 400). Check your query in the search bar.",
+      "forbidden": "You don't have access to this project (error 403). Ask your administrator for access.",
+      "missing": "This project could not be found (error 404). It may have been deleted.",
+      "server": "The server failed to run your search (error 500). Copy the details below for support.",
       "unknown": "Something went wrong with your search. Copy the details below for support.",
       "actions": {
         "reload": "Reload the page",
