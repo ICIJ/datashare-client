@@ -58,7 +58,7 @@ const reverseRows = computed(() => {
   return entityStore.reverseLinks(props.project, props.entity?.entityId).map(row => ({
     ...row,
     title: propertyLabel(row.edgeType, [props.entity?.model, row.property].join('_'))
-  }))
+  })).sort((a, b) => a.title.localeCompare(b.title))
 })
 
 const shownKeys = computed(() => [...props.properties, ...linkRows.value.map(row => row.key)])
