@@ -212,7 +212,6 @@ watch(
         <div class="search__main__results">
           <search-error
             v-if="isErroed"
-            :error="searchStore.error"
           />
           <empty-state
             v-else-if="isEmpty"
