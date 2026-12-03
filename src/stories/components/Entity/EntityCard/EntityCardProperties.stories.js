@@ -30,6 +30,7 @@ export default {
   args: {
     entity,
     index: 'banana-papers',
+    project: 'banana-papers',
     properties: ['ftm_country']
   },
   render: args => ({

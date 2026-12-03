@@ -1,12 +1,14 @@
 import { vueRouter } from 'storybook-vue3-router'
 
 import EntityCard from '@/components/Entity/EntityCard/EntityCard'
+import { useEntityStore } from '@/store/modules/entity'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 
 const routes = [
   { path: '/', name: 'document' },
   { path: '/ds', name: 'document-standalone' },
-  { path: '/project/:name', name: 'project.view' }
+  { path: '/project/:name', name: 'project.view' },
+  { path: '/entities/:project/:id', name: 'entity.view' }
 ]
 
 // The shape EntitiesIndexRebuilder writes into the "<project>.entities" index: namespaced,
@@ -148,6 +150,36 @@ export const WithoutOntology = {
     components: { EntityCard },
     setup() {
       useStructuredEntityModelStore().model = null
+      return { args }
+    },
+    template: `<entity-card v-bind="args" />`
+  })
+}
+
+// A Person whose address is another entity: once the page lookup resolves it, the card shows an
+// Address row linking to it instead of counting it in "+ N properties".
+export const WithLink = {
+  args: {
+    properties: undefined,
+    entity: {
+      ...entity,
+      properties: {
+        ftm_name: ['Jane Doe'],
+        ftm_nationality: ['Luxembourg'],
+        ftm_addressEntity: ['addr-7f3a']
+      }
+    }
+  },
+  render: args => ({
+    components: { EntityCard },
+    setup() {
+      const store = useStructuredEntityModelStore()
+      store.fetchOnce().then(model => (store.model = model)).catch(() => null)
+      useEntityStore().linkedHits = [{
+        _id: 'ftm_addr-7f3a',
+        _index: 'banana-papers.entities',
+        _source: { entityId: 'addr-7f3a', model: 'ftm', entityType: 'Address', properties: { ftm_city: ['Springfield'] } }
+      }]
       return { args }
     },
     template: `<entity-card v-bind="args" />`
