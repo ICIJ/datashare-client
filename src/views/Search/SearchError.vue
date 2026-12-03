@@ -89,7 +89,8 @@ const runAction = () => {
   max-width: 500px;
   margin: 0 auto;
 
-  &__actions {
+  &__actions,
+  :deep(.error__details) {
     display: flex;
     justify-content: center;
   }
