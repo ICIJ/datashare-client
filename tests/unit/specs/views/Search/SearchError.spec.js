@@ -60,6 +60,12 @@ describe('SearchError.vue', () => {
     expect(wrapper.find('.empty-state').text()).toContain(label)
   })
 
+  it('shows the real status of a server error', () => {
+    const error = { status: 502, message: 'Request failed with status code 502', response: { data: { error: 'async search submitted but response could not be parsed' } } }
+    const wrapper = factory(error)
+    expect(wrapper.find('.empty-state').text()).toContain('(error 502)')
+  })
+
   it('does not show the version', () => {
     const wrapper = factory(ERRORS.server)
     expect(wrapper.find('.version-number').exists()).toBe(false)

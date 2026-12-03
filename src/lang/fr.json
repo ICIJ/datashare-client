@@ -256,7 +256,7 @@
       "rejected": "Le serveur a refusé votre recherche (erreur 400). Vérifiez votre requête dans la barre de recherche.",
       "forbidden": "Vous n'avez pas accès à ce projet (erreur 403). Demandez l'accès à votre administrateur.",
       "missing": "Ce projet est introuvable (erreur 404). Il a peut-être été supprimé.",
-      "server": "Le serveur n'a pas pu exécuter votre recherche (erreur 500). Vérifiez que votre requête ne contient pas d'erreur de syntaxe, comme un guillemet non fermé. Sinon, copiez les détails ci-dessous pour le support.",
+      "server": "Le serveur n'a pas pu exécuter votre recherche (erreur {status}). Vérifiez que votre requête ne contient pas d'erreur de syntaxe, comme un guillemet non fermé. Sinon, copiez les détails ci-dessous pour le support.",
       "unknown": "Une erreur s'est produite lors de votre recherche. Copiez les détails ci-dessous pour le support.",
       "actions": {
         "reload": "Recharger la page",

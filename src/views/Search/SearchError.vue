@@ -64,7 +64,7 @@ const runAction = () => {
     <empty-state
       :image="searchError"
       :image-dark="searchErrorDark"
-      :label="t(`search.errors.${kind}`)"
+      :label="t(`search.errors.${kind}`, { status: error?.status })"
     />
     <div
       v-if="action"
