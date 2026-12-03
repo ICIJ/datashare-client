@@ -3,6 +3,9 @@ import { mount } from '@vue/test-utils'
 import CoreSetup from '~tests/unit/CoreSetup'
 import EntityCardProperties from '@/components/Entity/EntityCard/EntityCardProperties'
 import EntityCardPropertiesEntry from '@/components/Entity/EntityCard/EntityCardPropertiesEntry'
+import EntityCardLinkEntry from '@/components/Entity/EntityCard/EntityCardLinkEntry'
+import { useEntityStore } from '@/store/modules/entity'
+import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 
 const entity = {
   entityId: 'NK-7f3a',
@@ -16,7 +19,7 @@ const mountProperties = (properties, props = {}) => {
   const core = CoreSetup.init().useAll().useRouterWithoutGuards()
   return mount(EntityCardProperties, {
     global: { plugins: core.plugins },
-    props: { entity, properties, index: 'banana-papers', ...props }
+    props: { entity, properties, index: 'banana-papers', project: 'banana-papers', ...props }
   })
 }
 
@@ -60,5 +63,56 @@ describe('EntityCardProperties.vue', () => {
     const wrapper = mountProperties([])
     expect(wrapper.find('.entity-card-properties').exists()).toBe(true)
     expect(wrapper.findAll('.card-properties-entry')).toHaveLength(0)
+  })
+
+  describe('links', () => {
+    const ONTOLOGY = {
+      types: {
+        Person: { name: 'Person', ancestors: ['Person'], properties: { addressEntity: { label: 'Address', range: 'Address', stub: false }, nationality: { label: 'Nationality', range: null } } },
+        Address: { name: 'Address', ancestors: ['Address'], caption: ['city'], properties: {} }
+      }
+    }
+
+    const linking = { ...entity, properties: { ...entity.properties, ftm_nationality: ['lu'], ftm_addressEntity: ['addr-1', 'addr-2'] } }
+
+    const address = (entityId, city) => ({
+      _id: `ftm_${entityId}`,
+      _index: 'banana-papers.entities',
+      _source: { entityId, model: 'ftm', entityType: 'Address', properties: { ftm_city: [city] } }
+    })
+
+    const mountLinking = (linkedHits) => {
+      const core = CoreSetup.init().useAll().useRouterWithoutGuards()
+      useStructuredEntityModelStore().model = ONTOLOGY
+      useEntityStore().linkedHits = linkedHits
+      return mount(EntityCardProperties, {
+        global: { plugins: core.plugins },
+        props: { entity: linking, properties: ['ftm_nationality'], index: 'banana-papers', project: 'banana-papers' }
+      })
+    }
+
+    // country, email, phone and the address: the name is the caption and nationality is a row
+    it('adds a row for a link once its entity is resolved', () => {
+      const wrapper = mountLinking([address('addr-1', 'Springfield')])
+      expect(wrapper.findAllComponents(EntityCardLinkEntry)).toHaveLength(1)
+      expect(wrapper.find('.entity-card-properties__more').text()).toBe('+ 3 properties')
+    })
+
+    it('shows only the resolved entities of a link', () => {
+      const wrapper = mountLinking([address('addr-2', 'Shelbyville')])
+      expect(wrapper.find('.entity-card-link-entry__values').text()).toBe('Shelbyville')
+    })
+
+    it('keeps an unresolved link in the count', () => {
+      const wrapper = mountLinking([])
+      expect(wrapper.findAllComponents(EntityCardLinkEntry)).toHaveLength(0)
+      expect(wrapper.find('.entity-card-properties__more').text()).toBe('+ 4 properties')
+    })
+
+    it('lists the link rows after the featured rows', () => {
+      const rows = mountLinking([address('addr-1', 'Springfield')]).findAll('.card-properties-entry')
+      expect(rows[0].text()).toContain('lu')
+      expect(rows[1].text()).toContain('Springfield')
+    })
   })
 })

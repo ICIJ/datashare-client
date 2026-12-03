@@ -54,6 +54,11 @@
           "label": "Country",
           "range": null,
           "stub": false
+        },
+        "addressEntity": {
+          "label": "Address",
+          "range": "Address",
+          "stub": false
         }
       }
     },
@@ -92,6 +97,37 @@
         },
         "incorporationDate": {
           "label": "Incorporation date",
+          "range": null,
+          "stub": false
+        }
+      }
+    },
+    "Address": {
+      "name": "Address",
+      "label": "Address",
+      "abstract": false,
+      "ancestors": [
+        "Address",
+        "Thing"
+      ],
+      "featured": [
+        "full",
+        "city"
+      ],
+      "caption": [
+        "full",
+        "city"
+      ],
+      "required": [],
+      "edge": null,
+      "properties": {
+        "full": {
+          "label": "Full address",
+          "range": null,
+          "stub": false
+        },
+        "city": {
+          "label": "City",
           "range": null,
           "stub": false
         }

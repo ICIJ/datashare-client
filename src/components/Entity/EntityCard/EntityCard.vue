@@ -60,10 +60,11 @@ const props = defineProps({
 
 // Never undefined: `index` is a required prop downstream and feeds RouterLinkDocument's route
 // params, where undefined resolves to a broken document link rather than failing loudly.
-const index = computed(() => {
-  const fromProject = typeof props.project === 'string' ? props.project : props.project?.name
-  return props.index ?? fromProject ?? ''
+const projectName = computed(() => {
+  return (typeof props.project === 'string' ? props.project : props.project?.name) ?? ''
 })
+
+const index = computed(() => props.index ?? projectName.value)
 
 const properties = computed(() => props.properties ?? featuredProperties(props.entity))
 
@@ -95,6 +96,7 @@ const caption = computed(() => entityCaption(props.entity))
       :entity="entity"
       :properties="properties"
       :index="index"
+      :project="projectName"
     />
     <div class="entity-card__badges d-flex flex-wrap justify-content-between gap-2 mt-2">
       <project-button

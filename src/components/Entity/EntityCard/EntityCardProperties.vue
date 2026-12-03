@@ -2,10 +2,12 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import EntityCardLinkEntry from './EntityCardLinkEntry'
 import EntityCardPropertiesEntry from './EntityCardPropertiesEntry'
 import EntityCardSource from './EntityCardSource'
 
-import { hiddenPropertyCount } from '@/composables/useEntityProperties'
+import { entityPropertyValues, hiddenPropertyCount, linkProperties } from '@/composables/useEntityProperties'
+import { useEntityStore } from '@/store/modules/entity'
 
 const props = defineProps({
   entity: {
@@ -24,12 +26,34 @@ const props = defineProps({
   index: {
     type: String,
     required: true
+  },
+  /**
+   * The project the entity belongs to. Its links resolve in this project only.
+   */
+  project: {
+    type: String,
+    required: true
   }
 })
 
 const { t } = useI18n()
+const entityStore = useEntityStore()
 
-const hiddenCount = computed(() => hiddenPropertyCount(props.entity, props.properties))
+function resolvedLinks(key) {
+  return entityPropertyValues(props.entity, key)
+    .map(entityId => entityStore.linkedHit(props.project, entityId))
+    .filter(Boolean)
+}
+
+// A link with no resolved entity has no row and stays in the "+ N properties" count.
+const linkRows = computed(() => {
+  return linkProperties(props.entity)
+    .map(key => ({ key, linked: resolvedLinks(key) }))
+    .filter(row => row.linked.length)
+})
+
+const shownKeys = computed(() => [...props.properties, ...linkRows.value.map(row => row.key)])
+const hiddenCount = computed(() => hiddenPropertyCount(props.entity, shownKeys.value))
 const hasHidden = computed(() => hiddenCount.value > 0)
 </script>
 
@@ -40,6 +64,14 @@ const hasHidden = computed(() => hiddenCount.value > 0)
       :key="key"
       :entity="entity"
       :property="key"
+    />
+    <entity-card-link-entry
+      v-for="row in linkRows"
+      :key="row.key"
+      :entity="entity"
+      :property="row.key"
+      :linked="row.linked"
+      :project="project"
     />
     <p
       v-if="hasHidden"
