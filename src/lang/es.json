@@ -256,7 +256,7 @@
       "rejected": "El servidor ha rechazado tu búsqueda (error 400). Revisa tu consulta en la barra de búsqueda.",
       "forbidden": "No tienes acceso a este proyecto (error 403). Pide acceso a tu administrador.",
       "missing": "No se ha encontrado este proyecto (error 404). Puede que se haya eliminado.",
-      "server": "El servidor no ha podido ejecutar tu búsqueda (error 500). Comprueba que tu consulta no tenga un error de sintaxis, como unas comillas sin cerrar. Si no, copia los detalles de abajo para el soporte.",
+      "server": "El servidor no ha podido ejecutar tu búsqueda (error {status}). Comprueba que tu consulta no tenga un error de sintaxis, como unas comillas sin cerrar. Si no, copia los detalles de abajo para el soporte.",
       "unknown": "Algo ha fallado en tu búsqueda. Copia los detalles de abajo para el soporte.",
       "actions": {
         "reload": "Recargar la página",

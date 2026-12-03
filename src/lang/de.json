@@ -256,7 +256,7 @@
       "rejected": "Der Server hat Ihre Suche abgelehnt (Fehler 400). Überprüfen Sie Ihre Abfrage in der Suchleiste.",
       "forbidden": "Sie haben keinen Zugriff auf dieses Projekt (Fehler 403). Bitten Sie Ihre Administratorin oder Ihren Administrator um Zugriff.",
       "missing": "Dieses Projekt wurde nicht gefunden (Fehler 404). Es wurde möglicherweise gelöscht.",
-      "server": "Der Server konnte Ihre Suche nicht ausführen (Fehler 500). Prüfen Sie Ihre Abfrage auf Syntaxfehler, etwa ein nicht geschlossenes Anführungszeichen. Kopieren Sie andernfalls die Details unten für den Support.",
+      "server": "Der Server konnte Ihre Suche nicht ausführen (Fehler {status}). Prüfen Sie Ihre Abfrage auf Syntaxfehler, etwa ein nicht geschlossenes Anführungszeichen. Kopieren Sie andernfalls die Details unten für den Support.",
       "unknown": "Bei Ihrer Suche ist ein Fehler aufgetreten. Kopieren Sie die Details unten für den Support.",
       "actions": {
         "reload": "Seite neu laden",
