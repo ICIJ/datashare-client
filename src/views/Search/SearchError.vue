@@ -12,7 +12,7 @@ import { useCore } from '@/composables/useCore'
 import { useTroubleshootingDetails } from '@/composables/useTroubleshootingDetails'
 import { SEARCH_ERROR_ACTION, SEARCH_ERROR_KIND } from '@/enums/searchErrorKinds'
 import { useSearchStore } from '@/store/modules'
-import { searchErrorKind } from '@/utils/searchErrorKind'
+import { bodyError, searchErrorKind } from '@/utils/searchErrorKind'
 
 const ACTIONS = {
   [SEARCH_ERROR_KIND.CSRF]: SEARCH_ERROR_ACTION.RELOAD,
@@ -33,9 +33,14 @@ const isBasicAuth = computed(() => core.config.get('auth') === 'basic')
 const action = computed(() => (kind.value === SEARCH_ERROR_KIND.SESSION && isBasicAuth.value ? SEARCH_ERROR_ACTION.RELOAD : ACTIONS[kind.value]))
 const actionHref = computed(() => (action.value === SEARCH_ERROR_ACTION.LOGIN ? signinUrl.value : undefined))
 
+const errorMessage = () => {
+  const backendReason = bodyError(error.value)
+  return backendReason || (error.value?.message ?? String(error.value))
+}
+
 const { rows, text } = useTroubleshootingDetails({
   code: () => error.value?.status,
-  message: () => error.value?.message ?? String(error.value),
+  message: errorMessage,
   reason: kind,
   details: () => ({ Query: searchStore.q })
 })

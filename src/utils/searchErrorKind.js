@@ -10,7 +10,7 @@ const STATUS_KINDS = {
 }
 const ASYNC_SEARCH_TIMEOUT = 'Async search exceeded the maximum wait time'
 
-function bodyError(error) {
+export function bodyError(error) {
   const value = error?.response?.data?.error
   return typeof value === 'string' ? value : ''
 }
