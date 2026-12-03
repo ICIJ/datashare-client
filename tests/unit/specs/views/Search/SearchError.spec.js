@@ -93,6 +93,13 @@ describe('SearchError.vue', () => {
     expect(wrapper.find('.search-error__action').attributes('href')).toBe(href)
   })
 
+  it('does not check the session again on an expired session', async () => {
+    const getUsername = vi.spyOn(core.auth, 'getUsername')
+    factory(ERRORS.session)
+    await flushPromises()
+    expect(getUsername).not.toHaveBeenCalled()
+  })
+
   it('reloads the page on an expired session with basic auth', async () => {
     core.config.set('auth', 'basic')
     const reload = vi.fn()

@@ -49,7 +49,7 @@ import AppSidebar from '@/components/AppSidebar/AppSidebar'
 import Hook from '@/components/Hook/Hook'
 import PageOffcanvas from '@/components/PageOffcanvas/PageOffcanvas'
 import ScrollTracker from '@/components/ScrollTracker'
-import { useAuth } from '@/composables/useAuth'
+import { useSigninUrl } from '@/composables/useAuth'
 import { useCore } from '@/composables/useCore'
 import { useToast } from '@/composables/useToast'
 import { useAppStore } from '@/store/modules'
@@ -61,7 +61,7 @@ const route = useRoute()
 const { toast } = useToast()
 const sidebar = useTemplateRef('sidebar')
 
-const { signinUrl } = useAuth()
+const signinUrl = useSigninUrl()
 
 // Function to handle HTTP errors
 const handleHttpError = (err) => {

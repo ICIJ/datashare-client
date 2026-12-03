@@ -4,6 +4,16 @@ import { useCore } from './useCore'
 
 const AUTH_MODE_PWD = ['form', 'basic']
 
+export function useSigninUrl() {
+  const core = useCore()
+
+  return computed(() => {
+    const isFormAuth = core.config.get('auth') === 'form'
+    const { href } = core.router.resolve({ name: 'login' })
+    return isFormAuth ? href : import.meta.env.VITE_DS_AUTH_SIGNIN
+  })
+}
+
 export function useAuth() {
   const core = useCore()
 
@@ -15,11 +25,7 @@ export function useAuth() {
   // Whether uid is the viewer. Until the username resolves, any uid counts as the viewer, so a
   // guard on the viewer's own account can't be bypassed in the meantime.
   const isCurrentUser = uid => !isUsernameResolved.value || username.value === uid
-  const signinUrl = computed(() => {
-    const isFormAuth = core.config.get('auth') === 'form'
-    const { href } = core.router.resolve({ name: 'login' })
-    return isFormAuth ? href : import.meta.env.VITE_DS_AUTH_SIGNIN
-  })
+  const signinUrl = useSigninUrl()
 
   onBeforeMount(async () => {
     username.value = await core?.auth.getUsername()
