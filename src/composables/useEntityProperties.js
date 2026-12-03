@@ -206,6 +206,16 @@ export function linkedEntityIds(entity) {
   return uniq(linkProperties(entity).flatMap(key => entityPropertyValues(entity, key)))
 }
 
+/**
+ * Every schema that links two entities (Employment, Ownership), with the bare names of its two
+ * ends: the edge holds both ids, the entities it links hold neither.
+ */
+export function edgeSchemata() {
+  return Object.values(useStructuredEntityModelStore().types)
+    .filter(type => type?.edge)
+    .map(({ name, edge }) => ({ type: name, source: edge.source, target: edge.target }))
+}
+
 // The ontology payload carries no property type, so a property is a link when its range is
 // itself a schema the ontology knows.
 function isLinkProperty(type, property) {

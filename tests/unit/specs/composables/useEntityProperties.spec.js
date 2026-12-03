@@ -14,7 +14,8 @@ import {
   entityTypeLabel,
   hiddenPropertyCount,
   linkProperties,
-  linkedEntityIds
+  linkedEntityIds,
+  edgeSchemata
 } from '@/composables/useEntityProperties'
 import { ENTITY_MODELS, ENTITY_OTHER_FAMILY } from '@/enums/entityModels'
 
@@ -193,6 +194,17 @@ const ONTOLOGY = {
         percentage: { label: 'Percentage', range: null, stub: false }
       }
     },
+    Employment: {
+      name: 'Employment',
+      label: 'Employment',
+      ancestors: ['Interest', 'Interval', 'Employment'],
+      caption: [],
+      edge: { source: 'employee', target: 'employer' },
+      properties: {
+        employee: { label: 'Employee', range: 'Person', stub: false },
+        employer: { label: 'Employer', range: 'Company', stub: false }
+      }
+    },
     Vehicle: { name: 'Vehicle', label: 'Vehicle', ancestors: ['Asset', 'Thing', 'Value', 'Vehicle'], caption: [], edge: null, properties: {} },
     Note: { name: 'Note', label: 'Note', ancestors: ['Note'], caption: [], edge: null, properties: {} },
     // An Interval that is not an edge: a document-like thing with dates, not a relationship.
@@ -341,6 +353,21 @@ describe('the ontology-backed helpers', () => {
     withOntology()
     const ownership = { ...person(), entityType: 'Ownership', properties: { ftm_owner: ['NK-1'], ftm_percentage: ['50'] } }
     expect(featuredProperties(ownership)).toEqual(['ftm_percentage'])
+  })
+
+  describe('edgeSchemata', () => {
+    it('lists every edge schema with its two ends', () => {
+      withOntology()
+      const schemata = edgeSchemata()
+      expect(schemata).toContainEqual({ type: 'Ownership', source: 'owner', target: 'asset' })
+      expect(schemata).toContainEqual({ type: 'Employment', source: 'employee', target: 'employer' })
+      expect(schemata).toHaveLength(2)
+    })
+
+    it('lists no edge without the ontology', () => {
+      withOntology(null)
+      expect(edgeSchemata()).toEqual([])
+    })
   })
 
   describe('hiddenPropertyCount', () => {
