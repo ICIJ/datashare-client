@@ -1,5 +1,7 @@
 import { computed, ref, onBeforeMount } from 'vue'
 
+import { Api } from '@/api'
+
 import { useCore } from './useCore'
 
 const AUTH_MODE_PWD = ['form', 'basic']
@@ -10,7 +12,8 @@ export function useSigninUrl() {
   return computed(() => {
     const isFormAuth = core.config.get('auth') === 'form'
     const { href } = core.router.resolve({ name: 'login' })
-    return isFormAuth ? href : import.meta.env.VITE_DS_AUTH_SIGNIN
+    const externalSigninUrl = Api.getFullUrl(import.meta.env.VITE_DS_AUTH_SIGNIN)
+    return isFormAuth ? href : externalSigninUrl
   })
 }
 

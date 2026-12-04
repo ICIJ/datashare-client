@@ -69,11 +69,12 @@ describe('useAuth', () => {
       expect(mockCore.router.resolve).toHaveBeenCalledWith({ name: 'login' })
     })
 
-    it('points signinUrl to the external sign-in URL otherwise', () => {
+    it('points signinUrl to the external sign-in URL on the backend host otherwise', () => {
       vi.stubEnv('VITE_DS_AUTH_SIGNIN', '/auth/signin')
+      vi.stubEnv('VITE_DS_HOST', 'https://backend.example.org')
       mockCore.config.get.mockReturnValue(undefined)
       const wrapper = factory()
-      expect(wrapper.vm.signinUrl).toBe('/auth/signin')
+      expect(wrapper.vm.signinUrl).toBe('https://backend.example.org/auth/signin')
     })
   })
 })
