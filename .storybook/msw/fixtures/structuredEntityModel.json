@@ -100,7 +100,13 @@
           "range": null,
           "stub": false
         }
-      }
+      },
+      "ancestors": [
+        "Company",
+        "LegalEntity",
+        "Organization",
+        "Thing"
+      ]
     },
     "Address": {
       "name": "Address",
@@ -128,6 +134,46 @@
         },
         "city": {
           "label": "City",
+          "range": null,
+          "stub": false
+        }
+      }
+    },
+    "Employment": {
+      "name": "Employment",
+      "label": "Employment",
+      "abstract": false,
+      "ancestors": [
+        "Employment",
+        "Interest",
+        "Interval"
+      ],
+      "featured": [
+        "employee",
+        "employer",
+        "role"
+      ],
+      "caption": [
+        "role"
+      ],
+      "required": [],
+      "edge": {
+        "source": "employee",
+        "target": "employer"
+      },
+      "properties": {
+        "employee": {
+          "label": "Employee",
+          "range": "Person",
+          "stub": false
+        },
+        "employer": {
+          "label": "Employer",
+          "range": "Company",
+          "stub": false
+        },
+        "role": {
+          "label": "Role",
           "range": null,
           "stub": false
         }

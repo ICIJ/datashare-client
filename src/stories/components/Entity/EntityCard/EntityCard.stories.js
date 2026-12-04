@@ -185,3 +185,36 @@ export const WithLink = {
     template: `<entity-card v-bind="args" />`
   })
 }
+
+// Jane Doe is the employee of an Employment edge stored apart from her: the card names the far end
+// of the edge, "Employer", and links to Acme Holdings.
+export const WithReverseLink = {
+  args: {
+    properties: undefined,
+    entity: {
+      ...entity,
+      entityId: 'NK-7f3a2c91',
+      properties: { ftm_name: ['Jane Doe'], ftm_nationality: ['Luxembourg'] }
+    }
+  },
+  render: args => ({
+    components: { EntityCard },
+    setup() {
+      const store = useStructuredEntityModelStore()
+      store.fetchOnce().then(model => (store.model = model)).catch(() => null)
+      const entityStore = useEntityStore()
+      entityStore.edgeHits = [{
+        _id: 'ftm_job-1',
+        _index: 'banana-papers.entities',
+        _source: { entityId: 'job-1', model: 'ftm', entityType: 'Employment', properties: { ftm_employee: ['NK-7f3a2c91'], ftm_employer: ['co-1'] } }
+      }]
+      entityStore.linkedHits = [{
+        _id: 'ftm_co-1',
+        _index: 'banana-papers.entities',
+        _source: { entityId: 'co-1', model: 'ftm', entityType: 'Company', properties: { ftm_name: ['Acme Holdings'] } }
+      }]
+      return { args }
+    },
+    template: `<entity-card v-bind="args" />`
+  })
+}

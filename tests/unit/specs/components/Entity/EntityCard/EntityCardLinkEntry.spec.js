@@ -21,12 +21,12 @@ const address = (entityId, city) => ({
   _source: { entityId, model: 'ftm', entityType: 'Address', properties: { ftm_city: [city] } }
 })
 
-const mountEntry = (linked = [address('addr-1', 'Springfield'), address('addr-2', 'Shelbyville')]) => {
+const mountEntry = (linked = [address('addr-1', 'Springfield'), address('addr-2', 'Shelbyville')], props = {}) => {
   const core = CoreSetup.init().useAll().useRouterWithoutGuards()
   useStructuredEntityModelStore().model = ONTOLOGY
   return mount(EntityCardLinkEntry, {
     global: { plugins: core.plugins },
-    props: { entity, property: 'ftm_addressEntity', linked, project: 'banana-papers' }
+    props: { entity, property: 'ftm_addressEntity', linked, project: 'banana-papers', ...props }
   })
 }
 
@@ -48,5 +48,10 @@ describe('EntityCardLinkEntry.vue', () => {
   it('uses the family icon of the linked entity', () => {
     const family = ENTITY_MODELS.ftm.families.find(({ name }) => name === 'address')
     expect(mountEntry().findComponent(CardPropertiesEntry).props('icon')).toStrictEqual(family.icon)
+  })
+
+  it('takes the given title over the derived label', () => {
+    const wrapper = mountEntry(undefined, { title: 'Employer' })
+    expect(wrapper.find('.card-properties-entry__label').text()).toBe('Employer')
   })
 })

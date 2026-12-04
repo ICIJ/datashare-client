@@ -96,6 +96,14 @@ describe('getEntitiesByIds', () => {
   })
 
   // FtM ids are deterministic: one dataset loaded into two projects gives each id a hit in both.
+  // Past elasticsearch's default max_result_window the request is refused with a 400, and every
+  // link row of the page would go with it.
+  it('never asks for more hits than elasticsearch returns', async () => {
+    const entityIds = Array.from({ length: 6000 }, (_, i) => `NK-${i}`)
+    await elasticsearch.getEntitiesByIds({ indices: ['banana-papers', 'flowera'], entityIds })
+    expect(lastCall().size).toBe(10000)
+  })
+
   it('asks for one hit per id in every project', async () => {
     await elasticsearch.getEntitiesByIds({ indices: ['banana-papers', 'flowera'], entityIds: ['NK-1', 'NK-2'] })
     expect(lastCall().size).toBe(4)
@@ -103,6 +111,58 @@ describe('getEntitiesByIds', () => {
 
   it('tolerates a project whose entities index does not exist', async () => {
     await elasticsearch.getEntitiesByIds({ indices: ['banana-papers'], entityIds: ['NK-1'] })
+    expect(lastCall().ignore_unavailable).toBe(true)
+  })
+})
+
+describe('getEdgesTo', () => {
+  let spy
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    spy = vi.spyOn(elasticsearch, 'search').mockResolvedValue({ hits: { hits: [], total: { value: 0 } } })
+  })
+
+  afterEach(() => spy.mockRestore())
+
+  const lastCall = () => spy.mock.calls.at(-1)[0]
+
+  const edgesTo = (options = {}) => elasticsearch.getEdgesTo({
+    indices: ['banana-papers'],
+    entityIds: ['NK-1'],
+    types: ['Employment', 'Ownership'],
+    properties: ['ftm_employee', 'ftm_employer'],
+    size: 1000,
+    ...options
+  })
+
+  it('looks in the entities index of every project', async () => {
+    await edgesTo({ indices: ['banana-papers', 'flowera'] })
+    expect(lastCall().index).toBe('banana-papers.entities,flowera.entities')
+  })
+
+  it('keeps only edge schemata', async () => {
+    await edgesTo()
+    expect(lastCall().body.query.bool.filter[0].terms.entityType).toEqual(['Employment', 'Ownership'])
+  })
+
+  it('matches the ids on any end property', async () => {
+    await edgesTo()
+    const { should, minimum_should_match: minimum } = lastCall().body.query.bool
+    expect(should).toEqual([
+      { terms: { 'properties.ftm_employee': ['NK-1'] } },
+      { terms: { 'properties.ftm_employer': ['NK-1'] } }
+    ])
+    expect(minimum).toBe(1)
+  })
+
+  it('asks for the given number of hits', async () => {
+    await edgesTo()
+    expect(lastCall().size).toBe(1000)
+  })
+
+  it('tolerates a project whose entities index does not exist', async () => {
+    await edgesTo()
     expect(lastCall().ignore_unavailable).toBe(true)
   })
 })

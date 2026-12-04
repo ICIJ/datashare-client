@@ -115,4 +115,82 @@ describe('EntityCardProperties.vue', () => {
       expect(rows[1].text()).toContain('Springfield')
     })
   })
+
+  describe('reverse links', () => {
+    const ONTOLOGY = {
+      types: {
+        Person: { name: 'Person', ancestors: ['Person'], properties: { addressEntity: { label: 'Address', range: 'Address', stub: false } } },
+        Address: { name: 'Address', ancestors: ['Address'], caption: ['city'], properties: {} },
+        Company: { name: 'Company', ancestors: ['Company'], caption: ['name'], properties: {} },
+        Employment: {
+          name: 'Employment',
+          ancestors: ['Employment'],
+          edge: { source: 'employee', target: 'employer' },
+          properties: { employee: { label: 'Employee', range: 'Person' }, employer: { label: 'Employer', range: 'Company' } }
+        },
+        Ownership: {
+          name: 'Ownership',
+          ancestors: ['Ownership'],
+          edge: { source: 'owner', target: 'asset' },
+          properties: { owner: { label: 'Owner', range: 'Person' }, asset: { label: 'Asset', range: 'Company' } }
+        }
+      }
+    }
+
+    const jane = { ...entity, entityId: 'NK-1', properties: { ...entity.properties, ftm_addressEntity: ['addr-1'] } }
+
+    const entityHit = (entityId, entityType, properties) => ({
+      _id: `ftm_${entityId}`,
+      _index: 'banana-papers.entities',
+      _source: { entityId, model: 'ftm', entityType, properties }
+    })
+
+    const employment = (id, employer) => entityHit(id, 'Employment', { ftm_employee: ['NK-1'], ftm_employer: [employer] })
+    const address = entityHit('addr-1', 'Address', { ftm_city: ['Springfield'] })
+    const acme = entityHit('co-1', 'Company', { ftm_name: ['Acme Holdings'] })
+    const blueRiver = entityHit('co-2', 'Company', { ftm_name: ['Blue River Trading'] })
+
+    const mountJane = ({ edgeHits = [employment('job-1', 'co-1'), employment('job-2', 'co-2')], linkedHits = [address, acme, blueRiver] } = {}) => {
+      const core = CoreSetup.init().useAll().useRouterWithoutGuards()
+      useStructuredEntityModelStore().model = ONTOLOGY
+      const store = useEntityStore()
+      store.edgeHits = edgeHits
+      store.linkedHits = linkedHits
+      return mount(EntityCardProperties, {
+        global: { plugins: core.plugins },
+        props: { entity: jane, properties: [], index: 'banana-papers', project: 'banana-papers' }
+      })
+    }
+
+    it('adds a row for the entities linked through an edge', () => {
+      const rows = mountJane().findAllComponents(EntityCardLinkEntry)
+      const employer = rows.find(row => row.find('.card-properties-entry__label').text() === 'Employer')
+      expect(employer.find('.entity-card-link-entry__values').text()).toBe('Acme Holdings, Blue River Trading')
+    })
+
+    it('lists the reverse rows after the direct link rows', () => {
+      const labels = mountJane().findAll('.card-properties-entry__label').map(label => label.text())
+      expect(labels).toEqual(['Address', 'Employer'])
+    })
+
+    // By label, as the reader sees them: 'Ownership.asset' sorts after 'Employment.employer' by key.
+    it('sorts the reverse rows by label', () => {
+      const ownership = entityHit('own-1', 'Ownership', { ftm_owner: ['NK-1'], ftm_asset: ['co-2'] })
+      const labels = mountJane({ edgeHits: [employment('job-1', 'co-1'), ownership] }).findAll('.card-properties-entry__label').map(label => label.text())
+      expect(labels).toEqual(['Address', 'Asset', 'Employer'])
+    })
+
+    it('leaves the property count alone', () => {
+      const withEdges = mountJane().find('.entity-card-properties__more').text()
+      const withoutEdges = mountJane({ edgeHits: [] }).find('.entity-card-properties__more').text()
+      expect(withEdges).toBe(withoutEdges)
+    })
+
+    it('drops a far end that is not resolved', () => {
+      const oneResolved = mountJane({ linkedHits: [address, acme] })
+      expect(oneResolved.findAll('.entity-card-link-entry__values').at(1).text()).toBe('Acme Holdings')
+      const noneResolved = mountJane({ linkedHits: [address] })
+      expect(noneResolved.findAllComponents(EntityCardLinkEntry)).toHaveLength(1)
+    })
+  })
 })

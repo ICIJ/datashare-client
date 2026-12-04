@@ -22,6 +22,9 @@ export function entitiesIndex(project) {
   return `${project}.entities`
 }
 
+// Elasticsearch's default index.max_result_window: a larger `size` is refused with a 400.
+const MAX_RESULT_WINDOW = 10000
+
 // Content fields to exclude from search results (large text fields)
 const CONTENT_FIELDS = ['content', 'content_translated']
 
@@ -316,6 +319,28 @@ export function datasharePlugin(Client) {
   }
 
   /**
+   * Retrieves the edge entities (an Employment, an Ownership) pointing at any of the given
+   * entities: an edge stores both of its ends, the entities it links store neither.
+   * @param {Object} options
+   * @param {string[]} [options.indices=[]] - The project names
+   * @param {string[]} [options.entityIds=[]] - The entity ids an end must hold
+   * @param {string[]} [options.types=[]] - The edge schema names
+   * @param {string[]} [options.properties=[]] - The namespaced end properties, e.g. `ftm_employee`
+   * @param {number} [options.size=0] - How many edges to return at most
+   * @returns {Promise<Object>} The raw elasticsearch response
+   */
+  Client.prototype.getEdgesTo = function ({ indices = [], entityIds = [], types = [], properties = [], size = 0 } = {}) {
+    const should = properties.map(key => ({ terms: { [`properties.${key}`]: entityIds } }))
+    const query = { bool: { filter: [{ terms: { entityType: types } }], should, minimum_should_match: 1 } }
+    return this._search({
+      index: indices.map(entitiesIndex).join(','),
+      size,
+      body: { query },
+      ...IGNORE_MISSING_INDEX
+    })
+  }
+
+  /**
    * Retrieves the entities with the given ids from the entities index of each project.
    *
    * Matches `entityId` rather than `_id`: a link property holds the bare entity id, and the
@@ -330,7 +355,8 @@ export function datasharePlugin(Client) {
       index: indices.map(entitiesIndex).join(','),
       // One hit per id in every project: FtM ids are deterministic, so one dataset loaded into
       // two projects holds each id twice, and a smaller size would drop a project's own match.
-      size: entityIds.length * indices.length,
+      // Capped at elasticsearch's default max_result_window, past which the request is refused.
+      size: Math.min(entityIds.length * indices.length, MAX_RESULT_WINDOW),
       body: { query: { terms: { entityId: entityIds } } },
       ...IGNORE_MISSING_INDEX
     })
