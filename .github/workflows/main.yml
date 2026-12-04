@@ -33,6 +33,8 @@ jobs:
 
       - name: Generate doc pages
         run: make doc
+        env:
+          NODE_OPTIONS: --max_old_space_size=4096
 
       - name: Upload storybook artifacts
         uses: actions/upload-pages-artifact@v3
