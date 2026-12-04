@@ -273,18 +273,25 @@
   },
   "search": {
     "title": "crwdns7758:0crwdne7758:0",
-    "errorStateLabel": "crwdns9844:0crwdne9844:0",
     "emptyStateLabel": "crwdns7760:0crwdne7760:0",
     "emptyStateAction": "crwdns7762:0crwdne7762:0",
     "errors": {
-      "badRequest": "crwdns7764:0crwdne7764:0",
-      "internalError": "crwdns7766:0crwdne7766:0",
-      "noConnections": "crwdns7768:0crwdne7768:0",
       "notFound": "crwdns7770:0crwdne7770:0",
-      "requestTimeout": "crwdns7772:0crwdne7772:0",
-      "serviceUnavailable": "crwdns7774:0crwdne7774:0",
-      "somethingWrong": "crwdns7776:0crwdne7776:0",
-      "tryAgain": "crwdns7778:0crwdne7778:0"
+      "syntax": "crwdns10873:0crwdne10873:0",
+      "csrf": "crwdns10875:0crwdne10875:0",
+      "session": "crwdns10877:0crwdne10877:0",
+      "network": "crwdns10879:0crwdne10879:0",
+      "timeout": "crwdns10881:0crwdne10881:0",
+      "rejected": "crwdns10883:0crwdne10883:0",
+      "forbidden": "crwdns10885:0crwdne10885:0",
+      "missing": "crwdns10887:0crwdne10887:0",
+      "server": "crwdns10889:0{status}crwdne10889:0",
+      "unknown": "crwdns10891:0crwdne10891:0",
+      "actions": {
+        "reload": "crwdns10893:0crwdne10893:0",
+        "login": "crwdns10895:0crwdne10895:0",
+        "retry": "crwdns10897:0crwdne10897:0"
+      }
     },
     "field": {
       "all": "crwdns7780:0crwdne7780:0",
