@@ -1432,6 +1432,9 @@
     "actions": "crwdns9190:0crwdne9190:0",
     "userRole": "crwdns10315:0crwdne10315:0"
   },
+  "projectLabel": {
+    "id": "crwdns10871:0{id}crwdne10871:0"
+  },
   "projectRowActions": {
     "edit": "crwdns9192:0crwdne9192:0",
     "delete": "crwdns9194:0crwdne9194:0"
