@@ -273,18 +273,25 @@
   },
   "search": {
     "title": "文書検索",
-    "errorStateLabel": "We were unable to perform your search. This might be due to a server error or a syntax error in your query.",
     "emptyStateLabel": "Oh, it’s lonely in here... This project has no documents yet.",
     "emptyStateAction": "Add documents",
     "errors": {
-      "badRequest": "検索ワードが正しくありません",
-      "internalError": "サーバーに問題が発生しました",
-      "noConnections": "サーバーが接続されていません",
       "notFound": "何も見つかりませんでした",
-      "requestTimeout": "Your query did not succeed because of a timeout",
-      "serviceUnavailable": "サーバーはあなたの要求に応じることができません",
-      "somethingWrong": "Something went wrong",
-      "tryAgain": "Try again"
+      "syntax": "クエリに構文エラーがあります（閉じられていない引用符や括弧など）。検索バーで修正してください。",
+      "csrf": "セッションの同期が取れていません。続行するにはページを再読み込みしてください。",
+      "session": "セッションの有効期限が切れました。続行するには再度ログインしてください。",
+      "network": "サーバーに接続できませんでした。接続を確認して、もう一度お試しください。",
+      "timeout": "検索に時間がかかりすぎました。もう一度試すか、クエリを絞り込んでください。",
+      "rejected": "サーバーが検索を拒否しました（エラー 400）。検索バーでクエリを確認してください。",
+      "forbidden": "このプロジェクトへのアクセス権がありません（エラー 403）。管理者にアクセスを依頼してください。",
+      "missing": "このプロジェクトが見つかりませんでした（エラー 404）。削除された可能性があります。",
+      "server": "サーバーが検索を実行できませんでした（エラー {status}）。閉じられていない引用符などの構文エラーがないかクエリを確認してください。それでも解決しない場合は、下の詳細をコピーしてサポートに送ってください。",
+      "unknown": "検索中に問題が発生しました。下の詳細をコピーしてサポートに送ってください。",
+      "actions": {
+        "reload": "ページを再読み込み",
+        "login": "ログイン",
+        "retry": "再試行"
+      }
     },
     "field": {
       "all": "すべてのフィールド",
