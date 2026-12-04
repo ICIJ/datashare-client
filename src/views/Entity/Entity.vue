@@ -15,11 +15,14 @@ import searchEmptyDark from '@/assets/images/illustrations/search-empty-dark.svg
 import searchError from '@/assets/images/illustrations/app-modal-alert-naming-light.svg'
 import searchErrorDark from '@/assets/images/illustrations/app-modal-alert-naming-dark.svg'
 import EntityEntriesList from '@/components/Entity/EntityEntries/EntityEntriesList'
+import EntityToolbar from '@/components/Entity/EntityToolbar/EntityToolbar'
 import EmptyState from '@/components/EmptyState/EmptyState'
 import PageContainer from '@/components/PageContainer/PageContainer'
 import { entitiesIndex } from '@/api/elasticsearch'
 import { useCore } from '@/composables/useCore'
 import { useUrlPageParam } from '@/composables/useUrlPageParam'
+import { useUrlParam } from '@/composables/useUrlParam'
+import { useViews } from '@/composables/useViews'
 import { DISPLAY as ENTRIES_DISPLAY } from '@/enums/documentFloating'
 import { useEntityStore } from '@/store/modules/entity'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
@@ -31,6 +34,7 @@ const { core } = useCore()
 const appStore = useAppStore()
 const entityStore = useEntityStore()
 const modelStore = useStructuredEntityModelStore()
+const { toggleSidebar, toggleSettings } = useViews()
 
 const VIEW = 'entityList'
 
@@ -87,6 +91,28 @@ const userProjects = computed(() => core.config.get('projects', []).map(iteratee
 // A new page is a new list, so it goes back to `entity.list` and closes the open entity, in the
 // same single navigation, as document search does with `{ name: 'search' }`.
 const page = useUrlPageParam(Infinity, { to: ENTITY_LIST_ROUTE })
+// An empty query is undefined, never '' or null: the router omits undefined from the URL, while ''
+// leaves `q=` and null leaves a bare `q`. useUrlParam echoes its value back on every URL change,
+// so the empty case must go through `transform` rather than be handled only when submitting.
+const q = useUrlParam('q', { to: ENTITY_LIST_ROUTE, transform: query => query || undefined })
+
+/**
+ * A new query is a new list: it starts from page 1 and closes the open entity. Both parameters
+ * target `entity.list`, so they land in one batched navigation and Back restores the previous list.
+ */
+function searchEntities(query) {
+  // The same query on page 1 leaves the URL as it is, so watchedQuery would not refresh: search
+  // anyway, or a failed load could only be retried by reloading the page.
+  if (isUnchangedList(query)) {
+    refresh()
+  }
+  q.value = query
+  page.value = 1
+}
+
+function isUnchangedList(query) {
+  return q.value === (query || undefined) && route.query.page === '1'
+}
 
 /**
  * Sort and page size are read from the URL first and only fall back to the stored settings.
@@ -153,6 +179,14 @@ const errorMessage = computed(() => entityStore.error?.message ?? String(entityS
     class="entity"
     fluid
   >
+    <entity-toolbar
+      v-model:toggle-sidebar="toggleSidebar"
+      v-model:toggle-settings="toggleSettings"
+      class="entity__toolbar"
+      :query="route.query.q ?? ''"
+      :projects="userProjects"
+      @submit="searchEntities"
+    />
     <empty-state
       v-if="isErrored"
       :image="searchError"
