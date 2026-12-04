@@ -1432,6 +1432,9 @@
     "actions": "Actions",
     "userRole": "Votre rôle"
   },
+  "projectLabel": {
+    "id": "Project ID: {id}"
+  },
   "projectRowActions": {
     "edit": "Modifier le projet",
     "delete": "Supprimer le projet"
