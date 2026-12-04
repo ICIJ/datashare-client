@@ -11,6 +11,7 @@ import IPhCirclesThreePlus from '~icons/ph/circles-three-plus'
 import IPhTag from '~icons/ph/tag'
 
 import { useViewProperties } from '@/composables/useViewProperties'
+import { ENTITY_MODELS, ENTITY_OTHER_FAMILY } from '@/enums/entityModels'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 import { SORT_TYPE_KEY, useViewSettings } from '@/composables/useViewSettings'
 
@@ -117,21 +118,58 @@ export function propertyLabel(entityType, key) {
   return type?.properties?.[bare]?.label ?? humanizePropertyKey(key)
 }
 
-// Rows every card shows whatever its schema, appended after the featured ones. None of them is an
-// ontology property: they describe the entity's place in Datashare, not the thing it models.
-const DATASHARE_ROWS = Object.freeze([
-  ENTITY_FIELD.SOURCE_DOCUMENT,
-  ENTITY_FIELD.MODEL,
-  ENTITY_FIELD.PROJECT
-])
+/**
+ * The display family of a schema: its icon, color and design token. A standard missing from
+ * ENTITY_MODELS gets the generic family; a schema of a known standard that matches none of its
+ * families, or the ontology failing to load, gets that standard's own fallback.
+ */
+export function entityTypeFamily(model, entityType) {
+  const families = ENTITY_MODELS[model]?.families
+  if (!families) {
+    return ENTITY_OTHER_FAMILY
+  }
+  const schema = standardSchema(model, entityType)
+  return families.find(family => matchesSchema(family.match, schema))
+}
+
+function matchesSchema(match, schema) {
+  if (!match) {
+    return true
+  }
+  if (match.edge) {
+    return !!schema?.edge
+  }
+  return !!schema?.ancestors?.includes(match.ancestor)
+}
+
+// ponytail: the ontology store only fetches FtM, so another standard always lands on its own
+// fallback family. A second standard needs its own ontology fetch keyed by model.
+function standardSchema(model, entityType) {
+  if (model !== 'ftm') {
+    return null
+  }
+  return useStructuredEntityModelStore().type(entityType) ?? null
+}
+
+/** The display name of a data standard, e.g. "FollowTheMoney" for `ftm`, else its raw name. */
+export function entityModelLabel(model) {
+  return ENTITY_MODELS[model]?.label ?? model ?? ''
+}
+
+/** The schema's label from the ontology, else its raw name. */
+export function entityTypeLabel(entityType) {
+  return useStructuredEntityModelStore().type(entityType)?.label ?? entityType ?? ''
+}
 
 /**
- * The ordered row keys a card renders for this entity: the caption, then its schema's featured
- * properties, then the Datashare-level rows.
+ * The ordered model property keys a card lists for this entity: its schema's featured properties.
+ * The caption, the schema, the source document, the model and the project have their own places
+ * on the card, so none of them is a row.
  *
- * Two exclusions. A stub property is inferred from a relation rather than written, so it holds no
- * values and would render an empty row. The one property the caption actually used would print
- * the same text twice, since `featured` opens with a caption candidate for most schemata.
+ * Two exclusions. A property holding no value would render a dash row while the "+ N properties"
+ * line counts the ones that do. A stub property is inferred from a relation rather than written,
+ * so it is never a row even if a dataset fills it. The one property the caption actually used would print the
+ * same text twice, since `featured` opens with a caption candidate for most schemata.
  */
 export function featuredProperties(entity) {
   const type = useStructuredEntityModelStore().type(entity?.entityType)
@@ -139,13 +177,25 @@ export function featuredProperties(entity) {
   // `full` and `city` are both candidates, so excluding all of them hid the city even when it
   // held the only value the entity had.
   const captioned = captionProperty(entity, type)
-  const featured = (type?.featured ?? [])
+  return (type?.featured ?? [])
     .filter(property => property !== captioned)
     .filter(property => !type?.properties?.[property]?.stub)
     .map(property => namespaced(entity, property))
-  // The schema row sits right after the caption: the featured rows below it differ per schema, so
-  // without it two cards in one list look different for no visible reason.
-  return [ENTITY_FIELD.NAME, ENTITY_FIELD.ENTITY_TYPE, ...featured, ...DATASHARE_ROWS]
+    .filter(key => entityPropertyValues(entity, key).length)
+}
+
+/**
+ * How many model properties of the entity hold a value but are neither listed in `shownKeys` nor
+ * used as its caption: the "+ N properties" a card announces below its rows.
+ */
+export function hiddenPropertyCount(entity, shownKeys) {
+  const type = useStructuredEntityModelStore().type(entity?.entityType)
+  const captioned = captionProperty(entity, type)
+  const hidden = [...shownKeys, captioned && namespaced(entity, captioned)]
+  return Object.keys(entity?.properties ?? {})
+    .filter(key => !hidden.includes(key))
+    .filter(key => entityPropertyValues(entity, key).length)
+    .length
 }
 
 export function useEntityProperties() {

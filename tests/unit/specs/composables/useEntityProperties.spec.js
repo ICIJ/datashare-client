@@ -9,8 +9,12 @@ import {
   useEntityProperties,
   entityPropertyValues,
   entityCaption,
-  humanizePropertyKey
+  humanizePropertyKey,
+  entityTypeFamily,
+  entityTypeLabel,
+  hiddenPropertyCount
 } from '@/composables/useEntityProperties'
+import { ENTITY_MODELS, ENTITY_OTHER_FAMILY } from '@/enums/entityModels'
 
 const entity = {
   entityId: 'NK-7f3a',
@@ -139,6 +143,7 @@ const ONTOLOGY = {
     Person: {
       name: 'Person',
       label: 'Person',
+      ancestors: ['LegalEntity', 'Person', 'Thing'],
       featured: ['name', 'nationality', 'birthDate'],
       caption: ['name', 'alias'],
       edge: null,
@@ -156,6 +161,7 @@ const ONTOLOGY = {
     Address: {
       name: 'Address',
       label: 'Address',
+      ancestors: ['Address', 'Thing'],
       featured: ['full', 'city', 'street', 'country'],
       caption: ['full', 'summary', 'city', 'remarks'],
       edge: null,
@@ -168,6 +174,15 @@ const ONTOLOGY = {
         remarks: { label: 'Remarks', range: null, stub: false }
       }
     },
+    // Ancestors as the live ontology ships them: Company also descends from Asset and
+    // Organization, which is what the family order has to get right.
+    Company: { name: 'Company', label: 'Company', ancestors: ['Asset', 'Company', 'LegalEntity', 'Organization', 'Thing', 'Value'], caption: [], edge: null, properties: {} },
+    PublicBody: { name: 'PublicBody', label: 'Public body', ancestors: ['LegalEntity', 'Organization', 'PublicBody', 'Thing'], caption: [], edge: null, properties: {} },
+    Ownership: { name: 'Ownership', label: 'Ownership', ancestors: ['Interest', 'Interval', 'Ownership'], caption: [], edge: { source: 'owner', target: 'asset' }, properties: {} },
+    Vehicle: { name: 'Vehicle', label: 'Vehicle', ancestors: ['Asset', 'Thing', 'Value', 'Vehicle'], caption: [], edge: null, properties: {} },
+    Note: { name: 'Note', label: 'Note', ancestors: ['Note'], caption: [], edge: null, properties: {} },
+    // An Interval that is not an edge: a document-like thing with dates, not a relationship.
+    Passport: { name: 'Passport', label: 'Passport', ancestors: ['Identification', 'Interval', 'Passport'], caption: [], edge: null, properties: {} },
     // One of the five types the real ontology ships with no featured list.
     Interest: { name: 'Interest', label: 'Interest', caption: [], edge: null, properties: {} },
     Stubby: {
@@ -222,15 +237,7 @@ describe('the ontology-backed helpers', () => {
   describe('featuredProperties', () => {
     it('returns the schema featured properties, namespaced', () => {
       withOntology()
-      expect(featuredProperties(person({ ftm_name: ['Jane Doe'] }))).toEqual([
-        'name',
-        'entityType',
-        'ftm_nationality',
-        'ftm_birthDate',
-        'sourceDocument',
-        'model',
-        'project'
-      ])
+      expect(featuredProperties(person({ ftm_name: ['Jane Doe'], ftm_nationality: ['lu'], ftm_birthDate: ['1964-03-12'] }))).toEqual(['ftm_nationality', 'ftm_birthDate'])
     })
 
     it('drops a featured property the caption already shows', () => {
@@ -238,11 +245,11 @@ describe('the ontology-backed helpers', () => {
       expect(featuredProperties(person({ ftm_name: ['Jane Doe'] }))).not.toContain('ftm_name')
     })
 
-    // The caption fell back to the entity id, so nothing was shown twice and the empty name row
-    // is informative rather than duplicated.
-    it('keeps the name row when the caption could not use it', () => {
+    // A featured property with no value would render a dash row while the "+ N properties" line
+    // below it counts properties that do hold values.
+    it('drops a featured property holding no value', () => {
       withOntology()
-      expect(featuredProperties(person())).toContain('ftm_name')
+      expect(featuredProperties(person({ ftm_name: ['Jane Doe'], ftm_birthDate: ['1964-03-12'] }))).toEqual(['ftm_birthDate'])
     })
 
     // Only the property the caption actually used is dropped. Excluding every caption CANDIDATE
@@ -250,7 +257,7 @@ describe('the ontology-backed helpers', () => {
     // showed neither even when `city` held the only value it had.
     it('drops only the caption property that was actually used', () => {
       withOntology()
-      const address = { ...person(), entityType: 'Address', properties: { ftm_full: ['1 Main St'], ftm_city: ['Luxembourg'] } }
+      const address = { ...person(), entityType: 'Address', properties: { ftm_full: ['1 Main St'], ftm_city: ['Luxembourg'], ftm_street: ['Main St'] } }
       const rows = featuredProperties(address)
       expect(rows).not.toContain('ftm_full')
       expect(rows).toContain('ftm_city')
@@ -259,37 +266,98 @@ describe('the ontology-backed helpers', () => {
 
     it('drops the second caption candidate when the first has no value', () => {
       withOntology()
-      const address = { ...person(), entityType: 'Address', properties: { ftm_city: ['Luxembourg'] } }
+      const address = { ...person(), entityType: 'Address', properties: { ftm_city: ['Luxembourg'], ftm_street: ['Main St'] } }
       const rows = featuredProperties(address)
       expect(rows).not.toContain('ftm_city')
-      expect(rows).toContain('ftm_full')
+      expect(rows).toContain('ftm_street')
     })
 
     it('never returns a stub property', () => {
       withOntology()
-      const entity = { ...person(), entityType: 'Stubby' }
+      const entity = { ...person({ ftm_agencyClient: ['Acme'], ftm_birthDate: ['1964-03-12'] }), entityType: 'Stubby' }
       expect(featuredProperties(entity)).not.toContain('ftm_agencyClient')
       expect(featuredProperties(entity)).toContain('ftm_birthDate')
     })
 
-    it('returns only the datashare rows for a type with no featured list', () => {
+    it('returns no rows for a type with no featured list', () => {
       withOntology()
       const entity = { ...person(), entityType: 'Interest' }
-      expect(featuredProperties(entity)).toEqual(['name', 'entityType', 'sourceDocument', 'model', 'project'])
+      expect(featuredProperties(entity)).toEqual([])
     })
 
-    it('returns only the datashare rows when the ontology failed to load', () => {
+    it('returns no rows when the ontology failed to load', () => {
       withOntology(null)
-      expect(featuredProperties(person())).toEqual(['name', 'entityType', 'sourceDocument', 'model', 'project'])
+      expect(featuredProperties(person())).toEqual([])
     })
   })
 
-  // The rows now differ per schema, so a card that never names its schema leaves a user with no
-  // way to tell why two cards in one list look different.
-  it('names the schema on every card', () => {
-    withOntology()
-    expect(featuredProperties(person())).toContain('entityType')
-    expect(featuredProperties({ ...person(), entityType: 'Interest' })).toContain('entityType')
+  describe('hiddenPropertyCount', () => {
+    it('counts the properties holding a value that the card does not show', () => {
+      withOntology()
+      const entity = person({ ftm_name: ['Jane Doe'], ftm_nationality: ['lu'], ftm_email: ['a@example.org'], ftm_phone: ['1'] })
+      // email and phone: name is the caption and nationality is a row
+      expect(hiddenPropertyCount(entity, ['ftm_nationality'])).toBe(2)
+    })
+
+    it('ignores empty properties', () => {
+      withOntology()
+      const entity = person({ ftm_name: ['Jane Doe'], ftm_email: [], ftm_phone: [''] })
+      expect(hiddenPropertyCount(entity, [])).toBe(0)
+    })
+
+    it('returns 0 for an entity without properties', () => {
+      withOntology()
+      expect(hiddenPropertyCount({ ...person(), properties: undefined }, [])).toBe(0)
+    })
+  })
+
+  describe('entityTypeFamily', () => {
+    it.each([
+      ['Person', 'entity-ftm-person'],
+      ['Company', 'entity-ftm-company'],
+      ['PublicBody', 'entity-ftm-public-body'],
+      ['Address', 'entity-ftm-address'],
+      ['Ownership', 'entity-ftm-relationship'],
+      ['Vehicle', 'entity-ftm-asset'],
+      ['Note', 'entity-ftm-other'],
+      ['Passport', 'entity-ftm-other']
+    ])('puts the ftm schema %s in %s', (type, token) => {
+      withOntology()
+      expect(entityTypeFamily('ftm', type).token).toBe(token)
+    })
+
+    it('puts an unknown ftm schema in the ftm other family', () => {
+      withOntology()
+      expect(entityTypeFamily('ftm', 'Spaceship').token).toBe('entity-ftm-other')
+    })
+
+    it('puts every ftm schema in the ftm other family without the ontology', () => {
+      withOntology(null)
+      expect(entityTypeFamily('ftm', 'Person').token).toBe('entity-ftm-other')
+    })
+
+    it('puts an unknown standard in the generic other family', () => {
+      withOntology()
+      expect(entityTypeFamily('acme', 'Person')).toBe(ENTITY_OTHER_FAMILY)
+      expect(entityTypeFamily(undefined, 'Person')).toBe(ENTITY_OTHER_FAMILY)
+    })
+  })
+
+  describe('entityTypeLabel', () => {
+    it('reads the label from the ontology', () => {
+      withOntology()
+      expect(entityTypeLabel('PublicBody')).toBe('Public body')
+    })
+
+    it('falls back to the raw schema name', () => {
+      withOntology()
+      expect(entityTypeLabel('Spaceship')).toBe('Spaceship')
+    })
+
+    it('returns an empty string without a schema', () => {
+      withOntology()
+      expect(entityTypeLabel(undefined)).toBe('')
+    })
   })
 
   describe('entityCaption with the ontology', () => {
@@ -309,5 +377,20 @@ describe('the ontology-backed helpers', () => {
       withOntology()
       expect(entityCaption(person({ ftm_alias: ['Jane D.'] }))).toBe('Jane D.')
     })
+  })
+})
+
+describe('ENTITY_MODELS', () => {
+  it('ends every standard with exactly one fallback family', () => {
+    for (const { families } of Object.values(ENTITY_MODELS)) {
+      expect(families.filter(family => family.match === null)).toHaveLength(1)
+      expect(families.at(-1).match).toBeNull()
+    }
+  })
+
+  it('names every token entity-<standard>-<family>', () => {
+    for (const [standard, { families }] of Object.entries(ENTITY_MODELS)) {
+      families.forEach(family => expect(family.token).toBe(`entity-${standard}-${family.name}`))
+    }
   })
 })

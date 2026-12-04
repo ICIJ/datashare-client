@@ -3,6 +3,8 @@ import { mount } from '@vue/test-utils'
 import CoreSetup from '~tests/unit/CoreSetup'
 import EntityCard from '@/components/Entity/EntityCard/EntityCard'
 import EntityCardProperties from '@/components/Entity/EntityCard/EntityCardProperties'
+import EntityTypeBadge from '@/components/Entity/EntityTypeBadge/EntityTypeBadge'
+import ProjectButton from '@/components/Project/ProjectButton'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 
 const entity = {
@@ -17,7 +19,7 @@ const mountCard = (props) => {
   const core = CoreSetup.init().useAll().useRouterWithoutGuards()
   return mount(EntityCard, {
     global: { plugins: core.plugins },
-    props: { entity, properties: ['name', 'sourceDocument'], ...props }
+    props: { entity, properties: [], ...props }
   })
 }
 
@@ -129,8 +131,8 @@ describe('EntityCard.vue', () => {
     })
 
     it('uses an explicit property list when one is given', () => {
-      const wrapper = mountWithOntology({ entity, properties: ['name', 'model'] })
-      expect(wrapper.findComponent(EntityCardProperties).props('properties')).toEqual(['name', 'model'])
+      const wrapper = mountWithOntology({ entity, properties: ['ftm_birthDate'] })
+      expect(wrapper.findComponent(EntityCardProperties).props('properties')).toEqual(['ftm_birthDate'])
     })
 
     it('labels a row from the ontology, not from the humanized key', () => {
@@ -163,8 +165,35 @@ describe('EntityCard.vue', () => {
 
   it('keeps source document links above the stretched link', () => {
     const wrapper = mountCard({ project: 'banana-papers' })
-    const links = wrapper.findAll('.entity-card-properties-entry-source-document__link')
+    const links = wrapper.findAll('.entity-card-source__link')
     expect(links.length).toBeGreaterThan(0)
     links.forEach(link => expect(link.classes()).toContain('above-stretched-link'))
+  })
+
+  it('shows the caption as the title', () => {
+    expect(mountCard({ project: 'banana-papers' }).find('.entity-card__title').text()).toBe('Jane Doe')
+  })
+
+  it('falls back to the entity id for a schema without caption', () => {
+    const ownership = { ...entity, entityType: 'Ownership', properties: {} }
+    expect(mountCard({ project: 'banana-papers', entity: ownership }).find('.entity-card__title').text()).toBe('NK-7f3a')
+  })
+
+  it('shows the project and the entity type badge', () => {
+    const badges = mountCard({ project: 'banana-papers' }).find('.entity-card__badges')
+    expect(badges.findComponent(ProjectButton).exists()).toBe(true)
+    expect(badges.findComponent(EntityTypeBadge).props()).toEqual({ model: 'ftm', entityType: 'Person' })
+  })
+
+  // The badge and the disabled project button are not interactive: a click on them opens the
+  // entity, like a click anywhere else on the card.
+  it('keeps the badges under the stretched link', () => {
+    const wrapper = mountCard({ project: 'banana-papers' })
+    expect(wrapper.find('.entity-card__badges').classes()).not.toContain('above-stretched-link')
+    expect(wrapper.find('.entity-type-badge').classes()).not.toContain('above-stretched-link')
+  })
+
+  it('renders no actions', () => {
+    expect(mountCard({ project: 'banana-papers' }).find('.item-card__actions').exists()).toBe(false)
   })
 })

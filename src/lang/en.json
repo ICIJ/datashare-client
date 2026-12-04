@@ -215,7 +215,9 @@
       "sourceDocument": "Source document",
       "model": "Data model",
       "project": "Project"
-    }
+    },
+    "moreProperties": "+ {n} properties | + {n} property | + {n} properties",
+    "moreDocuments": "and {n} more documents | and {n} more document | and {n} more documents"
   },
   "entityPopoverInfo": {
     "content": "This entity was extracted with:",

@@ -1,48 +1,54 @@
 <script setup>
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+
 import EntityCardPropertiesEntry from './EntityCardPropertiesEntry'
-import EntityCardPropertiesEntryName from './EntityCardPropertiesEntryName'
-import EntityCardPropertiesEntryProject from './EntityCardPropertiesEntryProject'
-import EntityCardPropertiesEntrySourceDocument from './EntityCardPropertiesEntrySourceDocument'
+import EntityCardSource from './EntityCardSource'
 
-import { ENTITY_FIELD } from '@/composables/useEntityProperties'
+import { hiddenPropertyCount } from '@/composables/useEntityProperties'
 
-// Keys needing their own rendering. Everything else, including every model property and the
-// entity's own `entityType` and `model`, goes through the generic entry: an unmapped key is the
-// normal case while the FollowTheMoney ontology stays server-side.
-const entryComponents = {
-  [ENTITY_FIELD.NAME]: EntityCardPropertiesEntryName,
-  [ENTITY_FIELD.SOURCE_DOCUMENT]: EntityCardPropertiesEntrySourceDocument,
-  [ENTITY_FIELD.PROJECT]: EntityCardPropertiesEntryProject
-}
-
-defineProps({
+const props = defineProps({
   entity: {
     type: Object
   },
+  /**
+   * Model property keys to list, one labelled row each.
+   */
   properties: {
     type: Array,
     default: () => []
   },
-  project: {
-    type: [Object, String],
-    required: true
-  },
+  /**
+   * The elasticsearch index holding the source documents.
+   */
   index: {
     type: String,
     required: true
   }
 })
+
+const { t } = useI18n()
+
+const hiddenCount = computed(() => hiddenPropertyCount(props.entity, props.properties))
+const hasHidden = computed(() => hiddenCount.value > 0)
 </script>
 
 <template>
   <div class="entity-card-properties text-break">
-    <component
-      :is="entryComponents[key] ?? EntityCardPropertiesEntry"
+    <entity-card-properties-entry
       v-for="key in properties"
       :key="key"
       :entity="entity"
       :property="key"
-      :project="project"
+    />
+    <p
+      v-if="hasHidden"
+      class="entity-card-properties__more text-secondary-emphasis ps-1 mb-2"
+    >
+      {{ t('entityCard.moreProperties', { n: hiddenCount }, hiddenCount) }}
+    </p>
+    <entity-card-source
+      :entity="entity"
       :index="index"
     />
   </div>
