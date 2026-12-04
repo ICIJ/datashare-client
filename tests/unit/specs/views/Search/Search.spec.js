@@ -56,7 +56,26 @@ describe('Search.vue', () => {
     await flushPromises()
     useSearchStore().setError(error)
     await flushPromises()
-    expect(wrapper.findComponent(SearchError).exists()).toBe(true)
+    expect(wrapper.findComponent(SearchError).props('error')).toEqual(error)
+  })
+
+  it('passes the query to the search error', async () => {
+    await flushPromises()
+    const searchStore = useSearchStore()
+    searchStore.setQuery('foo AND "bar')
+    searchStore.setError({ status: 500 })
+    await flushPromises()
+    expect(wrapper.findComponent(SearchError).props('query')).toBe('foo AND "bar')
+  })
+
+  it('re-runs the search when the search error asks to retry', async () => {
+    await flushPromises()
+    const searchStore = useSearchStore()
+    const refresh = vi.spyOn(searchStore, 'refresh').mockResolvedValue()
+    searchStore.setError({ status: 502 })
+    await flushPromises()
+    wrapper.findComponent(SearchError).vm.$emit('retry')
+    expect(refresh).toHaveBeenCalledOnce()
   })
 
   it('cancels the active search when the view unmounts', () => {

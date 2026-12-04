@@ -3,17 +3,14 @@ import { mount, flushPromises } from '@vue/test-utils'
 import CoreSetup from '~tests/unit/CoreSetup'
 import SearchError from '@/views/Search/SearchError'
 import ErrorTroubleshooting from '@/views/Error/ErrorTroubleshooting'
-import { useSearchStore } from '@/store/modules'
+import { apiInstance as api } from '@/api/apiInstance'
 
-vi.mock('@/api/apiInstance', () => {
-  const version = { 'git.tag': 'X.Y.Z', 'git.commit.id.abbrev': 'sha1_abbrev' }
-  return {
-    apiInstance: {
-      getVersion: vi.fn(async () => version),
-      getVersionSilently: vi.fn(async () => version)
-    }
+vi.mock('@/api/apiInstance', () => ({
+  apiInstance: {
+    getVersion: vi.fn(),
+    getVersionSilently: vi.fn()
   }
-})
+}))
 
 const ERRORS = {
   syntax: { status: 400, message: '[query_shard_exception] Failed to parse query [foo"]' },
@@ -29,20 +26,18 @@ const ERRORS = {
 }
 
 describe('SearchError.vue', () => {
-  let core, searchStore
+  let core
 
   beforeEach(() => {
     core = CoreSetup.init().useAll().useRouterWithoutGuards()
-    searchStore = useSearchStore()
   })
 
   afterEach(() => {
     vi.restoreAllMocks()
   })
 
-  const factory = (error) => {
-    searchStore.setError(error)
-    return mount(SearchError, { global: { plugins: core.plugins } })
+  const factory = (error, props = {}) => {
+    return mount(SearchError, { props: { error, ...props }, global: { plugins: core.plugins } })
   }
 
   it.each([
@@ -112,11 +107,23 @@ describe('SearchError.vue', () => {
     expect(reload).toHaveBeenCalledOnce()
   })
 
-  it('re-runs the search on retry', async () => {
-    const refresh = vi.spyOn(searchStore, 'refresh').mockResolvedValue()
+  it('emits retry on a network error', async () => {
     const wrapper = factory(ERRORS.network)
     await wrapper.find('.search-error__action').trigger('click')
-    expect(refresh).toHaveBeenCalledOnce()
+    expect(wrapper.emitted('retry')).toHaveLength(1)
+  })
+
+  it('does not request the server', async () => {
+    factory(ERRORS.server)
+    await flushPromises()
+    expect(api.getVersion).not.toHaveBeenCalled()
+    expect(api.getVersionSilently).not.toHaveBeenCalled()
+  })
+
+  it('lists the given server version in the troubleshooting details', () => {
+    const wrapper = factory(ERRORS.server, { serverVersion: 'X.Y.Z' })
+    const text = wrapper.findComponent(ErrorTroubleshooting).props('text')
+    expect(text).toContain('Server: X.Y.Z')
   })
 
   it('lists the backend reason in the troubleshooting details', async () => {
@@ -127,8 +134,7 @@ describe('SearchError.vue', () => {
   })
 
   it('lists the query in the troubleshooting details', async () => {
-    searchStore.setQuery('foo AND "bar')
-    const wrapper = factory(ERRORS.syntax)
+    const wrapper = factory(ERRORS.syntax, { query: 'foo AND "bar' })
     await flushPromises()
     const text = wrapper.findComponent(ErrorTroubleshooting).props('text')
     expect(text).toContain('Query: foo AND "bar')

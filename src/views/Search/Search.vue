@@ -21,6 +21,7 @@ import { useDocument } from '@/composables/useDocument'
 import { useUrlPageFromWithStore } from '@/composables/useUrlPageFromWithStore'
 import { useSearchFilter, consumeJustSubmitted, markJustSubmitted } from '@/composables/useSearchFilter'
 import { useSearchBreadcrumb } from '@/composables/useSearchBreadcrumb'
+import { useServerVersion } from '@/composables/useServerVersion'
 import { useSearchNav } from '@/composables/useSearchNav'
 import { useSearchExecution } from '@/composables/useSearchExecution'
 import { useViews } from '@/composables/useViews'
@@ -61,6 +62,7 @@ const isListLayout = computed(() => toValue(layout) === LAYOUTS.LIST)
 const isLoading = computed(() => !searchStore.isReady)
 const isSearchRoute = computed(() => route.name === 'search')
 const isErroed = computed(() => !isLoading.value && !!searchStore.error)
+const serverVersion = useServerVersion()
 const isEmpty = computed(() => isSearchRoute.value && !isLoading.value && !total.value && !anyFilters.value)
 
 const selection = ref([])
@@ -212,6 +214,10 @@ watch(
         <div class="search__main__results">
           <search-error
             v-if="isErroed"
+            :error="searchStore.error"
+            :query="searchStore.q"
+            :server-version="serverVersion"
+            @retry="searchStore.refresh()"
           />
           <empty-state
             v-else-if="isEmpty"

@@ -11,6 +11,7 @@ import ErrorLinks from '@/views/Error/ErrorLinks'
 import ErrorTroubleshooting from '@/views/Error/ErrorTroubleshooting'
 import { useAuth } from '@/composables/useAuth'
 import { useMode } from '@/composables/useMode'
+import { useServerVersion } from '@/composables/useServerVersion'
 import { useTroubleshootingDetails } from '@/composables/useTroubleshootingDetails'
 import IPhArrowClockwise from '~icons/ph/arrow-clockwise'
 import IPhArrowLeft from '~icons/ph/arrow-left'
@@ -152,11 +153,14 @@ const goBack = () => {
 const backgroundCode = computed(() => resolvedCode.value)
 const backgroundIcon = computed(() => errorCase.value?.icon ?? IPhSmileySad)
 
+const serverVersion = useServerVersion()
+
 const { rows: troubleshootingRows, text: troubleshootingText } = useTroubleshootingDetails({
   code: () => props.code,
   message: errorMessage,
   reason: resolvedReason,
-  details: () => props.details
+  details: () => props.details,
+  server: serverVersion
 })
 </script>
 
