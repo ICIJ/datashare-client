@@ -1,14 +1,11 @@
-import { computed, onMounted, ref, toValue } from 'vue'
+import { computed, toValue } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import { apiInstance as api } from '@/api/apiInstance'
 import { parseUserAgent } from '@/utils/userAgent'
 import { useCore } from '@/composables/useCore'
 
 const hasValue = ([, value]) => value !== null && value !== undefined && value !== ''
 const toLine = ([name, value]) => `${name}: ${value}`
-
-let serverVersionPromise = null
 
 /**
  * Collects what a user should send along with an error report: the error
@@ -18,9 +15,10 @@ let serverVersionPromise = null
  * @param {MaybeRefOrGetter<string|null>} error.message - Error message.
  * @param {MaybeRefOrGetter<string|null>} error.reason - Known error case.
  * @param {MaybeRefOrGetter<object>} error.details - Extra context listed as is.
+ * @param {MaybeRefOrGetter<string|null>} error.server - Server version.
  * @returns {{ rows: ComputedRef<Array>, text: ComputedRef<string> }}
  */
-export function useTroubleshootingDetails({ code, message, reason, details }) {
+export function useTroubleshootingDetails({ code, message, reason, details, server }) {
   const route = useRoute()
   const router = useRouter()
   const core = useCore()
@@ -28,7 +26,6 @@ export function useTroubleshootingDetails({ code, message, reason, details }) {
   const occurredAt = new Date().toISOString()
   const clientHash = import.meta.env.VITE_GIT_HASH ?? ''
   const { browser, os } = parseUserAgent(navigator.userAgent)
-  const serverVersion = ref(null)
 
   const fullUrl = computed(() => {
     if (!route) {
@@ -50,7 +47,7 @@ export function useTroubleshootingDetails({ code, message, reason, details }) {
     Browser: browser,
     OS: os,
     Client: clientHash.substring(0, 7),
-    Server: serverVersion.value
+    Server: toValue(server)
   }))
 
   const rows = computed(() => {
@@ -62,20 +59,6 @@ export function useTroubleshootingDetails({ code, message, reason, details }) {
     const lines = rows.value.map(toLine)
     return lines.join('\n')
   })
-
-  const fetchServerVersion = async () => {
-    try {
-      serverVersionPromise ??= api.getVersionSilently()
-      const version = await serverVersionPromise
-      serverVersion.value = version['git.tag'] || version['git.build.version']
-    }
-    catch {
-      serverVersionPromise = null
-      // The backend may be the very thing that failed: the details stay useful without its version.
-    }
-  }
-
-  onMounted(fetchServerVersion)
 
   return { rows, text }
 }

@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import searchError from '@/assets/images/illustrations/app-modal-alert-naming-light.svg'
@@ -11,7 +11,6 @@ import { useSigninUrl } from '@/composables/useAuth'
 import { useCore } from '@/composables/useCore'
 import { useTroubleshootingDetails } from '@/composables/useTroubleshootingDetails'
 import { SEARCH_ERROR_ACTION, SEARCH_ERROR_KIND } from '@/enums/searchErrorKinds'
-import { useSearchStore } from '@/store/modules'
 import { bodyError, searchErrorKind } from '@/utils/searchErrorKind'
 
 const ACTIONS = Object.freeze({
@@ -21,11 +20,36 @@ const ACTIONS = Object.freeze({
   [SEARCH_ERROR_KIND.TIMEOUT]: SEARCH_ERROR_ACTION.RETRY
 })
 
+const props = defineProps({
+  /**
+   * The error the search failed with.
+   */
+  error: {
+    type: [Object, Error],
+    default: null
+  },
+  /**
+   * The query that failed, listed in the troubleshooting details.
+   */
+  query: {
+    type: String,
+    default: null
+  },
+  /**
+   * The server version, listed in the troubleshooting details.
+   */
+  serverVersion: {
+    type: String,
+    default: null
+  }
+})
+
+const emit = defineEmits(['retry'])
+
 const { t } = useI18n()
 const core = useCore()
 const signinUrl = useSigninUrl()
-const searchStore = useSearchStore()
-const error = computed(() => searchStore.error)
+const error = toRef(props, 'error')
 
 const kind = computed(() => searchErrorKind(error.value))
 // The browser prompts for basic auth credentials again on reload, and has no sign-in page to link to.
@@ -48,7 +72,8 @@ const { rows, text } = useTroubleshootingDetails({
   code: () => error.value?.status,
   message: errorMessage,
   reason: kind,
-  details: () => ({ Query: searchStore.q })
+  details: () => ({ Query: props.query }),
+  server: () => props.serverVersion
 })
 
 const runAction = () => {
@@ -56,7 +81,7 @@ const runAction = () => {
     window.location.reload()
   }
   if (action.value === SEARCH_ERROR_ACTION.RETRY) {
-    searchStore.refresh()
+    emit('retry')
   }
 }
 </script>

@@ -1,16 +1,7 @@
 import SearchError from '@/views/Search/SearchError'
-import { useSearchStore } from '@/store/modules'
 
 const withError = error => ({
-  decorators: [
-    () => ({
-      setup() {
-        const searchStore = useSearchStore()
-        searchStore.setError(error)
-      },
-      template: '<story />'
-    })
-  ]
+  args: { error, query: 'foo AND (', serverVersion: 'X.Y.Z' }
 })
 
 export default {
