@@ -14,12 +14,12 @@ import { SEARCH_ERROR_ACTION, SEARCH_ERROR_KIND } from '@/enums/searchErrorKinds
 import { useSearchStore } from '@/store/modules'
 import { bodyError, searchErrorKind } from '@/utils/searchErrorKind'
 
-const ACTIONS = {
+const ACTIONS = Object.freeze({
   [SEARCH_ERROR_KIND.CSRF]: SEARCH_ERROR_ACTION.RELOAD,
   [SEARCH_ERROR_KIND.SESSION]: SEARCH_ERROR_ACTION.LOGIN,
   [SEARCH_ERROR_KIND.NETWORK]: SEARCH_ERROR_ACTION.RETRY,
   [SEARCH_ERROR_KIND.TIMEOUT]: SEARCH_ERROR_ACTION.RETRY
-}
+})
 
 const { t } = useI18n()
 const core = useCore()
@@ -30,7 +30,13 @@ const error = computed(() => searchStore.error)
 const kind = computed(() => searchErrorKind(error.value))
 // The browser prompts for basic auth credentials again on reload, and has no sign-in page to link to.
 const isBasicAuth = computed(() => core.config.get('auth') === 'basic')
-const action = computed(() => (kind.value === SEARCH_ERROR_KIND.SESSION && isBasicAuth.value ? SEARCH_ERROR_ACTION.RELOAD : ACTIONS[kind.value]))
+const actionFor = (kind) => {
+  if (kind === SEARCH_ERROR_KIND.SESSION && isBasicAuth.value) {
+    return SEARCH_ERROR_ACTION.RELOAD
+  }
+  return ACTIONS[kind]
+}
+const action = computed(() => actionFor(kind.value))
 const actionHref = computed(() => (action.value === SEARCH_ERROR_ACTION.LOGIN ? signinUrl.value : undefined))
 
 const errorMessage = () => {

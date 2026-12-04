@@ -3,11 +3,11 @@ import { SEARCH_ERROR_KIND } from '@/enums/searchErrorKinds'
 const SYNTAX_PATTERN = /Failed to parse query|Cannot parse/
 const MISSING_INDEX = '[index_not_found_exception]'
 const NETWORK_STATUSES = [502, 503]
-const STATUS_KINDS = {
+const STATUS_KINDS = Object.freeze({
   400: SEARCH_ERROR_KIND.REJECTED,
   403: SEARCH_ERROR_KIND.FORBIDDEN,
   500: SEARCH_ERROR_KIND.SERVER
-}
+})
 const ASYNC_SEARCH_TIMEOUT = 'Async search exceeded the maximum wait time'
 
 export function bodyError(error) {
