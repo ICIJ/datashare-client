@@ -12,7 +12,9 @@ import {
   humanizePropertyKey,
   entityTypeFamily,
   entityTypeLabel,
-  hiddenPropertyCount
+  hiddenPropertyCount,
+  linkProperties,
+  linkedEntityIds
 } from '@/composables/useEntityProperties'
 import { ENTITY_MODELS, ENTITY_OTHER_FAMILY } from '@/enums/entityModels'
 
@@ -178,7 +180,19 @@ const ONTOLOGY = {
     // Organization, which is what the family order has to get right.
     Company: { name: 'Company', label: 'Company', ancestors: ['Asset', 'Company', 'LegalEntity', 'Organization', 'Thing', 'Value'], caption: [], edge: null, properties: {} },
     PublicBody: { name: 'PublicBody', label: 'Public body', ancestors: ['LegalEntity', 'Organization', 'PublicBody', 'Thing'], caption: [], edge: null, properties: {} },
-    Ownership: { name: 'Ownership', label: 'Ownership', ancestors: ['Interest', 'Interval', 'Ownership'], caption: [], edge: { source: 'owner', target: 'asset' }, properties: {} },
+    Ownership: {
+      name: 'Ownership',
+      label: 'Ownership',
+      ancestors: ['Interest', 'Interval', 'Ownership'],
+      featured: ['owner', 'asset', 'percentage'],
+      caption: [],
+      edge: { source: 'owner', target: 'asset' },
+      properties: {
+        owner: { label: 'Owner', range: 'Person', stub: false },
+        asset: { label: 'Asset', range: 'Vehicle', stub: false },
+        percentage: { label: 'Percentage', range: null, stub: false }
+      }
+    },
     Vehicle: { name: 'Vehicle', label: 'Vehicle', ancestors: ['Asset', 'Thing', 'Value', 'Vehicle'], caption: [], edge: null, properties: {} },
     Note: { name: 'Note', label: 'Note', ancestors: ['Note'], caption: [], edge: null, properties: {} },
     // An Interval that is not an edge: a document-like thing with dates, not a relationship.
@@ -289,6 +303,44 @@ describe('the ontology-backed helpers', () => {
       withOntology(null)
       expect(featuredProperties(person())).toEqual([])
     })
+  })
+
+  describe('linkProperties', () => {
+    it('lists the properties that hold the id of another entity', () => {
+      withOntology()
+      expect(linkProperties(person({ ftm_name: ['Jane Doe'], ftm_addressEntity: ['addr-1'] }))).toEqual(['ftm_addressEntity'])
+    })
+
+    // A stub is inferred from a relation rather than written, so it is never a row of its own.
+    it('leaves out a stub link', () => {
+      withOntology()
+      expect(linkProperties(person({ ftm_agencyClient: ['rep-1'] }))).toEqual([])
+    })
+
+    it('leaves out a link property holding no value', () => {
+      withOntology()
+      expect(linkProperties(person({ ftm_addressEntity: [] }))).toEqual([])
+    })
+
+    it('lists no link without the ontology', () => {
+      withOntology(null)
+      expect(linkProperties(person({ ftm_addressEntity: ['addr-1'] }))).toEqual([])
+    })
+  })
+
+  describe('linkedEntityIds', () => {
+    it('gathers every linked id once', () => {
+      withOntology()
+      const ownership = { ...person(), entityType: 'Ownership', properties: { ftm_owner: ['NK-1', 'NK-2'], ftm_asset: ['NK-2'] } }
+      expect(linkedEntityIds(ownership)).toEqual(['NK-1', 'NK-2'])
+    })
+  })
+
+  // A featured link would print a raw id; it becomes a link row instead.
+  it('never lists a link among the featured rows', () => {
+    withOntology()
+    const ownership = { ...person(), entityType: 'Ownership', properties: { ftm_owner: ['NK-1'], ftm_percentage: ['50'] } }
+    expect(featuredProperties(ownership)).toEqual(['ftm_percentage'])
   })
 
   describe('hiddenPropertyCount', () => {

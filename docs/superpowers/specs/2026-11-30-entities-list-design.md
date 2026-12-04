@@ -206,6 +206,44 @@ Calls made while writing the plan (not in the mockup or the user's words):
 - `ENTITY_MODELS` holds `ftm` only. Any other model shows its raw name and the `entity-other`
   badge.
 
+### PR 5: `feat(entity): show the entities a card links to`
+
+Added 2026-12-03, on top of PR 4 (#583). Why: on real data the featured properties are often
+empty, and a Person's address only shows up as a "+ N properties" count. The mockup has a
+relationship row too ("Employers").
+
+Scope, decided by the user: **direct links only**, the properties whose value is the id of another
+entity (`ftm_addressEntity` on a Person holds the `entityId` of an Address). Reverse links
+("Employers", which lives on Employment entities pointing at the person) come in the next PR, and
+show only when such a link exists. Also decided by the user: the card never fills rows with other
+non-featured properties.
+
+Approaches considered:
+1. **One batched lookup per page (chosen).** After each search, the entity store gathers the linked
+   ids of every hit on the page and resolves them in one request (`terms` on `entityId`, over the
+   entities indices of the hits' projects). Cards read the captions from the store.
+2. One lookup per card: 25 to 100 requests a page. Rejected.
+3. The backend writes the linked caption at indexing time (`EntitiesIndexRebuilder`, Java):
+   no request, but another repository and a full reindex. Out of scope.
+
+The rows (proposed by the builder, approved by the user):
+- **Which:** every property of the schema whose `range` is a schema name (an entity reference),
+  not a stub, holding a value, after the featured rows, in the ontology's order. They no longer
+  count in "+ N properties".
+- **Label:** the ontology property label ("Address").
+- **Value:** the linked entities' captions, comma separated, truncated.
+- **Icon:** the family icon of the linked entity's schema (`map-pin` for an Address).
+- **Click:** each caption links to the linked entity (`entity.view`), above the card's stretched
+  link, like the source document.
+- **Not found** (another project, not indexed, or the lookup failed): no row, and the property
+  stays counted in "+ N properties". A row appears once the lookup answers; the card does not
+  wait for it.
+
+- **Featured links** (call made while writing the plan): a featured property that is a link
+  (Ownership `owner`) leaves the featured rows and becomes a link row, rather than showing a raw id.
+
+Non-goals: reverse links, links across projects, lookups beyond one hop.
+
 ## Testing
 
 - PR 1: an `ItemEntriesList` spec (slot per state, `replace` wins, `scrollIntoView` targets the

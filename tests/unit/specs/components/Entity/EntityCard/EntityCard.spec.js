@@ -46,6 +46,12 @@ describe('EntityCard.vue', () => {
     expect(wrapper.findComponent(EntityCardProperties).props('index')).toBe('')
   })
 
+  // Links resolve within the card's own project: an entity id is only unique within one.
+  it('resolves link rows in its own project', () => {
+    const wrapper = mountCard({ project: { name: 'banana-papers', label: 'Banana Papers' } })
+    expect(wrapper.findComponent(EntityCardProperties).props('project')).toBe('banana-papers')
+  })
+
   it('marks the card selected only in select mode', () => {
     expect(mountCard({ project: 'p', selected: true }).classes()).not.toContain('item-card--selected')
     const classes = mountCard({ project: 'p', selected: true, selectMode: true }).classes()

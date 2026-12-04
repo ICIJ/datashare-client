@@ -1,6 +1,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import startCase from 'lodash/startCase'
+import uniq from 'lodash/uniq'
 import upperFirst from 'lodash/upperFirst'
 
 import IPhIdentificationCard from '~icons/ph/identification-card'
@@ -177,11 +178,39 @@ export function featuredProperties(entity) {
   // `full` and `city` are both candidates, so excluding all of them hid the city even when it
   // held the only value the entity had.
   const captioned = captionProperty(entity, type)
+  // A featured link (Ownership `owner`) holds an id: it is a link row, not a featured one.
   return (type?.featured ?? [])
     .filter(property => property !== captioned)
     .filter(property => !type?.properties?.[property]?.stub)
+    .filter(property => !isLinkProperty(type, property))
     .map(property => namespaced(entity, property))
     .filter(key => entityPropertyValues(entity, key).length)
+}
+
+/**
+ * The namespaced keys of the properties holding the id of another entity, in the ontology's
+ * order: their `range` names a schema rather than a value type. Stubs are inferred from a
+ * relation rather than written, so they are left out, like on the featured rows.
+ */
+export function linkProperties(entity) {
+  const type = useStructuredEntityModelStore().type(entity?.entityType)
+  return Object.keys(type?.properties ?? {})
+    .filter(property => isLinkProperty(type, property))
+    .filter(property => !type.properties[property].stub)
+    .map(property => namespaced(entity, property))
+    .filter(key => entityPropertyValues(entity, key).length)
+}
+
+/** Every entity id the link properties of an entity hold, once each. */
+export function linkedEntityIds(entity) {
+  return uniq(linkProperties(entity).flatMap(key => entityPropertyValues(entity, key)))
+}
+
+// The ontology payload carries no property type, so a property is a link when its range is
+// itself a schema the ontology knows.
+function isLinkProperty(type, property) {
+  const range = type?.properties?.[property]?.range
+  return !!range && !!useStructuredEntityModelStore().type(range)
 }
 
 /**
