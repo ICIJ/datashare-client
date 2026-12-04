@@ -1,11 +1,15 @@
 import { mount, flushPromises } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
+import { viewDepthKey } from 'vue-router'
 
 import CoreSetup from '~tests/unit/CoreSetup'
 import Entity from '@/views/Entity/Entity'
 import EntityCard from '@/components/Entity/EntityCard/EntityCard'
 import EntityCardPlaceholder from '@/components/Entity/EntityCard/EntityCardPlaceholder'
 import EntityCardProperties from '@/components/Entity/EntityCard/EntityCardProperties'
+import EntityEntriesList from '@/components/Entity/EntityEntries/EntityEntriesList'
+import DocumentFloating from '@/components/Document/DocumentFloating'
+import EntityViewPlaceholder from '@/views/Entity/EntityView/EntityViewPlaceholder'
 import EmptyState from '@/components/EmptyState/EmptyState'
 import { elasticsearch } from '@/api/elasticsearch'
 import { apiInstance as api } from '@/api/apiInstance'
@@ -24,7 +28,7 @@ const response = (hits = [], total = hits.length) => ({ hits: { hits, total: { v
  * waits for the mount-time refresh. Asserting before that settles would describe a DOM the store
  * has already moved past.
  */
-const mountView = async ({ hits = [], total = null, reject = null, query = {}, ontologyFails = false } = {}) => {
+const mountView = async ({ hits = [], total = null, reject = null, query = {}, params = null, ontologyFails = false } = {}) => {
   // createPinia() before useAll(): Core.pinia is a module-level singleton, so without it the
   // ontology store caches across cases in this file and every case after the first sees no fetch.
   const core = CoreSetup.init().createPinia().useAll().useRouterWithoutGuards()
@@ -45,8 +49,12 @@ const mountView = async ({ hits = [], total = null, reject = null, query = {}, o
   else {
     search.mockResolvedValue(response(hits, total ?? hits.length))
   }
-  await core.router.push({ name: 'entity.list', query })
-  const wrapper = mount(Entity, { global: { plugins: core.plugins } })
+  await core.router.push(params ? { name: 'entity.view', params, query } : { name: 'entity.list', query })
+  // Mounted without the app's parent router-views, so the view's own router-view is told how deep
+  // it sits: at the entity.view record.
+  const entityViewDepth = core.router.resolve('/entities/p/i').matched.findIndex(record => record.name === 'entity.view')
+  const global = { plugins: core.plugins, provide: { [viewDepthKey]: entityViewDepth } }
+  const wrapper = mount(Entity, { global })
   await flushPromises()
   return { wrapper, search, ontology, core, store: useEntityStore() }
 }
@@ -156,5 +164,72 @@ describe('Entity.vue', () => {
     const { wrapper } = await mountView({ hits: [hit('ftm_NK-1')], ontologyFails: true })
     expect(wrapper.findAllComponents(EntityCard)).toHaveLength(1)
     expect(wrapper.findComponent(EmptyState).exists()).toBe(false)
+  })
+
+  it('renders the cards in the results column', async () => {
+    const { wrapper } = await mountView({ hits: [hit('ftm_NK-1'), hit('ftm_NK-2')] })
+    expect(wrapper.findComponent(EntityEntriesList).findAllComponents(EntityCard)).toHaveLength(2)
+  })
+
+  it('links each card to its entity with the list query', async () => {
+    const { wrapper } = await mountView({ hits: [hit('ftm_NK-1')], query: { page: '2', perPage: '10' } })
+    const href = wrapper.find('.entity-card__link').attributes('href')
+    expect(href).toContain('/entities/banana-papers/ftm_NK-1')
+    expect(href).toContain('page=2')
+    expect(href).toContain('perPage=10')
+  })
+
+  it('opening an entity does not search again', async () => {
+    const { search, core } = await mountView({ hits: [hit('ftm_NK-1')], query: { page: '2' } })
+    await core.router.push({ name: 'entity.view', params: { project: 'banana-papers', id: 'ftm_NK-1' }, query: { page: '2' } })
+    await flushPromises()
+    expect(search).toHaveBeenCalledTimes(1)
+  })
+
+  it('renders the open entity in the end column', async () => {
+    const params = { project: 'banana-papers', id: 'ftm_NK-1' }
+    const { wrapper } = await mountView({ hits: [hit('ftm_NK-1')], params })
+    expect(wrapper.find('.item-entries-list__end').findComponent(EntityViewPlaceholder).exists()).toBe(true)
+  })
+
+  it('shows the back button only when the entity takes the whole width', async () => {
+    const { wrapper: list } = await mountView({ hits: [hit('ftm_NK-1')] })
+    expect(list.find('.entity__back').exists()).toBe(false)
+    const params = { project: 'banana-papers', id: 'ftm_NK-1' }
+    const { wrapper } = await mountView({ hits: [hit('ftm_NK-1')], params })
+    expect(wrapper.find('.entity__back').attributes('href')).toMatch(/\/entities(\?|$)/)
+    await wrapper.findComponent(DocumentFloating).vm.$emit('update:enoughSpace', true)
+    expect(wrapper.find('.entity__back').exists()).toBe(false)
+  })
+
+  it('keeps the error message outside the column', async () => {
+    const { wrapper } = await mountView({ reject: new Error('boom') })
+    expect(wrapper.findComponent(EntityEntriesList).exists()).toBe(false)
+  })
+
+  it('keeps card links stable while switching entities', async () => {
+    const { wrapper, core } = await mountView({ hits: [hit('ftm_NK-1'), hit('ftm_NK-2')] })
+    const to = wrapper.findAllComponents(EntityCard)[0].props('to')
+    expect(to).toBeDefined()
+    await core.router.push({ name: 'entity.view', params: { project: 'banana-papers', id: 'ftm_NK-2' } })
+    await flushPromises()
+    expect(wrapper.findAllComponents(EntityCard)[0].props('to')).toBe(to)
+  })
+
+  // Driven through the pagination, whose page update is batched and debounced, not by pushing a
+  // route: one history entry, and Back reopens the entity over the page it was opened from.
+  it('pages from an open entity in one navigation that Back undoes', async () => {
+    const params = { project: 'banana-papers', id: 'ftm_NK-1' }
+    const { wrapper, core } = await mountView({ hits: [hit('ftm_NK-1')], params })
+    await wrapper.findComponent(EntityEntriesList).vm.$emit('update:page', 2)
+    await new Promise(resolve => setTimeout(resolve, 120))
+    await flushPromises()
+    expect(core.router.currentRoute.value.name).toBe('entity.list')
+    expect(core.router.currentRoute.value.query.page).toBe('2')
+    core.router.back()
+    await new Promise(resolve => setTimeout(resolve, 120))
+    await flushPromises()
+    expect(core.router.currentRoute.value.name).toBe('entity.view')
+    expect(core.router.currentRoute.value.query.page).toBeUndefined()
   })
 })

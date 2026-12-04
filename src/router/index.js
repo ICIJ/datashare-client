@@ -135,7 +135,15 @@ export const routes = [
         components: {
           default: () => import('@/views/Entity/Entity'),
           settings: () => import('@/views/Entity/EntityListSettings')
-        }
+        },
+        children: [
+          {
+            name: 'entity.view',
+            path: ':project/:id',
+            props: true,
+            component: () => import('@/views/Entity/EntityView/EntityViewPlaceholder')
+          }
+        ]
       },
       {
         name: 'task',

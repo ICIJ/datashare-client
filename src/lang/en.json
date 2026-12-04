@@ -198,6 +198,10 @@
     "errorStateLabel": "We could not load the entities",
     "settings": {
       "title": "Entities settings"
+    },
+    "backToList": "Back to entities",
+    "view": {
+      "placeholder": "The details of this entity come with the next version."
     }
   },
   "entityCard": {
@@ -2392,6 +2396,11 @@
     "rowRange": "to {to} of 0 documents | to {to} of 1 document | to {to} of {total} documents",
     "rowRangeFewer": "of 0 documents | of 1 document | to {total} documents",
     "rowRangeCompact": "of 0 documents | of 1 document | of {total} documents"
+  },
+  "rowPaginationEntities": {
+    "rowRange": "to {to} of 0 entities | to {to} of 1 entity | to {to} of {total} entities",
+    "rowRangeFewer": "of 0 entities | of 1 entity | to {total} entities",
+    "rowRangeCompact": "of 0 entities | of 1 entity | of {total} entities"
   },
   "rowPaginationProjects": {
     "rowRange": "to {to} of 0 projects | to {to} of 1 project | to {to} of {total} projects",
