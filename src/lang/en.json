@@ -273,18 +273,25 @@
   },
   "search": {
     "title": "Search documents",
-    "errorStateLabel": "We were unable to perform your search. This might be due to a server error or a syntax error in your query.",
     "emptyStateLabel": "Oh, it’s lonely in here... This project has no documents yet.",
     "emptyStateAction": "Add documents",
     "errors": {
-      "badRequest": "Your search query contains an error.",
-      "internalError": "The server encountered a problem.",
-      "noConnections": "The server is not connected.",
       "notFound": "Nothing was found",
-      "requestTimeout": "Your query did not succeed because of a timeout.",
-      "serviceUnavailable": "The server is unable to satisfy your request.",
-      "somethingWrong": "Something went wrong.",
-      "tryAgain": "Try again"
+      "syntax": "Your query has a syntax error, like an unclosed quote or bracket. Fix it in the search bar.",
+      "csrf": "Your session is out of sync. Reload the page to continue.",
+      "session": "Your session has expired. Log in again to continue.",
+      "network": "The server could not be reached. Check your connection and try again.",
+      "timeout": "Your search took too long. Try again, or narrow your query.",
+      "rejected": "The server rejected your search (error 400). Check your query in the search bar.",
+      "forbidden": "You don't have access to this project (error 403). Ask your administrator for access.",
+      "missing": "This project could not be found (error 404). It may have been deleted.",
+      "server": "The server failed to run your search (error {status}). Check your query for a syntax error, like an unclosed quote. Otherwise, copy the details below for support.",
+      "unknown": "Something went wrong with your search. Copy the details below for support.",
+      "actions": {
+        "reload": "Reload the page",
+        "login": "Log in",
+        "retry": "Try again"
+      }
     },
     "field": {
       "all": "All fields",
