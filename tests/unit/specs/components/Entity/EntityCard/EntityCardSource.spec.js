@@ -1,6 +1,7 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 
 import CoreSetup from '~tests/unit/CoreSetup'
+import { apiInstance } from '@/api/apiInstance'
 import EntityCardSource from '@/components/Entity/EntityCard/EntityCardSource'
 import RouterLinkDocument from '@/components/RouterLink/RouterLinkDocument'
 
@@ -20,11 +21,44 @@ const mountSource = (props) => {
 }
 
 describe('EntityCardSource.vue', () => {
+  let getDocumentsByIds
+
+  beforeEach(() => {
+    getDocumentsByIds = vi.spyOn(apiInstance.elasticsearch, 'getDocumentsByIds').mockResolvedValue({ hits: { hits: [] } })
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   // The card's stretched link overlays the whole card: without this, the title listing the other
   // ids never shows and a click on the count opens the entity.
   it('lifts the overflow count above the card link', () => {
     const wrapper = mountSource({ entity: { ...entity, documentIds: ['d1', 'd2', 'd3'] } })
     expect(wrapper.find('.entity-card-source__more').classes()).toContain('above-stretched-link')
+  })
+
+  // Routing is the ROOT document id and the entities index carries none: without it an attachment
+  // is fetched by its own id and lands on the wrong shard of a multi-shard index.
+  it('passes the link the root routing read from the project index', async () => {
+    getDocumentsByIds.mockResolvedValue({ hits: { hits: [{ _id: 'doc-1', _routing: 'root-1' }] } })
+    const wrapper = mountSource()
+    await flushPromises()
+    expect(getDocumentsByIds).toHaveBeenCalledWith('local-datashare', ['doc-1'], false)
+    expect(wrapper.findComponent(RouterLinkDocument).props('routing')).toBe('root-1')
+  })
+
+  it('does not look up any routing when there is no index to link against', async () => {
+    mountSource({ index: '' })
+    await flushPromises()
+    expect(getDocumentsByIds).not.toHaveBeenCalled()
+  })
+
+  it('keeps the link when the routing lookup fails', async () => {
+    getDocumentsByIds.mockRejectedValue(new Error('index unavailable'))
+    const wrapper = mountSource()
+    await flushPromises()
+    expect(wrapper.findComponent(RouterLinkDocument).props('routing')).toBeUndefined()
   })
 
   it('shows the data model name', () => {
