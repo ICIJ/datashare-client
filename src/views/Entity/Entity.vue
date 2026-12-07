@@ -18,7 +18,7 @@ import EntityEntriesList from '@/components/Entity/EntityEntries/EntityEntriesLi
 import EntityToolbar from '@/components/Entity/EntityToolbar/EntityToolbar'
 import EmptyState from '@/components/EmptyState/EmptyState'
 import PageContainer from '@/components/PageContainer/PageContainer'
-import { entitiesIndex } from '@/api/elasticsearch'
+import { hitProject } from '@/api/elasticsearch'
 import { useCore } from '@/composables/useCore'
 import { useUrlPageParam } from '@/composables/useUrlPageParam'
 import { useUrlParam } from '@/composables/useUrlParam'
@@ -42,19 +42,11 @@ const VIEW = 'entityList'
 const LIST_QUERY_KEYS = Object.freeze(['q', 'page', 'perPage', 'sort', 'order'])
 const ENTITY_LIST_ROUTE = Object.freeze({ name: 'entity.list' })
 
-const INDEX_SUFFIX = entitiesIndex('')
-
-/**
- * The project a hit belongs to, read from its own `_index`. The list is cross-project, so this
- * cannot come from a page-level selection. A hit whose index is not an entities index yields
- * null and is dropped rather than rendered pointing at a project that does not exist.
- *
- * The card takes this, not `_index`: its source-document links resolve against `<project>`, and
- * `<project>.entities` holds no documents. EntityCard defaults its own `index` to the project.
- */
-function hitProject({ _index: index = '' } = {}) {
-  return index.endsWith(INDEX_SUFFIX) ? index.slice(0, -INDEX_SUFFIX.length) : null
-}
+// Each hit's project comes from its own `_index` (hitProject): the list is cross-project, so it
+// cannot come from a page-level selection. A hit outside an entities index yields null and is
+// dropped rather than rendered pointing at a project that does not exist. The card takes the
+// project, not `_index`: its source-document links resolve against `<project>`, and
+// `<project>.entities` holds no documents.
 
 // Only the parameters this page owns, and joined into a string rather than collected into an
 // array: a getter returning a fresh array is a new identity on every route change, so watch fires

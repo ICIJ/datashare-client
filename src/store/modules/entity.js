@@ -3,11 +3,9 @@ import { ref, computed } from 'vue'
 
 import uniq from 'lodash/uniq'
 
-import { elasticsearch, entitiesIndex } from '@/api/elasticsearch'
+import { elasticsearch, entitiesIndex, hitProject } from '@/api/elasticsearch'
 import { linkedEntityIds } from '@/composables/useEntityProperties'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
-
-const INDEX_SUFFIX = entitiesIndex('')
 
 /**
  * The entities list: a cross-project search over the `<project>.entities` indices.
@@ -135,5 +133,5 @@ export const useEntityStore = defineStore('entity', () => {
 
 // The projects the hits come from, read from their `<project>.entities` index.
 function hitProjects(hits) {
-  return uniq(hits.map(hit => hit._index ?? '').filter(index => index.endsWith(INDEX_SUFFIX)).map(index => index.slice(0, -INDEX_SUFFIX.length)))
+  return uniq(hits.map(hitProject).filter(Boolean))
 }
