@@ -163,6 +163,15 @@ describe('EntityCard.vue', () => {
     expect(link.text()).toBe('Jane Doe')
   })
 
+  // One accessible name per card: the link carries the caption as its own text, inside the title,
+  // so a screen reader does not read the name once from a hidden span and again from the title.
+  it('puts the card link in the title rather than in a hidden caption', () => {
+    const to = { name: 'entity.view', params: { project: 'banana-papers', id: 'ftm_NK-1' } }
+    const wrapper = mountCard({ project: 'banana-papers', to })
+    expect(wrapper.find('.entity-card__title .entity-card__link').text()).toBe('Jane Doe')
+    expect(wrapper.findAll('.visually-hidden').filter(node => node.text() === 'Jane Doe')).toHaveLength(0)
+  })
+
   it('keeps source document links above the stretched link', () => {
     const wrapper = mountCard({ project: 'banana-papers' })
     const links = wrapper.findAll('.entity-card-source__link')
