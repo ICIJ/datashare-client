@@ -69,6 +69,7 @@ defineProps({
 
 function reset() {
   appStore.resetSettings(VIEW)
+  resetPage()
 }
 </script>
 

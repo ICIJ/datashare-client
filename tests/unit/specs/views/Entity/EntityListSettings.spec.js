@@ -85,6 +85,14 @@ describe('EntityListSettings.vue', () => {
     expect(Number(wrapper.vm.$route.query.page ?? 1)).toBe(1)
   })
 
+  it('returns to the first page on reset', async () => {
+    const wrapper = mountSettings()
+    await wrapper.vm.$router.push({ name: 'entity.list', query: { page: '3' } })
+    await wrapper.findComponent(PageSettings).vm.$emit('reset')
+    await new Promise(resolve => setTimeout(resolve, 80))
+    expect(Number(wrapper.vm.$route.query.page ?? 1)).toBe(1)
+  })
+
   it('writes the chosen page size into the entityList settings', async () => {
     const wrapper = mountSettings()
     const perPage = wrapper.findAllComponents(PageSettingsSection).at(1)
