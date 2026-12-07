@@ -62,6 +62,7 @@ const allValues = computed(() => (capped.value ? values.value.join(', ') : undef
       <span
         class="entity-card-properties-entry__values"
         :title="allValues"
+        :aria-hidden="allValues ? 'true' : undefined"
       >{{ shown ?? '&#8212;' }}</span>
       <!-- `title` is not reliably announced on a non-interactive element, so the hidden values
            are repeated for screen readers rather than left to the tooltip alone. -->
