@@ -46,7 +46,9 @@ defineProps({
     </div>
     <span
       v-if="label"
-      class="card-properties-entry__label text-truncate pe-2 flex-shrink-0"
+      v-b-tooltip.body
+      class="card-properties-entry__label above-stretched-link text-truncate pe-2 flex-shrink-0"
+      :title="title"
     >{{ title }}</span>
     <span
       v-else
