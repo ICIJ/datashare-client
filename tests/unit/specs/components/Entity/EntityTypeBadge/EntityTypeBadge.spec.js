@@ -50,6 +50,14 @@ describe('EntityTypeBadge.vue', () => {
     expect(wrapper.attributes('style')).toContain('--entity-type-badge-color: #1d63d6')
   })
 
+  // The light values nearly vanish on the dark theme's body background, so the badge also carries
+  // the Figma variable's dark mode value for the dark theme to read.
+  it('carries the dark mode value of its family color', async () => {
+    const wrapper = mountBadge({ entityType: 'Company' })
+    await wrapper.vm.$nextTick()
+    expect(wrapper.attributes('style')).toContain('--entity-type-badge-color-dark: #8db4f5')
+  })
+
   it('falls back to the ftm other family and the raw name without the ontology', async () => {
     const wrapper = mountBadge({ entityType: 'Company' }, null)
     await wrapper.vm.$nextTick()

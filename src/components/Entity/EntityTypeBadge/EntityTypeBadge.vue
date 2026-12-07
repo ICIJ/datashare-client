@@ -24,7 +24,10 @@ const props = defineProps({
 const family = computed(() => entityTypeFamily(props.model, props.entityType))
 const label = computed(() => entityTypeLabel(props.entityType))
 const classList = computed(() => `entity-type-badge--${family.value.token}`)
-const style = computed(() => ({ '--entity-type-badge-color': family.value.color }))
+const style = computed(() => ({
+  '--entity-type-badge-color': family.value.color,
+  '--entity-type-badge-color-dark': family.value.darkColor
+}))
 </script>
 
 <template>
@@ -62,6 +65,12 @@ const style = computed(() => ({ '--entity-type-badge-color': family.value.color 
 
   &__label {
     color: var(--bs-body-color);
+  }
+}
+
+@include color-mode(dark) {
+  .entity-type-badge__icon {
+    color: var(--entity-type-badge-color-dark);
   }
 }
 </style>
