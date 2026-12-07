@@ -1,9 +1,10 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import uniq from 'lodash/uniq'
 
 import EntityCardPropertiesEntry from './EntityCardPropertiesEntry'
 
+import { apiInstance as api } from '@/api/apiInstance'
 import RouterLinkDocument from '@/components/RouterLink/RouterLinkDocument'
 import { entityPropertyValues, MAX_VALUES } from '@/composables/useEntityProperties'
 
@@ -31,11 +32,6 @@ const props = defineProps({
 // ponytail: the mockup shows document titles, which the entities index does not hold. Resolving
 // them means a second lookup against <project> for every id on screen. Showing the id is enough
 // to navigate; add the lookup when the list view lands and can batch it.
-//
-// No `routing` is passed for the same reason: routing is the ROOT document id and the entities
-// index carries none, so this component cannot know it. document.js falls back to `routing || id`,
-// which is what an embedded document gets today either way. The same batched lookup can return
-// `_routing` per id and fix it properly.
 // Through the composable rather than off the entity, so a blank id cannot reach
 // RouterLinkDocument's required `id` prop and resolve to a broken route. Deduped because a
 // repeated id would collide on `:key`, even though the backend already folds them into a Set.
@@ -51,6 +47,25 @@ const linkable = computed(() => !!props.index)
 // any other over-long row.
 const shownIds = computed(() => documentIds.value.slice(0, MAX_VALUES))
 const hiddenCount = computed(() => documentIds.value.length - shownIds.value.length)
+
+// Routing is the ROOT document id and the entities index carries none. Without it an attachment
+// is fetched by its own id and lands on the wrong shard of a multi-shard index, so the shown ids
+// get their `_routing` from the project index in one request.
+const routings = ref({})
+
+async function fetchRoutings() {
+  routings.value = {}
+  if (!linkable.value || !shownIds.value.length) return
+  try {
+    const { hits } = await api.elasticsearch.getDocumentsByIds(props.index, shownIds.value, false)
+    routings.value = Object.fromEntries(hits.hits.map(hit => [hit._id, hit._routing]))
+  }
+  catch {
+    // Deliberate fallback: the links stay, without routing, which still opens any root document.
+  }
+}
+
+watch([() => props.index, shownIds], fetchRoutings, { immediate: true })
 </script>
 
 <template>
@@ -68,6 +83,7 @@ const hiddenCount = computed(() => documentIds.value.length - shownIds.value.len
         :id="id"
         :key="id"
         :index="index"
+        :routing="routings[id]"
         class="entity-card-properties-entry-source-document__link d-block text-truncate"
       >
         {{ id }}
