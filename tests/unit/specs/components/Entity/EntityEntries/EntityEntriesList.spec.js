@@ -106,6 +106,15 @@ describe('EntityEntriesList.vue', () => {
     expect(target?.matches('[data-entry-project="flowera"][data-entry-id="ftm_NK-1"]')).toBe(true)
   })
 
+  // The route params land in a CSS selector: a quote or a backslash in an id must not break it.
+  it('scrolls to a routed card whose id needs escaping in a selector', async () => {
+    const odd = entry('ftm_N"K\\1', 'flowera')
+    await mountList({ props: { entries: [...ENTRIES, odd] } })
+    await openEntity('flowera', 'ftm_N"K\\1')
+    const [target] = VueScrollTo.scrollTo.mock.calls.at(-1) ?? []
+    expect(target?.dataset.entryId).toBe('ftm_N"K\\1')
+  })
+
   it('re-renders only the cards whose active state changes', async () => {
     await mountList()
     await openEntity('banana-papers', 'ftm_NK-1')

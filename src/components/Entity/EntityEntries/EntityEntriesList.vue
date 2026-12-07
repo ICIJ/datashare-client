@@ -60,8 +60,14 @@ const isActiveEntry = function (entry) {
   return entryKey(entry) === activeEntryKey.value
 }
 
+// The route params land inside quoted attribute values, where only a quote or a backslash can
+// break the selector. CSS.escape would do it too, but jsdom does not implement it.
+const escapeAttributeValue = function (value) {
+  return String(value).replace(/["\\]/g, '\\$&')
+}
+
 const entityCardSelector = function ({ project, id }) {
-  return `.entity-card[data-entry-project="${project}"][data-entry-id="${id}"]`
+  return `.entity-card[data-entry-project="${escapeAttributeValue(project)}"][data-entry-id="${escapeAttributeValue(id)}"]`
 }
 
 // Null while the list loads: a deep link names its entity before the cards exist, so the scroll
