@@ -17,7 +17,7 @@ const props = defineProps({
    */
   entityType: {
     type: String,
-    required: true
+    default: ''
   }
 })
 
