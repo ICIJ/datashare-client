@@ -50,9 +50,11 @@ const style = computed(() => ({
   align-items: center;
   gap: $spacer-xs;
   max-width: 100%;
-  padding: 10px;
+  // A line box taller than the font, so text-truncate's overflow keeps the descenders of "Company";
+  // the padding takes back the difference to keep the height of ProjectButton next to it.
+  padding: 8px 10px;
   font-size: $font-size-sm;
-  line-height: 1;
+  line-height: 1.25;
   background: var(--bs-body-bg);
   // Same border as ProjectButton, which sits next to it on the entity card
   border: 1px solid var(--bs-light);
