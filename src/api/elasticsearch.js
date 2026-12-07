@@ -304,6 +304,11 @@ export function datasharePlugin(Client) {
     // already picks the first value ascending and the last descending, which is alphabetical.
     const [field, order] = sort ? Object.entries(sort)[0] : ['_score', 'desc']
     body.sort(field, order)
+    // Every hit of a blank query scores the same: the entity id breaks the ties, so a page holds
+    // the same entities on every request.
+    if (field !== 'entityId') {
+      body.sort('entityId', 'asc')
+    }
     // A preference pins the replica set: without it successive pages can be served by different
     // shard copies, and a tie-broken ordering that shifts between pages shows a user the same
     // entity twice or skips one entirely.

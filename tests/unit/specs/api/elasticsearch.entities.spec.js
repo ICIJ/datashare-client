@@ -49,7 +49,19 @@ describe('searchEntities', () => {
 
   it('sorts by relevance by default', async () => {
     await elasticsearch.searchEntities({ indices: ['banana-papers'] })
-    expect(lastCall().body.sort).toEqual([{ _score: { order: 'desc' } }])
+    expect(lastCall().body.sort).toEqual([{ _score: { order: 'desc' } }, { entityId: { order: 'asc' } }])
+  })
+
+  // Every hit of a blank query scores the same, so without a tie-breaker elasticsearch may order
+  // equal hits differently from one page to the next.
+  it('breaks ties on the entity id', async () => {
+    await elasticsearch.searchEntities({ indices: ['banana-papers'], sort: { _score: 'asc' } })
+    expect(lastCall().body.sort).toEqual([{ _score: { order: 'asc' } }, { entityId: { order: 'asc' } }])
+  })
+
+  it('does not repeat the entity id when it is already the sort', async () => {
+    await elasticsearch.searchEntities({ indices: ['banana-papers'], sort: { entityId: 'desc' } })
+    expect(lastCall().body.sort).toEqual([{ entityId: { order: 'desc' } }])
   })
 
   // Without a preference, successive pages can be served by different shard replicas, so a
