@@ -10,7 +10,9 @@ const props = defineProps({
     type: Object
   },
   /**
-   * The namespaced link property the row stands for, e.g. `ftm_addressEntity`.
+   * The link property the row stands for, which labels the row when `title` is not set: the
+   * namespaced property of a direct link (`ftm_addressEntity`), or the far end of the edge of a
+   * reverse one (`employer`).
    */
   property: {
     type: String,
