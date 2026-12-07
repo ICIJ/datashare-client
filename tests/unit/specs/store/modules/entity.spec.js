@@ -346,6 +346,14 @@ describe('useEntityStore', () => {
       ])
     })
 
+    it('lists a far end once when two edges lead to it', async () => {
+      edges.mockResolvedValue(response([employment('job-1', 'NK-1', 'co-1'), employment('job-2', 'NK-1', 'co-1')]))
+      const store = await searched()
+      expect(store.reverseLinks('banana-papers', 'NK-1')).toEqual([
+        { key: 'Employment.employer', edgeType: 'Employment', property: 'employer', linked: [acme] }
+      ])
+    })
+
     it('reads the other end when the card is the target', async () => {
       lookup.mockResolvedValue(response([jane]))
       const store = await searched([acme])
