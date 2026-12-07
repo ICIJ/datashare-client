@@ -1,10 +1,21 @@
 import { setActivePinia, createPinia } from 'pinia'
 
-import { elasticsearch, entitiesIndex } from '@/api/elasticsearch'
+import { elasticsearch, entitiesIndex, hitProject } from '@/api/elasticsearch'
 
 describe('entitiesIndex', () => {
   it('names the entities index of a project', () => {
     expect(entitiesIndex('banana-papers')).toBe('banana-papers.entities')
+  })
+})
+
+describe('hitProject', () => {
+  it('reads the project from the entities index of a hit', () => {
+    expect(hitProject({ _index: 'banana-papers.entities' })).toBe('banana-papers')
+  })
+
+  it('yields null for a hit outside an entities index', () => {
+    expect(hitProject({ _index: 'banana-papers' })).toBeNull()
+    expect(hitProject({})).toBeNull()
   })
 })
 

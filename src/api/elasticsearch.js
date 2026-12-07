@@ -22,6 +22,17 @@ export function entitiesIndex(project) {
   return `${project}.entities`
 }
 
+const ENTITIES_INDEX_SUFFIX = entitiesIndex('')
+
+/**
+ * The project an entity hit belongs to, read from its own `_index`.
+ * @param {Object} hit - An elasticsearch hit
+ * @returns {string|null} The project name, or null when the hit is not from an entities index
+ */
+export function hitProject({ _index: index = '' } = {}) {
+  return index.endsWith(ENTITIES_INDEX_SUFFIX) ? index.slice(0, -ENTITIES_INDEX_SUFFIX.length) : null
+}
+
 // Elasticsearch's default index.max_result_window: a larger `size` is refused with a 400.
 const MAX_RESULT_WINDOW = 10000
 
