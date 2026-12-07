@@ -26,10 +26,17 @@ defineProps({
       <div
         v-for="j in Math.max(properties.length - 1, 0)"
         :key="j"
-        class="d-flex flex-grow-1 gap-1 align-items-start"
+        class="entity-card-placeholder__row d-flex gap-2 align-items-start"
       >
-        <app-placeholder width="1em" />
-        <app-placeholder :width="random(5, 20)" />
+        <app-placeholder width="112px" />
+        <app-placeholder :width="random(20, 50)" />
+      </div>
+      <div class="entity-card-placeholder__footer d-flex">
+        <app-placeholder :width="random(30, 50)" />
+      </div>
+      <div class="entity-card-placeholder__badges d-flex gap-2">
+        <app-placeholder width="80px" />
+        <app-placeholder width="80px" />
       </div>
     </div>
   </div>
