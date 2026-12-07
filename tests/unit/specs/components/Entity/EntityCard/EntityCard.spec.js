@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 
 import CoreSetup from '~tests/unit/CoreSetup'
 import EntityCard from '@/components/Entity/EntityCard/EntityCard'
@@ -128,6 +128,21 @@ describe('EntityCard.vue', () => {
       const asCompany = mountWithOntology({ entity: company }).findComponent(EntityCardProperties).props('properties')
       expect(asPerson).not.toEqual(asCompany)
       expect(asCompany).toContain('ftm_jurisdiction')
+    })
+
+    // The cards can render before the ontology lands: their rows follow it once it does.
+    it('derives its rows once the ontology arrives after the card', async () => {
+      const core = CoreSetup.init().useAll().useRouterWithoutGuards()
+      const store = useStructuredEntityModelStore()
+      store.model = null
+      const wrapper = mount(EntityCard, {
+        global: { plugins: core.plugins },
+        props: { project: 'banana-papers', entity: { ...entity, properties: { ftm_name: ['Jane'], ftm_nationality: ['fr'] } } }
+      })
+      expect(wrapper.findComponent(EntityCardProperties).props('properties')).not.toContain('ftm_nationality')
+      store.model = ONTOLOGY
+      await flushPromises()
+      expect(wrapper.findComponent(EntityCardProperties).props('properties')).toContain('ftm_nationality')
     })
 
     it('uses an explicit property list when one is given', () => {
