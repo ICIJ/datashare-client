@@ -214,6 +214,24 @@ describe('useEntityStore', () => {
       expect(store.linkedHits).toEqual([])
     })
 
+    // The cards of the previous page stay on screen until the next one lands: clearing their links
+    // up front made every link row vanish, then come back, and an opened linked entity fell back to
+    // its raw id meanwhile.
+    it('keeps the previous links while the next lookup runs', async () => {
+      const store = await searched([person('ftm_NK-1', ['addr-1'])])
+      lookup.mockReturnValue(new Promise(() => {}))
+      store.search()
+      await vi.waitFor(() => expect(lookup).toHaveBeenCalledTimes(2))
+      expect(store.linkedHit('banana-papers', 'addr-1')).toBeDefined()
+    })
+
+    it('keeps the previous links when the next lookup fails', async () => {
+      const store = await searched([person('ftm_NK-1', ['addr-1'])])
+      lookup.mockRejectedValue(new Error('boom'))
+      await store.search()
+      expect(store.linkedHit('banana-papers', 'addr-1')).toBeDefined()
+    })
+
     it('finds an open entity among the hits or the linked hits', async () => {
       const store = await searched([person('ftm_NK-1', ['addr-1'])])
       expect(store.hitById('banana-papers', 'ftm_NK-1')._id).toBe('ftm_NK-1')
