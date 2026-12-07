@@ -8,8 +8,9 @@ import { elasticsearch, entitiesIndex, hitProject } from '@/api/elasticsearch'
 import { edgeSchemata, linkedEntityIds } from '@/composables/useEntityProperties'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 
-// ponytail: one page of very connected entities (a company with thousands of employees) loses the
-// edges past this cap. Upgrade path: an aggregation per hit instead of the raw edges.
+// ponytail: the cap holds for the whole page, not per card, so one very connected hit (a company
+// with thousands of employees) can take every edge and leave the other cards with no reverse row.
+// Upgrade path: one capped request per hit (an msearch) instead of one for the page.
 const MAX_EDGES = 1000
 
 /**
