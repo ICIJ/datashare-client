@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import uniq from 'lodash/uniq'
 import { AppIcon } from '@icij/murmur'
@@ -7,6 +7,7 @@ import { AppIcon } from '@icij/murmur'
 import IPhBrain from '~icons/ph/brain'
 import IPhFile from '~icons/ph/file'
 
+import { apiInstance as api } from '@/api/apiInstance'
 import RouterLinkDocument from '@/components/RouterLink/RouterLinkDocument'
 import { entityModelLabel, entityPropertyValues } from '@/composables/useEntityProperties'
 
@@ -30,11 +31,6 @@ const modelLabel = computed(() => entityModelLabel(props.entity?.model))
 // ponytail: the mockup shows a document title, which the entities index does not hold. Resolving
 // it means a second lookup against <project> for every card on screen. Showing the id is enough
 // to navigate; add the lookup when the list can batch it.
-//
-// No `routing` is passed for the same reason: routing is the ROOT document id and the entities
-// index carries none, so this component cannot know it. document.js falls back to `routing || id`,
-// which is what an embedded document gets today either way. The same batched lookup can return
-// `_routing` per id and fix it properly.
 // Through the composable rather than off the entity, so a blank id cannot reach
 // RouterLinkDocument's required `id` prop and resolve to a broken route. Deduped because a
 // repeated id would be counted twice, even though the backend already folds them into a Set.
@@ -46,6 +42,25 @@ const allIds = computed(() => documentIds.value.join(', '))
 // vue-router treats an empty required param as missing and throws while resolving, so a project
 // that yields no index cannot produce a document route at all. Show the id as text instead.
 const isLinkable = computed(() => !!props.index)
+
+// Routing is the ROOT document id and the entities index carries none. Without it an attachment
+// is fetched by its own id and lands on the wrong shard of a multi-shard index, so the linked id
+// gets its `_routing` from the project index.
+const routing = ref()
+
+async function fetchRouting() {
+  routing.value = undefined
+  if (!isLinkable.value || !firstId.value) return
+  try {
+    const { hits } = await api.elasticsearch.getDocumentsByIds(props.index, [firstId.value], false)
+    routing.value = hits.hits[0]?._routing
+  }
+  catch {
+    // Deliberate fallback: the link stays, without routing, which still opens any root document.
+  }
+}
+
+watch([() => props.index, firstId], fetchRouting, { immediate: true })
 </script>
 
 <template>
@@ -74,6 +89,7 @@ const isLinkable = computed(() => !!props.index)
       v-else-if="isLinkable"
       :id="firstId"
       :index="index"
+      :routing="routing"
       class="entity-card-source__link above-stretched-link text-truncate"
     >
       {{ firstId }}
