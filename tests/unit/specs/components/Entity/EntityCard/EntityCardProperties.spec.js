@@ -133,6 +133,18 @@ describe('EntityCardProperties.vue', () => {
           ancestors: ['Ownership'],
           edge: { source: 'owner', target: 'asset' },
           properties: { owner: { label: 'Owner', range: 'Person' }, asset: { label: 'Asset', range: 'Company' } }
+        },
+        Directorship: {
+          name: 'Directorship',
+          ancestors: ['Directorship'],
+          edge: { source: 'director', target: 'organization' },
+          properties: { director: { label: 'Director', range: 'Person' }, organization: { label: 'Organization', range: 'Company' } }
+        },
+        Membership: {
+          name: 'Membership',
+          ancestors: ['Membership'],
+          edge: { source: 'member', target: 'organization' },
+          properties: { member: { label: 'Member', range: 'Person' }, organization: { label: 'Organization', range: 'Company' } }
         }
       }
     }
@@ -164,20 +176,28 @@ describe('EntityCardProperties.vue', () => {
 
     it('adds a row for the entities linked through an edge', () => {
       const rows = mountJane().findAllComponents(EntityCardLinkEntry)
-      const employer = rows.find(row => row.find('.card-properties-entry__label').text() === 'Employer')
+      const employer = rows.find(row => row.find('.card-properties-entry__label').text() === 'Employer (Employment)')
       expect(employer.find('.entity-card-link-entry__values').text()).toBe('Acme Holdings, Blue River Trading')
     })
 
     it('lists the reverse rows after the direct link rows', () => {
       const labels = mountJane().findAll('.card-properties-entry__label').map(label => label.text())
-      expect(labels).toEqual(['Address', 'Employer'])
+      expect(labels).toEqual(['Address', 'Employer (Employment)'])
     })
 
     // By label, as the reader sees them: 'Ownership.asset' sorts after 'Employment.employer' by key.
     it('sorts the reverse rows by label', () => {
       const ownership = entityHit('own-1', 'Ownership', { ftm_owner: ['NK-1'], ftm_asset: ['co-2'] })
       const labels = mountJane({ edgeHits: [employment('job-1', 'co-1'), ownership] }).findAll('.card-properties-entry__label').map(label => label.text())
-      expect(labels).toEqual(['Address', 'Asset', 'Employer'])
+      expect(labels).toEqual(['Address', 'Asset (Ownership)', 'Employer (Employment)'])
+    })
+
+    // Two edges can share the far property label (a director and a member of the same organization).
+    it('tells apart two rows whose far ends share a label', () => {
+      const directorship = entityHit('dir-1', 'Directorship', { ftm_director: ['NK-1'], ftm_organization: ['co-1'] })
+      const membership = entityHit('mem-1', 'Membership', { ftm_member: ['NK-1'], ftm_organization: ['co-2'] })
+      const labels = mountJane({ edgeHits: [directorship, membership] }).findAll('.card-properties-entry__label').map(label => label.text())
+      expect(labels).toEqual(['Address', 'Organization (Directorship)', 'Organization (Membership)'])
     })
 
     it('leaves the property count alone', () => {
