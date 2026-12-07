@@ -20,6 +20,13 @@ const mountSource = (props) => {
 }
 
 describe('EntityCardSource.vue', () => {
+  // The card's stretched link overlays the whole card: without this, the title listing the other
+  // ids never shows and a click on the count opens the entity.
+  it('lifts the overflow count above the card link', () => {
+    const wrapper = mountSource({ entity: { ...entity, documentIds: ['d1', 'd2', 'd3'] } })
+    expect(wrapper.find('.entity-card-source__more').classes()).toContain('above-stretched-link')
+  })
+
   it('shows the data model name', () => {
     expect(mountSource().text()).toContain('FollowTheMoney')
   })
