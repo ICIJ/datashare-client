@@ -71,6 +71,7 @@ const allValues = computed(() => (capped.value ? values.value.join(', ') : undef
     <slot>
       <span
         class="entity-card-properties-entry__values"
+        :class="{ 'above-stretched-link': allValues }"
         :title="allValues"
         :aria-hidden="allValues ? 'true' : undefined"
       >{{ shown ?? '&#8212;' }}</span>

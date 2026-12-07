@@ -90,7 +90,7 @@ watch([() => props.index, shownIds], fetchRoutings, { immediate: true })
       </router-link-document>
       <span
         v-if="hiddenCount"
-        class="entity-card-properties-entry-source-document__more d-block text-secondary-emphasis"
+        class="entity-card-properties-entry-source-document__more above-stretched-link d-block text-secondary-emphasis"
         :title="documentIds.join(', ')"
       >+{{ hiddenCount }}</span>
     </template>
@@ -104,7 +104,7 @@ watch([() => props.index, shownIds], fetchRoutings, { immediate: true })
       </span>
       <span
         v-if="hiddenCount"
-        class="entity-card-properties-entry-source-document__more d-block text-secondary-emphasis"
+        class="entity-card-properties-entry-source-document__more above-stretched-link d-block text-secondary-emphasis"
         :title="documentIds.join(', ')"
       >+{{ hiddenCount }}</span>
     </template>
