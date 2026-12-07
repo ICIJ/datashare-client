@@ -45,6 +45,32 @@ describe('EntityCardLinkEntry.vue', () => {
     expect(link.classes()).toContain('above-stretched-link')
   })
 
+  // Links clipped by the truncation stayed focusable and clickable while invisible: the row caps
+  // them like a value row, and the rest go to the tooltip and to screen readers.
+  describe('with more linked entities than the cap', () => {
+    const many = ['Springfield', 'Shelbyville', 'Ogdenville', 'North Haverbrook', 'Brockway']
+      .map((city, position) => address(`addr-${position}`, city))
+
+    it('links only the first three', () => {
+      expect(mountEntry(many).findAll('.entity-card-link-entry__link')).toHaveLength(3)
+    })
+
+    it('marks the cut with an ellipsis carrying every caption as its title', () => {
+      const more = mountEntry(many).find('.entity-card-link-entry__more')
+      expect(more.text()).toBe('\u2026')
+      expect(more.attributes('title')).toBe('Springfield, Shelbyville, Ogdenville, North Haverbrook, Brockway')
+      expect(more.classes()).toContain('above-stretched-link')
+    })
+
+    it('reads the hidden captions to screen readers', () => {
+      expect(mountEntry(many).find('.visually-hidden').text()).toBe('North Haverbrook, Brockway')
+    })
+  })
+
+  it('shows no ellipsis when every linked entity fits', () => {
+    expect(mountEntry().find('.entity-card-link-entry__more').exists()).toBe(false)
+  })
+
   it('uses the family icon of the linked entity', () => {
     const family = ENTITY_MODELS.ftm.families.find(({ name }) => name === 'address')
     expect(mountEntry().findComponent(CardPropertiesEntry).props('icon')).toStrictEqual(family.icon)
