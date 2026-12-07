@@ -201,7 +201,7 @@ export function hiddenPropertyCount(entity, shownKeys) {
 export function useEntityProperties() {
   const { t } = useI18n()
   const { propertyItem } = useViewProperties()
-  const { fieldsToSortByOptions, fieldsToPropertiesOptions } = useViewSettings()
+  const { fieldsToSortByOptions } = useViewSettings()
 
   // Not sortable: the caption is resolved client side from whichever property the schema
   // captions on, so there is no single indexed field behind it.
@@ -257,11 +257,10 @@ export function useEntityProperties() {
 
   const items = { name, entityType, sourceDocument, model, project }
   const fields = Object.values(items)
-  // Lazy: only the settings panel reads these, while every card row calls this composable for
+  // Lazy: only the settings panel reads it, while every card row calls this composable for
   // `item` alone. Building them eagerly made a row cost the whole options list, which a page of
   // cards pays once per row.
   const sortByOptions = computed(() => fieldsToSortByOptions([relevance, entityId, ...fields]))
-  const propertiesOptions = computed(() => fieldsToPropertiesOptions(fields))
 
   /**
    * Resolves any key to a property item. A key this composable does not know is a model property
@@ -272,5 +271,5 @@ export function useEntityProperties() {
     return items[key] ?? propertyItem({ icon: IPhTag, key, text: humanizePropertyKey(key) })
   }
 
-  return { items, item, fields, propertiesOptions, sortByOptions }
+  return { items, item, fields, sortByOptions }
 }
