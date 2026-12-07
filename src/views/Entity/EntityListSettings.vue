@@ -72,8 +72,12 @@ defineProps({
   }
 })
 
+// The store-to-URL watchers only sync on entity.list, so with an entity open the defaults are
+// written through the bindings, whose setters push to entity.list from any route.
 function reset() {
   appStore.resetSettings(VIEW)
+  sortBy.value.modelValue = appStore.getSettings(VIEW, 'orderBy')
+  perPage.value.modelValue = appStore.getSettings(VIEW, 'perPage')
   resetPage()
 }
 </script>
