@@ -93,6 +93,20 @@ describe('EntityListSettings.vue', () => {
     expect(Number(wrapper.vm.$route.query.page ?? 1)).toBe(1)
   })
 
+  // With an entity open, the store-to-URL watchers skip (they only sync on entity.list) while the
+  // view reads the URL first, so resetting the store alone left the list, the URL and the radios
+  // where they were.
+  it('writes the default sort and page size to the URL on reset with an entity open', async () => {
+    const wrapper = mountSettings()
+    const query = { sort: 'entityId', order: 'asc', perPage: '50', page: '3' }
+    await wrapper.vm.$router.push({ name: 'entity.view', params: { project: 'banana-papers', id: 'ftm_NK-1' }, query })
+    await wrapper.findComponent(PageSettings).vm.$emit('reset')
+    await settleUrl()
+    expect(wrapper.vm.$route.name).toBe('entity.list')
+    expect(wrapper.vm.$route.query).toMatchObject({ sort: '_score', order: 'desc', perPage: '25' })
+    expect(Number(wrapper.vm.$route.query.page ?? 1)).toBe(1)
+  }, 30000)
+
   it('writes the chosen page size into the entityList settings', async () => {
     const wrapper = mountSettings()
     const perPage = wrapper.findAllComponents(PageSettingsSection).at(1)
