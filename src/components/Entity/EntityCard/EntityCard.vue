@@ -77,17 +77,19 @@ const caption = computed(() => entityCaption(props.entity))
     :select-mode="selectMode"
     :selected="selected"
   >
-    <!-- A stretched link rather than a wrapping one: the card holds source document links, and
-    an anchor cannot contain another anchor. -->
-    <router-link
-      v-if="to"
-      :to="to"
-      class="entity-card__link stretched-link"
-    >
-      <span class="visually-hidden">{{ caption }}</span>
-    </router-link>
     <p class="entity-card__title fw-medium text-break mb-2">
-      {{ caption }}
+      <!-- A stretched link rather than a wrapping one: the card holds source document links, and
+      an anchor cannot contain another anchor. In the title, its text is the card's one name. -->
+      <router-link
+        v-if="to"
+        :to="to"
+        class="entity-card__link stretched-link text-reset text-decoration-none"
+      >
+        {{ caption }}
+      </router-link>
+      <template v-else>
+        {{ caption }}
+      </template>
     </p>
     <entity-card-properties
       :entity="entity"
