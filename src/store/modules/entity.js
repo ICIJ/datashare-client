@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, computed, shallowRef } from 'vue'
 
+import keyBy from 'lodash/keyBy'
 import uniq from 'lodash/uniq'
 
 import { elasticsearch, entitiesIndex, hitProject } from '@/api/elasticsearch'
@@ -26,10 +27,13 @@ export const useEntityStore = defineStore('entity', () => {
   const response = ref(null)
   const error = ref(null)
   const isReady = ref(true)
-  // The entities the hits of the page link to, resolved after the hits themselves.
-  const linkedHits = ref([])
-  // The edge entities (Employment, Ownership) pointing at the hits of the page.
-  const edgeHits = ref([])
+  // The entities the hits of the page link to, resolved after the hits themselves. Shallow: up to
+  // thousands of raw hits, always replaced whole, never mutated.
+  const linkedHits = shallowRef([])
+  // The edge entities (Employment, Ownership) pointing at the hits of the page. Shallow, likewise.
+  const edgeHits = shallowRef([])
+  // Read once per edge of every card: indexed here rather than searched through the ontology.
+  const edgeSchemaByType = computed(() => keyBy(edgeSchemata(), 'type'))
 
   // Monotonic: a search that is no longer the latest drops its response rather than overwriting a
   // newer one. Two are in flight whenever a user paginates and then changes the sort.
@@ -95,7 +99,7 @@ export const useEntityStore = defineStore('entity', () => {
     const edges = await resolveEdges(request)
     // Every end of every edge, the page's own included: a far end can be another hit of the page,
     // and resolving it here keeps one place to read every linked entity from.
-    const entityIds = uniq([...hits.value.flatMap(hit => linkedEntityIds(hit._source)), ...edges.flatMap(edgeEndIds)])
+    const entityIds = uniq([...hits.value.flatMap(hit => linkedEntityIds(hit._source)), ...edges.flatMap(edge => edgeEndIds(edge, edgeSchemaByType.value))])
     if (request !== latestRequest || !entityIds.length) return
     try {
       const result = await elasticsearch.getEntitiesByIds({ indices: hitProjects(hits.value), entityIds })
@@ -143,7 +147,7 @@ export const useEntityStore = defineStore('entity', () => {
     const index = entitiesIndex(project)
     const rows = {}
     for (const edge of edgeHits.value.filter(hit => hit._index === index)) {
-      const far = farEnd(edge, entityId)
+      const far = farEnd(edge, entityId, edgeSchemaByType.value)
       if (!far) continue
       const key = `${edge._source.entityType}.${far.property}`
       rows[key] ??= { key, edgeType: edge._source.entityType, property: far.property, linked: [] }
@@ -195,21 +199,21 @@ function hitProjects(hits) {
 }
 
 // The two ends of an edge, as the ontology names them, with the ids each holds.
-function edgeEnds(edge) {
-  const schema = edgeSchemata().find(({ type }) => type === edge._source?.entityType)
+function edgeEnds(edge, schemaByType) {
+  const schema = schemaByType[edge._source?.entityType]
   if (!schema) return []
   const properties = edge._source.properties ?? {}
   return [schema.source, schema.target].map(property => ({ property, ids: [].concat(properties[`ftm_${property}`] ?? []) }))
 }
 
-function edgeEndIds(edge) {
-  return edgeEnds(edge).flatMap(end => end.ids)
+function edgeEndIds(edge, schemaByType) {
+  return edgeEnds(edge, schemaByType).flatMap(end => end.ids)
 }
 
 // The end of `edge` opposite `entityId`. None when the entity is on neither end, or on both: a
 // self-relation would only list the card itself.
-function farEnd(edge, entityId) {
-  const ends = edgeEnds(edge)
+function farEnd(edge, entityId, schemaByType) {
+  const ends = edgeEnds(edge, schemaByType)
   const near = ends.filter(end => end.ids.includes(entityId))
   return near.length === 1 ? ends.find(end => end !== near[0]) : null
 }
