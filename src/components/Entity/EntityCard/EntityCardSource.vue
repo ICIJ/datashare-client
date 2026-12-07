@@ -84,7 +84,7 @@ const isLinkable = computed(() => !!props.index)
     >{{ firstId }}</span>
     <span
       v-if="hiddenCount > 0"
-      class="entity-card-source__more flex-shrink-0"
+      class="entity-card-source__more above-stretched-link flex-shrink-0"
       :title="allIds"
     >
       <span aria-hidden="true">+{{ hiddenCount }}</span>
