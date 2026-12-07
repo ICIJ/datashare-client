@@ -57,7 +57,6 @@ export const useEntityStore = defineStore('entity', () => {
     const request = ++latestRequest
     isReady.value = false
     error.value = null
-    linkedHits.value = []
     try {
       const result = await elasticsearch.searchEntities({
         indices: projects.value,
@@ -95,9 +94,9 @@ export const useEntityStore = defineStore('entity', () => {
       linkedHits.value = result?.hits?.hits ?? []
     }
     catch {
-      // Deliberate fallback: without the lookup a card shows no link row and keeps counting the
-      // link in "+ N properties". The list itself loaded, so this is not the page's error.
-      linkedHits.value = []
+      // Deliberate fallback: the previous links stay, and a card whose links are not among them
+      // shows no link row and keeps counting it in "+ N properties". The list itself loaded, so
+      // this is not the page's error.
     }
   }
 
