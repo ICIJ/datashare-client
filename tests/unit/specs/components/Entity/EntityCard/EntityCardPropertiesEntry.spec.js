@@ -1,6 +1,7 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 
 import CoreSetup from '~tests/unit/CoreSetup'
+import { apiInstance } from '@/api/apiInstance'
 import EntityCardPropertiesEntry from '@/components/Entity/EntityCard/EntityCardPropertiesEntry'
 import EntityCardPropertiesEntrySourceDocument from '@/components/Entity/EntityCard/EntityCardPropertiesEntrySourceDocument'
 import RouterLinkDocument from '@/components/RouterLink/RouterLinkDocument'
@@ -69,6 +70,16 @@ describe('EntityCardPropertiesEntry.vue', () => {
 })
 
 describe('EntityCardPropertiesEntrySourceDocument.vue', () => {
+  let getDocumentsByIds
+
+  beforeEach(() => {
+    getDocumentsByIds = vi.spyOn(apiInstance.elasticsearch, 'getDocumentsByIds').mockResolvedValue({ hits: { hits: [] } })
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   it('links every source document', () => {
     const wrapper = mountWith(EntityCardPropertiesEntrySourceDocument, {
       entity,
@@ -78,18 +89,49 @@ describe('EntityCardPropertiesEntrySourceDocument.vue', () => {
     expect(wrapper.findAllComponents(RouterLinkDocument)).toHaveLength(2)
   })
 
-  // In Datashare, routing is the ROOT document id (RouterLinkBatchSearchResult passes
-  // item.rootId, and Document.rootUrl fetches by this.routing). The entities index carries no
-  // root id, so asserting the document's own id as its routing is wrong for any embedded
-  // document. Omitting it is equivalent for root documents, because document.js falls back to
-  // `routing || id`, and it stops claiming a routing this component cannot know.
-  it('asserts no routing, which it cannot know from the entities index', () => {
+  // In Datashare, routing is the ROOT document id. The entities index carries none, so the row
+  // asks the project index for the `_routing` of the ids it shows, in one request. Without it,
+  // an attachment is fetched by its own id and lands on the wrong shard of a multi-shard index.
+  it('passes each document the root routing read from the project index', async () => {
+    getDocumentsByIds.mockResolvedValue({ hits: { hits: [{ _id: 'doc-1', _routing: 'root-1' }] } })
     const wrapper = mountWith(EntityCardPropertiesEntrySourceDocument, {
       entity,
       property: 'sourceDocument',
       index: 'local-datashare'
     })
-    expect(wrapper.findComponent(RouterLinkDocument).props('routing')).toBeUndefined()
+    await flushPromises()
+    const [first, second] = wrapper.findAllComponents(RouterLinkDocument)
+    expect(first.props('routing')).toBe('root-1')
+    expect(second.props('routing')).toBeUndefined()
+  })
+
+  it('looks up the routing of the shown documents only, in a single request', async () => {
+    const many = { ...entity, documentIds: ['d1', 'd2', 'd3', 'd4', 'd5'] }
+    mountWith(EntityCardPropertiesEntrySourceDocument, {
+      entity: many,
+      property: 'sourceDocument',
+      index: 'local-datashare'
+    })
+    await flushPromises()
+    expect(getDocumentsByIds).toHaveBeenCalledTimes(1)
+    expect(getDocumentsByIds).toHaveBeenCalledWith('local-datashare', ['d1', 'd2', 'd3'], false)
+  })
+
+  it('does not look up any routing when there is no index to link against', async () => {
+    mountWith(EntityCardPropertiesEntrySourceDocument, { entity, property: 'sourceDocument', index: '' })
+    await flushPromises()
+    expect(getDocumentsByIds).not.toHaveBeenCalled()
+  })
+
+  it('keeps the links when the routing lookup fails', async () => {
+    getDocumentsByIds.mockRejectedValue(new Error('index unavailable'))
+    const wrapper = mountWith(EntityCardPropertiesEntrySourceDocument, {
+      entity,
+      property: 'sourceDocument',
+      index: 'local-datashare'
+    })
+    await flushPromises()
+    expect(wrapper.findAllComponents(RouterLinkDocument)).toHaveLength(2)
   })
 
   it('links a repeated document id only once', () => {
