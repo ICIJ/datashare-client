@@ -47,6 +47,20 @@ describe('EntityCardPropertiesEntry.vue', () => {
     expect(wrapper.find('.entity-card-properties-entry__values').attributes('title')).toBe('a, b, c, d, e')
   })
 
+  // The visually-hidden span already reads the whole list, so the truncated one is hidden from
+  // screen readers rather than read before it.
+  it('hides the truncated values from screen readers when it is capped', () => {
+    const many = { ...entity, properties: { ftm_alias: ['a', 'b', 'c', 'd', 'e'] } }
+    const wrapper = mountWith(EntityCardPropertiesEntry, { entity: many, property: 'ftm_alias' })
+    expect(wrapper.find('.entity-card-properties-entry__values').attributes('aria-hidden')).toBe('true')
+  })
+
+  it('leaves the values to screen readers when nothing is hidden', () => {
+    const few = { ...entity, properties: { ftm_alias: ['a', 'b'] } }
+    const wrapper = mountWith(EntityCardPropertiesEntry, { entity: few, property: 'ftm_alias' })
+    expect(wrapper.find('.entity-card-properties-entry__values').attributes('aria-hidden')).toBeUndefined()
+  })
+
   it('carries no tooltip title when nothing is hidden', () => {
     const few = { ...entity, properties: { ftm_alias: ['a', 'b'] } }
     const wrapper = mountWith(EntityCardPropertiesEntry, { entity: few, property: 'ftm_alias' })
