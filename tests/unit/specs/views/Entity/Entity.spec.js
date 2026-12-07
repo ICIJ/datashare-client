@@ -114,6 +114,11 @@ describe('Entity.vue', () => {
     expect(search.mock.calls.at(-1)[0].sort).toEqual({ entityId: 'asc' })
   })
 
+  it('passes a relevance order through, ascending included', async () => {
+    const { search } = await mountView({ query: { sort: '_score', order: 'asc' } })
+    expect(search.mock.calls.at(-1)[0].sort).toEqual({ _score: 'asc' })
+  })
+
   it('does not search again when an unrelated query parameter changes', async () => {
     const { search, core } = await mountView()
     expect(search).toHaveBeenCalledTimes(1)

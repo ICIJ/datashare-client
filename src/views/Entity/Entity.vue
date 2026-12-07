@@ -76,7 +76,7 @@ function currentSort() {
   const [storedSort, storedOrder] = appStore.getSettings(VIEW, 'orderBy') ?? ['_score', 'desc']
   const sort = route.query.sort ?? storedSort
   const order = route.query.order ?? storedOrder
-  return sort === '_score' ? null : { [sort]: order }
+  return { [sort]: order }
 }
 
 function refresh() {
