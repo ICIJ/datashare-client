@@ -62,4 +62,13 @@ describe('EntityTypeBadge.vue', () => {
     await wrapper.vm.$nextTick()
     expect(wrapper.classes()).toContain('entity-type-badge--entity-other')
   })
+
+  // An entity indexed without a type still renders its card: the badge falls back instead of
+  // logging a missing required prop for every such card.
+  it('renders without warning when the entity has no type', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    mount(EntityTypeBadge, { global: { plugins }, props: { model: 'ftm' } })
+    expect(warn.mock.calls.flat().join(' ')).not.toContain('Missing required prop')
+    warn.mockRestore()
+  })
 })
