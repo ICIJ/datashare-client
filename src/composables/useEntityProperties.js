@@ -94,17 +94,23 @@ export function useEntityProperties() {
   const { propertyItem } = useViewProperties()
   const { fieldsToSortByOptions, fieldsToPropertiesOptions } = useViewSettings()
 
-  // Sorts on entityId, not on a name property: the caption is resolved client side from whichever
-  // property the schema captions on, so there is no single indexed field behind it.
+  // Not sortable: the caption is resolved client side from whichever property the schema
+  // captions on, so there is no single indexed field behind it.
   const name = propertyItem({
     icon: IPhIdentificationCard,
     key: ENTITY_FIELD.NAME,
     required: true,
     emphasis: true,
+    text: computed(() => t('entityCard.properties.name'))
+  })
+
+  // A sort option only, like relevance: the id gives a stable order, not an alphabetical one.
+  const entityId = propertyItem({
+    key: 'entityId',
     sortable: true,
     sortingKey: 'entityId',
     type: SORT_TYPE_KEY.ALPHA,
-    text: computed(() => t('entityCard.properties.name'))
+    text: computed(() => t('entityCard.properties.entityId'))
   })
 
   // A sort option only, never a card row, which is why it stays out of `items`.
@@ -142,7 +148,7 @@ export function useEntityProperties() {
 
   const items = { name, entityType, sourceDocument, model, project }
   const fields = Object.values(items)
-  const sortByOptions = fieldsToSortByOptions([relevance, ...fields])
+  const sortByOptions = fieldsToSortByOptions([relevance, entityId, ...fields])
   const propertiesOptions = fieldsToPropertiesOptions(fields)
 
   /**

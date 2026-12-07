@@ -1,8 +1,10 @@
+import { toValue } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 
 import CoreSetup from '~tests/unit/CoreSetup'
 import EntityListSettings from '@/views/Entity/EntityListSettings'
+import PageSettings from '@/components/PageSettings/PageSettings'
 import PageSettingsSection from '@/components/PageSettings/PageSettingsSection'
 import { useAppStore } from '@/store/modules'
 
@@ -43,6 +45,15 @@ describe('EntityListSettings.vue', () => {
     const [sort] = mountSettings().findAllComponents(PageSettingsSection)
     const keys = [...new Set(sort.props('options').map(({ value: [key] }) => key))]
     expect(keys).toEqual(['_score', 'entityId'])
+  })
+
+  // The entity id is an opaque hash, not a name: labelling its sort "Name" promised an
+  // alphabetical order the list never had.
+  it('labels the entity id sort after the entity id, not the name', () => {
+    const [sort] = mountSettings().findAllComponents(PageSettingsSection)
+    const texts = sort.props('options').filter(({ value: [key] }) => key === 'entityId').map(({ text }) => toValue(text))
+    expect(texts.join(' ')).toContain('Entity ID')
+    expect(texts.join(' ')).not.toContain('Name')
   })
 
   // Layout arrives with ICIJ/datashare#2508; the property picker was removed by the decision that
