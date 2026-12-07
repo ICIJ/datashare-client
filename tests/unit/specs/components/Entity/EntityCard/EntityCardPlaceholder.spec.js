@@ -24,4 +24,13 @@ describe('EntityCardPlaceholder.vue', () => {
     const wrapper = mountPlaceholder({ properties: ['name'], repeat: 3 })
     expect(wrapper.findAll('.entity-card-placeholder').length).toBe(3)
   })
+
+  // Same layout as the card it stands for, so the list does not jump when the cards arrive:
+  // a label column per row, then the footer and the badges.
+  it('mirrors the card layout with label rows, a footer and badges', () => {
+    const wrapper = mountPlaceholder({ properties: ['name', 'model', 'project'] })
+    expect(wrapper.findAll('.entity-card-placeholder__row')).toHaveLength(2)
+    expect(wrapper.find('.entity-card-placeholder__footer').exists()).toBe(true)
+    expect(wrapper.find('.entity-card-placeholder__badges').exists()).toBe(true)
+  })
 })
