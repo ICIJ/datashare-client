@@ -1,5 +1,5 @@
 <script setup>
-import { computed, toValue } from 'vue'
+import { computed } from 'vue'
 
 import CardPropertiesEntry from '@/components/Card/CardPropertiesEntry'
 import {
@@ -27,15 +27,12 @@ const props = defineProps({
   }
 })
 
-const { items, item } = useEntityProperties()
+const { item } = useEntityProperties()
 
 const field = computed(() => item(props.property))
-// `item` falls back to a humanized label for any key it does not know, so reading its `text` here
-// would make the ontology unreachable. Only the Datashare-level keys in `items` own their label;
-// a model property takes the ontology's, and propertyLabel humanizes if that is absent too.
-const display = computed(() => {
-  return toValue(props.title ?? items[props.property]?.text ?? propertyLabel(props.entity?.entityType, props.property))
-})
+// The ontology's label, not `item`'s: `item` humanizes any key it does not know, which would make
+// the ontology unreachable. propertyLabel humanizes too when the ontology has no label.
+const display = computed(() => props.title ?? propertyLabel(props.entity?.entityType, props.property))
 const icon = computed(() => props.icon ?? field.value.icon)
 const values = computed(() => entityPropertyValues(props.entity, props.property))
 const capped = computed(() => values.value.length > MAX_VALUES)
