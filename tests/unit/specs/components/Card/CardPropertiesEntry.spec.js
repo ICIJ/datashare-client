@@ -43,4 +43,12 @@ describe('CardPropertiesEntry.vue', () => {
     expect(mountEntry().find('.card-properties-entry__icon').classes()).toContain('above-stretched-link')
     expect(mountEntry({ label: true }).find('.card-properties-entry__icon').classes()).not.toContain('above-stretched-link')
   })
+
+  // The label column truncates at 112px, so a long label such as "Registration number" needs its
+  // full text on hover, above the card's stretched link.
+  it('carries the full label as a tooltip above the stretched link with label', () => {
+    const label = mountEntry({ label: true, title: 'Registration number' }).find('.card-properties-entry__label')
+    expect(label.attributes('title') ?? label.attributes('data-original-title')).toBe('Registration number')
+    expect(label.classes()).toContain('above-stretched-link')
+  })
 })
