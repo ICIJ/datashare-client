@@ -8,6 +8,7 @@ import IPhBrain from '~icons/ph/brain'
 import IPhFile from '~icons/ph/file'
 
 import { apiInstance as api } from '@/api/apiInstance'
+import Document from '@/api/resources/Document'
 import RouterLinkDocument from '@/components/RouterLink/RouterLinkDocument'
 import { entityModelLabel, entityPropertyValues } from '@/composables/useEntityProperties'
 
@@ -28,9 +29,6 @@ const { t } = useI18n()
 
 const modelLabel = computed(() => entityModelLabel(props.entity?.model))
 
-// ponytail: the mockup shows a document title, which the entities index does not hold. Resolving
-// it means a second lookup against <project> for every card on screen. Showing the id is enough
-// to navigate; add the lookup when the list can batch it.
 // Through the composable rather than off the entity, so a blank id cannot reach
 // RouterLinkDocument's required `id` prop and resolve to a broken route. Deduped because a
 // repeated id would be counted twice, even though the backend already folds them into a Set.
@@ -43,24 +41,30 @@ const allIds = computed(() => documentIds.value.join(', '))
 // that yields no index cannot produce a document route at all. Show the id as text instead.
 const isLinkable = computed(() => !!props.index)
 
-// Routing is the ROOT document id and the entities index carries none. Without it an attachment
-// is fetched by its own id and lands on the wrong shard of a multi-shard index, so the linked id
-// gets its `_routing` from the project index.
-const routing = ref()
+// The fields Document builds a title from. Never the whole source: it holds the full text.
+const DOCUMENT_TITLE_FIELDS = ['title', 'path', 'extractionLevel', 'metadata.tika_metadata_resourcename']
 
-async function fetchRouting() {
-  routing.value = undefined
+// The entities index holds neither the routing nor the title of a source document, so the linked
+// one is read from the project index. Routing is the ROOT document id: without it an attachment is
+// fetched by its own id and lands on the wrong shard of a multi-shard index.
+const document = ref(null)
+const routing = computed(() => document.value?.routing)
+const documentTitle = computed(() => document.value?.title ?? firstId.value)
+
+async function fetchDocument() {
+  document.value = null
   if (!isLinkable.value || !firstId.value) return
   try {
-    const { hits } = await api.elasticsearch.getDocumentsByIds(props.index, [firstId.value], false)
-    routing.value = hits.hits[0]?._routing
+    const { hits } = await api.elasticsearch.getDocumentsByIds(props.index, [firstId.value], DOCUMENT_TITLE_FIELDS)
+    document.value = hits.hits[0] ? new Document(hits.hits[0]) : null
   }
   catch {
-    // Deliberate fallback: the link stays, without routing, which still opens any root document.
+    // Deliberate fallback: the link stays, named after the id and without routing, which still
+    // opens any root document.
   }
 }
 
-watch([() => props.index, firstId], fetchRouting, { immediate: true })
+watch([() => props.index, firstId], fetchDocument, { immediate: true })
 </script>
 
 <template>
@@ -92,7 +96,7 @@ watch([() => props.index, firstId], fetchRouting, { immediate: true })
       :routing="routing"
       class="entity-card-source__link above-stretched-link text-truncate"
     >
-      {{ firstId }}
+      {{ documentTitle }}
     </router-link-document>
     <span
       v-else

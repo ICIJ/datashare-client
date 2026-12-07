@@ -5,6 +5,8 @@ import { apiInstance } from '@/api/apiInstance'
 import EntityCardSource from '@/components/Entity/EntityCard/EntityCardSource'
 import RouterLinkDocument from '@/components/RouterLink/RouterLinkDocument'
 
+const DOCUMENT_TITLE_FIELDS = ['title', 'path', 'extractionLevel', 'metadata.tika_metadata_resourcename']
+
 const entity = {
   entityId: 'NK-7f3a',
   model: 'ftm',
@@ -44,8 +46,28 @@ describe('EntityCardSource.vue', () => {
     getDocumentsByIds.mockResolvedValue({ hits: { hits: [{ _id: 'doc-1', _routing: 'root-1' }] } })
     const wrapper = mountSource()
     await flushPromises()
-    expect(getDocumentsByIds).toHaveBeenCalledWith('local-datashare', ['doc-1'], false)
+    expect(getDocumentsByIds).toHaveBeenCalledWith('local-datashare', ['doc-1'], DOCUMENT_TITLE_FIELDS)
     expect(wrapper.findComponent(RouterLinkDocument).props('routing')).toBe('root-1')
+  })
+
+  // The same lookup reads the few fields a document title is made of, never the whole source,
+  // which holds the full text of the document.
+  it('names the link after the document read from the project index', async () => {
+    getDocumentsByIds.mockResolvedValue({ hits: { hits: [{ _id: 'doc-1', _routing: 'root-1', _source: { path: '/data/leaks/report.pdf' } }] } })
+    const wrapper = mountSource()
+    await flushPromises()
+    expect(wrapper.find('.entity-card-source__link').text()).toBe('report.pdf')
+  })
+
+  it('names the link after the document id until the document is read', () => {
+    expect(mountSource().find('.entity-card-source__link').text()).toBe('doc-1')
+  })
+
+  it('keeps the document id as the link name when the lookup fails', async () => {
+    getDocumentsByIds.mockRejectedValue(new Error('index unavailable'))
+    const wrapper = mountSource()
+    await flushPromises()
+    expect(wrapper.find('.entity-card-source__link').text()).toBe('doc-1')
   })
 
   it('does not look up any routing when there is no index to link against', async () => {
