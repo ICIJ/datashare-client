@@ -96,7 +96,7 @@ const caption = computed(() => entityCaption(props.entity))
       :properties="properties"
       :index="index"
     />
-    <div class="entity-card__badges d-flex flex-wrap gap-2 mt-2">
+    <div class="entity-card__badges d-flex flex-wrap justify-content-between gap-2 mt-2">
       <project-button
         :project="project"
         size="sm"

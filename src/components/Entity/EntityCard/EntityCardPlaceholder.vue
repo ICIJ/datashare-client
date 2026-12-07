@@ -34,7 +34,7 @@ defineProps({
       <div class="entity-card-placeholder__footer d-flex">
         <app-placeholder :width="random(30, 50)" />
       </div>
-      <div class="entity-card-placeholder__badges d-flex gap-2">
+      <div class="entity-card-placeholder__badges d-flex justify-content-between gap-2">
         <app-placeholder width="80px" />
         <app-placeholder width="80px" />
       </div>
