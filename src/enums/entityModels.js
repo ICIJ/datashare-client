@@ -8,10 +8,10 @@ import IPhCoins from '~icons/ph/coins'
 import IPhCircleDashed from '~icons/ph/circle-dashed'
 
 // Colors are the Figma variables of the "Color Styles" collection (Datashare library), group
-// `color`, light mode only. Each `token` is the variable's code syntax, `entity-<standard>-<family>`,
-// so a design token and its code counterpart share one name.
-const family = (standard, name, match, icon, color) => {
-  return Object.freeze({ name, match, token: `entity-${standard}-${name}`, icon, color })
+// `color`, in its Light and Dark modes. Each `token` is the variable's code syntax,
+// `entity-<standard>-<family>`, so a design token and its code counterpart share one name.
+const family = (standard, name, match, icon, [color, darkColor]) => {
+  return Object.freeze({ name, match, token: `entity-${standard}-${name}`, icon, color, darkColor })
 }
 
 // A schema belongs to a family when it descends from `ancestor`, or, for `edge`, when it links
@@ -32,15 +32,15 @@ export const ENTITY_MODELS = Object.freeze({
     // Company also descends from Asset and Organization, and PublicBody from Organization, so
     // the narrower families come first.
     families: Object.freeze([
-      family('ftm', 'person', descendsFrom('Person'), IPhUser, '#7c3aed'),
-      family('ftm', 'company', descendsFrom('Company'), IPhBuildings, '#1d63d6'),
-      family('ftm', 'public-body', descendsFrom('PublicBody'), IPhBank, '#a16207'),
-      family('ftm', 'organization', descendsFrom('Organization'), IPhUsersThree, '#0f7c74'),
-      family('ftm', 'address', descendsFrom('Address'), IPhMapPin, '#4d7c0f'),
+      family('ftm', 'person', descendsFrom('Person'), IPhUser, ['#7c3aed', '#b79cfa']),
+      family('ftm', 'company', descendsFrom('Company'), IPhBuildings, ['#1d63d6', '#8db4f5']),
+      family('ftm', 'public-body', descendsFrom('PublicBody'), IPhBank, ['#a16207', '#e9b85a']),
+      family('ftm', 'organization', descendsFrom('Organization'), IPhUsersThree, ['#0f7c74', '#6ccbc1']),
+      family('ftm', 'address', descendsFrom('Address'), IPhMapPin, ['#4d7c0f', '#a3d166']),
       // Not the Interval ancestor: Passport, Sanction or Event are intervals without being links.
-      family('ftm', 'relationship', IS_EDGE, IPhArrowsLeftRight, '#334155'),
-      family('ftm', 'asset', descendsFrom('Asset'), IPhCoins, '#c2410c'),
-      family('ftm', 'other', null, IPhCircleDashed, '#5b6577')
+      family('ftm', 'relationship', IS_EDGE, IPhArrowsLeftRight, ['#334155', '#334155']),
+      family('ftm', 'asset', descendsFrom('Asset'), IPhCoins, ['#c2410c', '#f59a6e']),
+      family('ftm', 'other', null, IPhCircleDashed, ['#5b6577', '#aeb6c4'])
     ])
   })
 })
@@ -54,5 +54,6 @@ export const ENTITY_OTHER_FAMILY = Object.freeze({
   match: null,
   token: 'entity-other',
   icon: IPhCircleDashed,
-  color: '#5b6577'
+  color: '#5b6577',
+  darkColor: '#aeb6c4'
 })
