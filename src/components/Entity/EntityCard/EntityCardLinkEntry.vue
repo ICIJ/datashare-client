@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 
 import CardPropertiesEntry from '@/components/Card/CardPropertiesEntry'
-import { entityCaption, entityTypeFamily, propertyLabel } from '@/composables/useEntityProperties'
+import { entityCaption, entityTypeFamily, propertyLabel, MAX_VALUES } from '@/composables/useEntityProperties'
 
 const props = defineProps({
   entity: {
@@ -49,9 +49,15 @@ function linkedRoute(hit) {
   return { name: 'entity.view', params: { project: props.project, id: hit._id }, query: route.query }
 }
 
+// Capped like a value row: links clipped by the truncation would stay focusable and clickable
+// while invisible. The rest go to the ellipsis tooltip and to screen readers.
+const captions = computed(() => props.linked.map(hit => entityCaption(hit._source)))
 const links = computed(() => {
-  return props.linked.map(hit => ({ id: hit._id, caption: entityCaption(hit._source), to: linkedRoute(hit) }))
+  return props.linked.slice(0, MAX_VALUES).map((hit, position) => ({ id: hit._id, caption: captions.value[position], to: linkedRoute(hit) }))
 })
+const isCapped = computed(() => props.linked.length > MAX_VALUES)
+const allCaptions = computed(() => captions.value.join(', '))
+const hiddenCaptions = computed(() => captions.value.slice(MAX_VALUES).join(', '))
 </script>
 
 <template>
@@ -72,6 +78,16 @@ const links = computed(() => {
           class="entity-card-link-entry__link above-stretched-link"
         >{{ link.caption }}</router-link>
       </template>
+      <span
+        v-if="isCapped"
+        class="entity-card-link-entry__more above-stretched-link"
+        :title="allCaptions"
+        aria-hidden="true"
+      >&hellip;</span>
     </span>
+    <span
+      v-if="isCapped"
+      class="visually-hidden"
+    >{{ hiddenCaptions }}</span>
   </card-properties-entry>
 </template>
