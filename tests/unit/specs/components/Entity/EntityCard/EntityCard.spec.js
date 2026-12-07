@@ -211,6 +211,11 @@ describe('EntityCard.vue', () => {
 
   // The badge and the disabled project button are not interactive: a click on them opens the
   // entity, like a click anywhere else on the card.
+  it('puts the project and the entity type badge at both ends of their row', () => {
+    const badges = mountCard({ project: 'banana-papers' }).find('.entity-card__badges')
+    expect(badges.classes()).toContain('justify-content-between')
+  })
+
   it('keeps the badges under the stretched link', () => {
     const wrapper = mountCard({ project: 'banana-papers' })
     expect(wrapper.find('.entity-card__badges').classes()).not.toContain('above-stretched-link')
