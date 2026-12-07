@@ -61,6 +61,19 @@ describe('EntityCardPropertiesEntry.vue', () => {
     expect(wrapper.find('.entity-card-properties-entry__values').attributes('aria-hidden')).toBeUndefined()
   })
 
+  // The card's stretched link overlays the whole card, which would swallow the hover.
+  it('lifts a capped row above the card link so its tooltip shows', () => {
+    const many = { ...entity, properties: { ftm_alias: ['a', 'b', 'c', 'd', 'e'] } }
+    const wrapper = mountWith(EntityCardPropertiesEntry, { entity: many, property: 'ftm_alias' })
+    expect(wrapper.find('.entity-card-properties-entry__values').classes()).toContain('above-stretched-link')
+  })
+
+  it('leaves an uncapped row under the card link, so a click on it opens the entity', () => {
+    const few = { ...entity, properties: { ftm_alias: ['a', 'b'] } }
+    const wrapper = mountWith(EntityCardPropertiesEntry, { entity: few, property: 'ftm_alias' })
+    expect(wrapper.find('.entity-card-properties-entry__values').classes()).not.toContain('above-stretched-link')
+  })
+
   it('carries no tooltip title when nothing is hidden', () => {
     const few = { ...entity, properties: { ftm_alias: ['a', 'b'] } }
     const wrapper = mountWith(EntityCardPropertiesEntry, { entity: few, property: 'ftm_alias' })
@@ -180,6 +193,16 @@ describe('EntityCardPropertiesEntrySourceDocument.vue', () => {
     })
     expect(wrapper.findAllComponents(RouterLinkDocument)).toHaveLength(3)
     expect(wrapper.text()).toContain('+2')
+  })
+
+  it('lifts the overflow count above the card link so its tooltip shows', () => {
+    const many = { ...entity, documentIds: ['d1', 'd2', 'd3', 'd4', 'd5'] }
+    const wrapper = mountWith(EntityCardPropertiesEntrySourceDocument, {
+      entity: many,
+      property: 'sourceDocument',
+      index: 'local-datashare'
+    })
+    expect(wrapper.find('.entity-card-properties-entry-source-document__more').classes()).toContain('above-stretched-link')
   })
 
   it('caps the plain-text ids too when there is no index to link against', () => {
