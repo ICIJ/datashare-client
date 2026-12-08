@@ -366,13 +366,16 @@ describe('useEntityStore', () => {
       ])
     })
 
-    it('gives a card its row when another card of the page has many edges', async () => {
+    // The cap itself is elasticsearch's, per bucket (see getEdgesTo): the store must read every
+    // bucket, so a card next to a very connected one still gets its row.
+    it('reads the edges of every card from its own bucket', async () => {
       const hubEdges = Array.from({ length: 50 }, (_, i) => employment(`job-hub-${i}`, `NK-${i + 100}`, 'co-1'))
       edges.mockResolvedValue(edgeBuckets({
         ftm_employee: { 'NK-1': [employment('job-1', 'NK-1', 'co-2')] },
         ftm_employer: { 'co-1': hubEdges }
       }))
       const store = await searched([jane, acme])
+      expect(store.edgeHits).toHaveLength(51)
       expect(store.reverseLinks('banana-papers', 'NK-1')).toEqual([
         { key: 'Employment.employer', edgeType: 'Employment', property: 'employer', linked: [blueRiver] }
       ])
