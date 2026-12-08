@@ -21,6 +21,11 @@ describe('EntityToolbar.vue', () => {
 
   const input = wrapper => wrapper.find('input')
 
+  // A placeholder disappears once the user types and is not a reliable name for assistive tech.
+  it('names the input for screen readers', () => {
+    expect(input(mountToolbar()).attributes('aria-label')).toBe('Search entities')
+  })
+
   it('shows the submitted query in the input', () => {
     expect(input(mountToolbar({ query: 'Jane' })).element.value).toBe('Jane')
   })

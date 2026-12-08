@@ -201,6 +201,7 @@
     },
     "backToList": "Back to entities",
     "toolbar": {
+      "label": "Search entities",
       "placeholder": "Type entities"
     },
     "view": {
