@@ -9,10 +9,11 @@ import { elasticsearch, entitiesIndex, hitProject } from '@/api/elasticsearch'
 import { edgeSchemata, linkedEntityIds } from '@/composables/useEntityProperties'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 
-// The edges read for each card and end property. Within elasticsearch's default top_hits cap (100),
-// and 100 cards x 50 edges stays under the 10000 hits the linked lookup can return. A row shows
-// three links and lists the rest on hover; past 50 edges, a card does not say that some are left
-// out. Raise the cap (and the lookup's window) if users need every link of a very connected entity.
+// The edges read for each entity id and end property (an entity can sit on several ends: employee,
+// director, owner), within elasticsearch's default top_hits cap of 100. A row shows three links and
+// lists the rest on hover; past 50 edges, a card does not say that some are left out. On a page of
+// 100 very connected entities the far ends can exceed the 10000 ids the linked lookup returns, and
+// the rows past it stay empty: lower this cap or page the lookup if that shows up.
 const MAX_EDGES_PER_CARD = 50
 
 /**
