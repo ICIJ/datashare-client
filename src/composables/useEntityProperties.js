@@ -206,6 +206,15 @@ export function linkedEntityIds(entity) {
   return uniq(linkProperties(entity).flatMap(key => entityPropertyValues(entity, key)))
 }
 
+/** The bare names of the non-stub link properties of every schema, once each. */
+export function linkPropertyNames() {
+  return uniq(Object.values(useStructuredEntityModelStore().types).flatMap((type) => {
+    return Object.keys(type?.properties ?? {})
+      .filter(property => isLinkProperty(type, property))
+      .filter(property => !type.properties[property].stub)
+  }))
+}
+
 /**
  * Every schema that links two entities (Employment, Ownership), with the bare names of its two
  * ends: the edge holds both ids, the entities it links hold neither.

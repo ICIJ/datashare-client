@@ -15,6 +15,7 @@ import {
   hiddenPropertyCount,
   linkProperties,
   linkedEntityIds,
+  linkPropertyNames,
   edgeSchemata
 } from '@/composables/useEntityProperties'
 import { ENTITY_MODELS, ENTITY_OTHER_FAMILY } from '@/enums/entityModels'
@@ -353,6 +354,18 @@ describe('the ontology-backed helpers', () => {
     withOntology()
     const ownership = { ...person(), entityType: 'Ownership', properties: { ftm_owner: ['NK-1'], ftm_percentage: ['50'] } }
     expect(featuredProperties(ownership)).toEqual(['ftm_percentage'])
+  })
+
+  describe('linkPropertyNames', () => {
+    it('lists every non-stub link property of every type, once each', () => {
+      withOntology()
+      expect(linkPropertyNames()).toEqual(['addressEntity', 'owner', 'asset', 'employee', 'employer'])
+    })
+
+    it('lists no link property without the ontology', () => {
+      withOntology(null)
+      expect(linkPropertyNames()).toEqual([])
+    })
   })
 
   describe('edgeSchemata', () => {
