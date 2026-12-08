@@ -155,7 +155,7 @@ describe('getEdgesTo', () => {
     entityIds: ['NK-1'],
     types: ['Employment', 'Ownership'],
     properties: ['ftm_employee', 'ftm_employer'],
-    size: 1000,
+    sizePerEntity: 50,
     ...options
   })
 
@@ -179,9 +179,21 @@ describe('getEdgesTo', () => {
     expect(minimum).toBe(1)
   })
 
-  it('asks for the given number of hits', async () => {
+  it('returns the edges in aggregations rather than hits', async () => {
     await edgesTo()
-    expect(lastCall().size).toBe(1000)
+    expect(lastCall().size).toBe(0)
+  })
+
+  it('caps the edges of each entity on every end property', async () => {
+    await edgesTo({ entityIds: ['NK-1', 'NK-2'] })
+    const bucket = field => ({
+      terms: { field, include: ['NK-1', 'NK-2'], size: 2 },
+      aggs: { edges: { top_hits: { size: 50 } } }
+    })
+    expect(lastCall().body.aggs).toEqual({
+      ftm_employee: bucket('properties.ftm_employee'),
+      ftm_employer: bucket('properties.ftm_employer')
+    })
   })
 
   it('tolerates a project whose entities index does not exist', async () => {

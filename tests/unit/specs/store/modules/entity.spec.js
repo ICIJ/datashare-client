@@ -263,6 +263,17 @@ describe('useEntityStore', () => {
 
     const employment = (id, employee, employer, index) => entityHit(id, 'Employment', { ftm_employee: [employee], ftm_employer: [employer] }, index)
 
+    // The edges response: one bucket per entity id of the page on each end property, each bucket
+    // holding the edges whose end is that id.
+    const edgeBuckets = (byProperty = {}) => ({
+      ...response(),
+      aggregations: Object.fromEntries(Object.entries(byProperty).map(([property, byId]) => [property, {
+        buckets: Object.entries(byId).map(([key, hits]) => ({ key, doc_count: hits.length, edges: { hits: { hits } } }))
+      }]))
+    })
+
+    const edgesOf = (id, hits) => edgeBuckets({ ftm_employee: { [id]: hits } })
+
     const jane = entityHit('NK-1', 'Person', { ftm_name: ['Jane Doe'], ftm_addressEntity: ['addr-1'] })
     const acme = entityHit('co-1', 'Company', { ftm_name: ['Acme Holdings'] })
     const blueRiver = entityHit('co-2', 'Company', { ftm_name: ['Blue River Trading'] })
@@ -276,7 +287,7 @@ describe('useEntityStore', () => {
         modelStore.model = ONTOLOGY
         return ONTOLOGY
       })
-      edges = elasticsearch.getEdgesTo.mockResolvedValue(response([employment('job-1', 'NK-1', 'co-1'), employment('job-2', 'NK-1', 'co-2')]))
+      edges = elasticsearch.getEdgesTo.mockResolvedValue(edgesOf('NK-1', [employment('job-1', 'NK-1', 'co-1'), employment('job-2', 'NK-1', 'co-2')]))
       lookup = vi.spyOn(elasticsearch, 'getEntitiesByIds').mockResolvedValue(response([acme, blueRiver]))
     })
 
@@ -295,7 +306,8 @@ describe('useEntityStore', () => {
         indices: ['banana-papers'],
         entityIds: ['NK-1'],
         types: ['Employment'],
-        properties: ['ftm_employee', 'ftm_employer']
+        properties: ['ftm_employee', 'ftm_employer'],
+        sizePerEntity: 50
       })
       expect(lookup).toHaveBeenCalledTimes(1)
       expect(lookup.mock.calls[0][0].entityIds).toEqual(['addr-1', 'NK-1', 'co-1', 'co-2'])
@@ -326,9 +338,9 @@ describe('useEntityStore', () => {
       store.projects = ['banana-papers']
       let releaseStale
       edges.mockImplementationOnce(() => new Promise((resolve) => {
-        releaseStale = () => resolve(response([employment('job-stale', 'NK-1', 'co-1')]))
+        releaseStale = () => resolve(edgesOf('NK-1', [employment('job-stale', 'NK-1', 'co-1')]))
       }))
-      edges.mockImplementationOnce(() => Promise.resolve(response([employment('job-fresh', 'NK-2', 'co-2')])))
+      edges.mockImplementationOnce(() => Promise.resolve(edgesOf('NK-2', [employment('job-fresh', 'NK-2', 'co-2')])))
       spy.mockResolvedValueOnce(response([jane]))
       spy.mockResolvedValueOnce(response([entityHit('NK-2', 'Person')]))
       const stale = store.search()
@@ -347,14 +359,27 @@ describe('useEntityStore', () => {
     })
 
     it('lists a far end once when two edges lead to it', async () => {
-      edges.mockResolvedValue(response([employment('job-1', 'NK-1', 'co-1'), employment('job-2', 'NK-1', 'co-1')]))
+      edges.mockResolvedValue(edgesOf('NK-1', [employment('job-1', 'NK-1', 'co-1'), employment('job-2', 'NK-1', 'co-1')]))
       const store = await searched()
       expect(store.reverseLinks('banana-papers', 'NK-1')).toEqual([
         { key: 'Employment.employer', edgeType: 'Employment', property: 'employer', linked: [acme] }
       ])
     })
 
+    it('gives a card its row when another card of the page has many edges', async () => {
+      const hubEdges = Array.from({ length: 50 }, (_, i) => employment(`job-hub-${i}`, `NK-${i + 100}`, 'co-1'))
+      edges.mockResolvedValue(edgeBuckets({
+        ftm_employee: { 'NK-1': [employment('job-1', 'NK-1', 'co-2')] },
+        ftm_employer: { 'co-1': hubEdges }
+      }))
+      const store = await searched([jane, acme])
+      expect(store.reverseLinks('banana-papers', 'NK-1')).toEqual([
+        { key: 'Employment.employer', edgeType: 'Employment', property: 'employer', linked: [blueRiver] }
+      ])
+    })
+
     it('reads the other end when the card is the target', async () => {
+      edges.mockResolvedValue(edgeBuckets({ ftm_employer: { 'co-1': [employment('job-1', 'NK-1', 'co-1')] } }))
       lookup.mockResolvedValue(response([jane]))
       const store = await searched([acme])
       expect(store.reverseLinks('banana-papers', 'co-1')).toEqual([
@@ -363,13 +388,13 @@ describe('useEntityStore', () => {
     })
 
     it('uses only the edges and far ends of the card project', async () => {
-      edges.mockResolvedValue(response([employment('job-1', 'NK-1', 'co-1', 'flowera.entities')]))
+      edges.mockResolvedValue(edgesOf('NK-1', [employment('job-1', 'NK-1', 'co-1', 'flowera.entities')]))
       const store = await searched()
       expect(store.reverseLinks('banana-papers', 'NK-1')).toEqual([])
     })
 
     it('gives no row for an edge whose two ends are the card', async () => {
-      edges.mockResolvedValue(response([employment('job-self', 'NK-1', 'NK-1')]))
+      edges.mockResolvedValue(edgesOf('NK-1', [employment('job-self', 'NK-1', 'NK-1')]))
       const store = await searched()
       expect(store.reverseLinks('banana-papers', 'NK-1')).toEqual([])
     })
