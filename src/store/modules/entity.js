@@ -15,8 +15,8 @@ const MAX_EDGES = 1000
 
 // How many entities matching the query the list also looks for links to. Past the cap, an entity
 // linking only to a match left out is not found. Links through an edge are not covered either:
-// searching "Acme" does not find Jane, its employee, because the Employment edge holds Acme's id,
-// not Jane.
+// searching "Acme" does not find Jane, its employee, because Jane holds no link to Acme: the
+// Employment edge holds both ids.
 const MAX_LINKED_MATCHES = 100
 
 /**
