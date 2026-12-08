@@ -354,7 +354,7 @@ export function datasharePlugin(Client) {
     // cannot take the edges of the others.
     const aggs = Object.fromEntries(properties.map(key => [key, {
       terms: { field: `properties.${key}`, include: entityIds, size: entityIds.length },
-      aggs: { edges: { top_hits: { size: sizePerEntity } } }
+      aggs: { edges: { top_hits: { size: sizePerEntity, sort: [{ entityId: 'asc' }] } } }
     }]))
     return this._search({
       index: indices.map(entitiesIndex).join(','),
