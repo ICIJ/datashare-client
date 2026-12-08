@@ -93,8 +93,8 @@ describe('useEntityStore', () => {
     }))
     spy.mockImplementationOnce(() => Promise.resolve(response([hit('ftm_FRESH')])))
     const stale = store.search()
-    const fresh = store.search()
-    await fresh
+    await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(1))
+    await store.search()
     releaseStale()
     await stale
     expect(store.hits.map(({ _id }) => _id)).toEqual(['ftm_FRESH'])
@@ -238,6 +238,90 @@ describe('useEntityStore', () => {
       expect(store.hitById('banana-papers', 'ftm_NK-1')._id).toBe('ftm_NK-1')
       expect(store.hitById('banana-papers', 'ftm_addr-1')._id).toBe('ftm_addr-1')
       expect(store.hitById('flowera', 'ftm_addr-1')).toBeUndefined()
+    })
+  })
+
+  // A Person card shows the city of its address, but the Person holds only the id of the Address.
+  // The list first finds the entities matching the query, then the entities linking to them.
+  describe('linked matches', () => {
+    const ONTOLOGY = {
+      types: {
+        Person: { name: 'Person', properties: { addressEntity: { label: 'Address', range: 'Address', stub: false } } },
+        Address: { name: 'Address', properties: {} }
+      }
+    }
+
+    let matching
+
+    beforeEach(() => {
+      const modelStore = useStructuredEntityModelStore()
+      modelStore.fetchOnce.mockImplementation(async () => {
+        modelStore.model = ONTOLOGY
+        return ONTOLOGY
+      })
+      matching = vi.spyOn(elasticsearch, 'getEntityIdsMatching').mockResolvedValue(response([hit('ftm_addr-1')]))
+      vi.spyOn(elasticsearch, 'getEntitiesByIds').mockResolvedValue(response())
+      spy.mockResolvedValue(response())
+    })
+
+    const searched = async (query) => {
+      const store = useEntityStore()
+      store.projects = ['banana-papers']
+      store.query = query
+      await store.search()
+      return store
+    }
+
+    it('looks the matching ids up first, capped', async () => {
+      await searched('Greenville')
+      expect(matching).toHaveBeenCalledWith({ indices: ['banana-papers'], query: 'Greenville', size: 1000 })
+    })
+
+    it('searches the entities linking to the matching ids', async () => {
+      await searched('Greenville')
+      expect(spy.mock.calls[0][0]).toMatchObject({ query: 'Greenville', linkedIds: ['addr-1'], linkProperties: ['ftm_addressEntity'] })
+    })
+
+    it('performs no lookup for a blank query', async () => {
+      await searched('*')
+      await searched('')
+      expect(matching).not.toHaveBeenCalled()
+      expect(spy.mock.calls[0][0].linkedIds).toBeUndefined()
+    })
+
+    it('performs no lookup without the ontology', async () => {
+      useStructuredEntityModelStore().fetchOnce.mockResolvedValue(null)
+      await searched('Greenville')
+      expect(matching).not.toHaveBeenCalled()
+    })
+
+    it('falls back to the direct search when the lookup fails', async () => {
+      matching.mockRejectedValue(new Error('boom'))
+      spy.mockResolvedValue(response([hit('ftm_NK-1')]))
+      const store = await searched('Greenville')
+      expect(spy.mock.calls[0][0].linkedIds).toBeUndefined()
+      expect(store.hits).toHaveLength(1)
+      expect(store.error).toBeNull()
+    })
+
+    it('drops a search whose lookup lands after a newer search', async () => {
+      const store = useEntityStore()
+      store.projects = ['banana-papers']
+      let releaseStale
+      matching.mockImplementationOnce(() => new Promise((resolve) => {
+        releaseStale = () => resolve(response([hit('ftm_addr-stale')]))
+      }))
+      spy.mockResolvedValue(response([hit('ftm_FRESH')]))
+      store.query = 'stale'
+      const stale = store.search()
+      await vi.waitFor(() => expect(matching).toHaveBeenCalledTimes(1))
+      store.query = 'fresh'
+      await store.search()
+      releaseStale()
+      await stale
+      expect(spy).toHaveBeenCalledTimes(1)
+      expect(store.hits.map(({ _id }) => _id)).toEqual(['ftm_FRESH'])
+      expect(store.isReady).toBe(true)
     })
   })
 
