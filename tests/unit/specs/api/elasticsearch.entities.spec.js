@@ -83,6 +83,39 @@ describe('searchEntities', () => {
     expect(lastCall().preference).toBeTruthy()
   })
 
+  // A Person does not hold the city of its address, only the id of the Address entity: matching
+  // that id finds the people who live in the searched city.
+  it('also matches the entities holding a linked id in a link property', async () => {
+    await elasticsearch.searchEntities({ indices: ['banana-papers'], query: 'Greenville', linkedIds: ['addr-1'], linkProperties: ['ftm_addressEntity', 'ftm_owner'] })
+    expect(lastCall().body.query).toEqual({
+      bool: {
+        should: [
+          { query_string: { query: 'Greenville', default_field: 'propertiesAll' } },
+          { terms: { 'properties.ftm_addressEntity': ['addr-1'], 'boost': 0 } },
+          { terms: { 'properties.ftm_owner': ['addr-1'], 'boost': 0 } }
+        ],
+        minimum_should_match: 1
+      }
+    })
+  })
+
+  // A terms clause scores a constant 1, more than a weak text match: without the zero boost an
+  // entity linking to a match could rank above a direct match.
+  it('ranks the entities matching through a link after the direct matches', async () => {
+    await elasticsearch.searchEntities({ indices: ['banana-papers'], query: 'Greenville', linkedIds: ['addr-1'], linkProperties: ['ftm_addressEntity'] })
+    expect(lastCall().body.query.bool.should[1].terms.boost).toBe(0)
+  })
+
+  it('keeps the plain text match without a linked id', async () => {
+    await elasticsearch.searchEntities({ indices: ['banana-papers'], query: 'Greenville', linkedIds: [], linkProperties: ['ftm_addressEntity'] })
+    expect(lastCall().body.query).toEqual({ query_string: { query: 'Greenville', default_field: 'propertiesAll' } })
+  })
+
+  it('ignores the linked ids of a blank query', async () => {
+    await elasticsearch.searchEntities({ indices: ['banana-papers'], query: '*', linkedIds: ['addr-1'], linkProperties: ['ftm_addressEntity'] })
+    expect(lastCall().body.query).toEqual({ match_all: {} })
+  })
+
   it('sorts a named property without an explicit mode', async () => {
     await elasticsearch.searchEntities({ indices: ['banana-papers'], sort: { entityId: 'asc' } })
     const [clause] = lastCall().body.sort
@@ -134,6 +167,40 @@ describe('getEntitiesByIds', () => {
 
   it('tolerates a project whose entities index does not exist', async () => {
     await elasticsearch.getEntitiesByIds({ indices: ['banana-papers'], entityIds: ['NK-1'] })
+    expect(lastCall().ignore_unavailable).toBe(true)
+  })
+})
+
+describe('getEntityIdsMatching', () => {
+  let spy
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    spy = vi.spyOn(elasticsearch, 'search').mockResolvedValue({ hits: { hits: [], total: { value: 0 } } })
+  })
+
+  afterEach(() => spy.mockRestore())
+
+  const lastCall = () => spy.mock.calls.at(-1)[0]
+
+  it('looks in the entities index of every project', async () => {
+    await elasticsearch.getEntityIdsMatching({ indices: ['banana-papers', 'flowera'], query: 'Greenville', size: 1000 })
+    expect(lastCall().index).toBe('banana-papers.entities,flowera.entities')
+  })
+
+  it('matches the query on propertiesAll, like the list', async () => {
+    await elasticsearch.getEntityIdsMatching({ indices: ['banana-papers'], query: ' Greenville ', size: 1000 })
+    expect(lastCall().body.query).toEqual({ query_string: { query: 'Greenville', default_field: 'propertiesAll' } })
+  })
+
+  it('returns the entity id only, up to the given size', async () => {
+    await elasticsearch.getEntityIdsMatching({ indices: ['banana-papers'], query: 'Greenville', size: 1000 })
+    expect(lastCall().body._source).toEqual(['entityId'])
+    expect(lastCall().size).toBe(1000)
+  })
+
+  it('tolerates a project whose entities index does not exist', async () => {
+    await elasticsearch.getEntityIdsMatching({ indices: ['banana-papers'], query: 'Greenville', size: 1000 })
     expect(lastCall().ignore_unavailable).toBe(true)
   })
 })
