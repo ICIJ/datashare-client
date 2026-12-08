@@ -192,6 +192,35 @@
     "formLanguage": "crwdns9996:0crwdne9996:0",
     "formOcr": "crwdns9998:0crwdne9998:0"
   },
+  "entity": {
+    "title": "crwdns10899:0crwdne10899:0",
+    "emptyStateLabel": "crwdns10901:0crwdne10901:0",
+    "errorStateLabel": "crwdns10903:0crwdne10903:0",
+    "settings": {
+      "title": "crwdns10905:0crwdne10905:0"
+    },
+    "backToList": "crwdns10907:0crwdne10907:0",
+    "toolbar": {
+      "label": "crwdns10909:0crwdne10909:0",
+      "placeholder": "crwdns10911:0crwdne10911:0"
+    },
+    "view": {
+      "placeholder": "crwdns10913:0crwdne10913:0"
+    }
+  },
+  "entityCard": {
+    "properties": {
+      "name": "crwdns10915:0crwdne10915:0",
+      "relevance": "crwdns10917:0crwdne10917:0",
+      "entityId": "crwdns10919:0crwdne10919:0",
+      "entityType": "crwdns10921:0crwdne10921:0",
+      "sourceDocument": "crwdns10923:0crwdne10923:0",
+      "model": "crwdns10925:0crwdne10925:0",
+      "project": "crwdns10927:0crwdne10927:0"
+    },
+    "moreProperties": "crwdns10929:0{n}crwdnd10929:0{n}crwdnd10929:0{n}crwdne10929:0",
+    "moreDocuments": "crwdns10931:0{n}crwdnd10931:0{n}crwdnd10931:0{n}crwdne10931:0"
+  },
   "entityPopoverInfo": {
     "content": "crwdns7712:0crwdne7712:0",
     "label": "crwdns7714:0{extractor}crwdnd7714:0{language}crwdne7714:0"
@@ -957,7 +986,8 @@
     "search": "crwdns8636:0crwdne8636:0",
     "searchDocuments": "crwdns8638:0crwdne8638:0",
     "history": "crwdns8640:0crwdne8640:0",
-    "savedSearches": "crwdns8642:0crwdne8642:0"
+    "savedSearches": "crwdns8642:0crwdne8642:0",
+    "entities": "crwdns10933:0crwdne10933:0"
   },
   "appSidebarFooter": {
     "signOut": "crwdns8644:0crwdne8644:0",
@@ -2373,6 +2403,11 @@
     "rowRange": "crwdns9770:0{to}crwdnd9770:0{to}crwdnd9770:0{to}crwdnd9770:0{total}crwdne9770:0",
     "rowRangeFewer": "crwdns9772:0{total}crwdne9772:0",
     "rowRangeCompact": "crwdns9774:0{total}crwdne9774:0"
+  },
+  "rowPaginationEntities": {
+    "rowRange": "crwdns10935:0{to}crwdnd10935:0{to}crwdnd10935:0{to}crwdnd10935:0{total}crwdne10935:0",
+    "rowRangeFewer": "crwdns10937:0{total}crwdne10937:0",
+    "rowRangeCompact": "crwdns10939:0{total}crwdne10939:0"
   },
   "rowPaginationProjects": {
     "rowRange": "crwdns9776:0{to}crwdnd9776:0{to}crwdnd9776:0{to}crwdnd9776:0{total}crwdne9776:0",
