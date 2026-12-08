@@ -192,6 +192,35 @@
     "formLanguage": "Document language",
     "formOcr": "Extract text from images and PDFs (OCR)"
   },
+  "entity": {
+    "title": "Entities",
+    "emptyStateLabel": "No entity matches your search",
+    "errorStateLabel": "We could not load the entities",
+    "settings": {
+      "title": "Entities settings"
+    },
+    "backToList": "Back to entities",
+    "toolbar": {
+      "label": "Search entities",
+      "placeholder": "Type entities"
+    },
+    "view": {
+      "placeholder": "The details of this entity come with the next version."
+    }
+  },
+  "entityCard": {
+    "properties": {
+      "name": "Name",
+      "relevance": "Relevance",
+      "entityId": "Entity ID",
+      "entityType": "Data schema",
+      "sourceDocument": "Source document",
+      "model": "Data model",
+      "project": "Project"
+    },
+    "moreProperties": "+ {n} properties | + {n} property | + {n} properties",
+    "moreDocuments": "and {n} more documents | and {n} more document | and {n} more documents"
+  },
   "entityPopoverInfo": {
     "content": "This entity was extracted with:",
     "label": "{extractor} in {language}"
@@ -957,7 +986,8 @@
     "search": "検索",
     "searchDocuments": "文書",
     "history": "履歴",
-    "savedSearches": "Saved searches"
+    "savedSearches": "Saved searches",
+    "entities": "Entities"
   },
   "appSidebarFooter": {
     "signOut": "Sign out",
@@ -2373,6 +2403,11 @@
     "rowRange": "to {to} of 0 documents | to {to} of 1 document | to {to} of {total} documents",
     "rowRangeFewer": "of 0 documents | of 1 document | to {total} documents",
     "rowRangeCompact": "of 0 documents | of 1 document | of {total} documents"
+  },
+  "rowPaginationEntities": {
+    "rowRange": "to {to} of 0 entities | to {to} of 1 entity | to {to} of {total} entities",
+    "rowRangeFewer": "of 0 entities | of 1 entity | to {total} entities",
+    "rowRangeCompact": "of 0 entities | of 1 entity | of {total} entities"
   },
   "rowPaginationProjects": {
     "rowRange": "to {to} of 0 projects | to {to} of 1 project | to {to} of {total} projects",
