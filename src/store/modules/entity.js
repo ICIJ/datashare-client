@@ -8,10 +8,11 @@ import { elasticsearch, entitiesIndex, hitProject } from '@/api/elasticsearch'
 import { edgeSchemata, linkedEntityIds } from '@/composables/useEntityProperties'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 
-// ponytail: the cap holds for the whole page, not per card, so one very connected hit (a company
-// with thousands of employees) can take every edge and leave the other cards with no reverse row.
-// Upgrade path: one capped request per hit (an msearch) instead of one for the page.
-const MAX_EDGES = 1000
+// The edges read for each card and end property. Within elasticsearch's default top_hits cap (100),
+// and 100 cards x 50 edges stays under the 10000 hits the linked lookup can return. A row shows
+// three links and lists the rest on hover; past 50 edges, a card does not say that some are left
+// out. Raise the cap (and the lookup's window) if users need every link of a very connected entity.
+const MAX_EDGES_PER_CARD = 50
 
 /**
  * The entities list: a cross-project search over the `<project>.entities` indices.
@@ -127,10 +128,11 @@ export const useEntityStore = defineStore('entity', () => {
         entityIds: uniq(hits.value.map(hit => hit._source?.entityId).filter(Boolean)),
         types: schemata.map(schema => schema.type),
         properties: uniq(schemata.flatMap(schema => [schema.source, schema.target])).map(end => `ftm_${end}`),
-        size: MAX_EDGES
+        sizePerEntity: MAX_EDGES_PER_CARD
       })
       if (request !== latestRequest) return []
-      edgeHits.value = result?.hits?.hits ?? []
+      const buckets = Object.values(result?.aggregations ?? {}).flatMap(agg => agg.buckets)
+      edgeHits.value = buckets.flatMap(bucket => bucket.edges.hits.hits)
       return edgeHits.value
     }
     catch {

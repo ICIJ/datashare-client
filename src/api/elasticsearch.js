@@ -342,16 +342,24 @@ export function datasharePlugin(Client) {
    * @param {string[]} [options.entityIds=[]] - The entity ids an end must hold
    * @param {string[]} [options.types=[]] - The edge schema names
    * @param {string[]} [options.properties=[]] - The namespaced end properties, e.g. `ftm_employee`
-   * @param {number} [options.size=0] - How many edges to return at most
-   * @returns {Promise<Object>} The raw elasticsearch response
+   * @param {number} [options.sizePerEntity=0] - How many edges to return at most for each entity
+   *   and end property
+   * @returns {Promise<Object>} The raw elasticsearch response: the edges sit in the `top_hits` of
+   *   one aggregation per end property, keyed by the property, with one bucket per entity id
    */
-  Client.prototype.getEdgesTo = function ({ indices = [], entityIds = [], types = [], properties = [], size = 0 } = {}) {
+  Client.prototype.getEdgesTo = function ({ indices = [], entityIds = [], types = [], properties = [], sizePerEntity = 0 } = {}) {
     const should = properties.map(key => ({ terms: { [`properties.${key}`]: entityIds } }))
     const query = { bool: { filter: [{ terms: { entityType: types } }], should, minimum_should_match: 1 } }
+    // One bucket per entity rather than one capped list for all of them: a very connected entity
+    // cannot take the edges of the others.
+    const aggs = Object.fromEntries(properties.map(key => [key, {
+      terms: { field: `properties.${key}`, include: entityIds, size: entityIds.length },
+      aggs: { edges: { top_hits: { size: sizePerEntity } } }
+    }]))
     return this._search({
       index: indices.map(entitiesIndex).join(','),
-      size,
-      body: { query },
+      size: 0,
+      body: { query, aggs },
       ...IGNORE_MISSING_INDEX
     })
   }
