@@ -33,6 +33,18 @@ export function hitProject({ _index: index = '' } = {}) {
   return index.endsWith(ENTITIES_INDEX_SUFFIX) ? index.slice(0, -ENTITIES_INDEX_SUFFIX.length) : null
 }
 
+/** Whether an entity search matches everything: a blank query or the wildcard. */
+export function isBlankEntityQuery(query = '') {
+  const trimmed = query.trim()
+  return !trimmed || trimmed === DEFAULT_QUERY
+}
+
+// `propertiesAll` is the folding-analyzed copy of every property value, which is why the index
+// defines it: it is the only field a free-text entity search should target.
+function entityQueryString(query) {
+  return { query_string: { query: straightenQuotes(query.trim()), default_field: 'propertiesAll' } }
+}
+
 // Elasticsearch's default index.max_result_window: a larger `size` is refused with a 400.
 const MAX_RESULT_WINDOW = 10000
 
@@ -301,18 +313,24 @@ export function datasharePlugin(Client) {
    * @param {number} [options.from=0] - Starting offset
    * @param {number} [options.perPage=25] - Page size
    * @param {Object} [options.sort] - A single `{ field: order }` pair
+   * @param {string[]} [options.linkedIds=[]] - Ids of entities matching the query: an entity
+   * holding one of them in a link property matches too, below the direct matches
+   * @param {string[]} [options.linkProperties=[]] - The namespaced link properties, e.g. `ftm_owner`
    * @returns {Promise<Object>} The raw elasticsearch response
    */
-  Client.prototype.searchEntities = function ({ indices = [], query = '', from = 0, perPage = 25, sort = null } = {}) {
+  Client.prototype.searchEntities = function ({ indices = [], query = '', from = 0, perPage = 25, sort = null, linkedIds = [], linkProperties = [] } = {}) {
     const body = bodybuilder().from(from).size(perPage)
-    const trimmed = query.trim()
-    if (!trimmed || trimmed === DEFAULT_QUERY) {
+    if (isBlankEntityQuery(query)) {
       body.query('match_all', {})
     }
+    else if (linkedIds.length && linkProperties.length) {
+      // Zero boost: a terms clause scores a constant 1, more than a weak text match, so the
+      // entities matching only through a link would otherwise rank above the direct matches.
+      const links = linkProperties.map(key => ({ terms: { [`properties.${key}`]: linkedIds, boost: 0 } }))
+      body.query('bool', { should: [entityQueryString(query), ...links], minimum_should_match: 1 })
+    }
     else {
-      // `propertiesAll` is the folding-analyzed copy of every property value, which is why the
-      // index defines it: it is the only field a free-text entity search should target.
-      body.query('query_string', { query: straightenQuotes(trimmed), default_field: 'propertiesAll' })
+      body.query('query_string', entityQueryString(query).query_string)
     }
     // No `mode` on the sort clause: property values are multi-valued, and elasticsearch's default
     // already picks the first value ascending and the last descending, which is alphabetical.
@@ -330,6 +348,24 @@ export function datasharePlugin(Client) {
       index: indices.map(entitiesIndex).join(','),
       body: body.build(),
       preference: PREFERENCE.ENTITIES,
+      ...IGNORE_MISSING_INDEX
+    })
+  }
+
+  /**
+   * The ids of the entities matching a free-text query, for the list to also find the entities
+   * linking to them.
+   * @param {Object} options
+   * @param {string[]} [options.indices=[]] - The project names
+   * @param {string} [options.query=''] - Free-text query, matched against `propertiesAll`
+   * @param {number} [options.size=0] - How many ids to return at most
+   * @returns {Promise<Object>} The raw elasticsearch response
+   */
+  Client.prototype.getEntityIdsMatching = function ({ indices = [], query = '', size = 0 } = {}) {
+    return this._search({
+      index: indices.map(entitiesIndex).join(','),
+      size,
+      body: { _source: ['entityId'], query: entityQueryString(query) },
       ...IGNORE_MISSING_INDEX
     })
   }
