@@ -274,7 +274,7 @@ describe('useEntityStore', () => {
 
     it('looks the matching ids up first, capped', async () => {
       await searched('Greenville')
-      expect(matching).toHaveBeenCalledWith({ indices: ['banana-papers'], query: 'Greenville', size: 1000 })
+      expect(matching).toHaveBeenCalledWith({ indices: ['banana-papers'], query: 'Greenville', size: 100 })
     })
 
     it('searches the entities linking to the matching ids', async () => {
