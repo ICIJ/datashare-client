@@ -21,7 +21,7 @@ const MAX_EDGES_PER_ROW = 10
 // linking only to a match left out is not found. Links through an edge are not covered either:
 // searching "Acme" does not find Jane, its employee, because the Employment edge holds Acme's id,
 // not Jane.
-const MAX_LINKED_MATCHES = 1000
+const MAX_LINKED_MATCHES = 100
 
 /**
  * The entities list: a cross-project search over the `<project>.entities` indices.
