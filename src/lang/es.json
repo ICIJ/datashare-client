@@ -192,6 +192,35 @@
     "formLanguage": "Idioma del documento",
     "formOcr": "Extraer texto de imágenes y PDFs (OCR)"
   },
+  "entity": {
+    "title": "Entities",
+    "emptyStateLabel": "No entity matches your search",
+    "errorStateLabel": "We could not load the entities",
+    "settings": {
+      "title": "Entities settings"
+    },
+    "backToList": "Back to entities",
+    "toolbar": {
+      "label": "Search entities",
+      "placeholder": "Type entities"
+    },
+    "view": {
+      "placeholder": "The details of this entity come with the next version."
+    }
+  },
+  "entityCard": {
+    "properties": {
+      "name": "Name",
+      "relevance": "Relevance",
+      "entityId": "Entity ID",
+      "entityType": "Data schema",
+      "sourceDocument": "Source document",
+      "model": "Data model",
+      "project": "Project"
+    },
+    "moreProperties": "+ {n} properties | + {n} property | + {n} properties",
+    "moreDocuments": "and {n} more documents | and {n} more document | and {n} more documents"
+  },
   "entityPopoverInfo": {
     "content": "Esta entidad fue extraída con:",
     "label": "{extractor} en {language}"
@@ -957,7 +986,8 @@
     "search": "Buscar",
     "searchDocuments": "Archivos",
     "history": "Histórico",
-    "savedSearches": "Búsquedas guardadas"
+    "savedSearches": "Búsquedas guardadas",
+    "entities": "Entities"
   },
   "appSidebarFooter": {
     "signOut": "Cerrar sesión",
@@ -2373,6 +2403,11 @@
     "rowRange": "a {to} de 0 documentos | a {to} de 1 documento | a {to} de {total} documentos",
     "rowRangeFewer": "0 documentos | 1 documento | {total} documentos",
     "rowRangeCompact": "de 0 documentos | de 1 documento | de {total} documentos"
+  },
+  "rowPaginationEntities": {
+    "rowRange": "to {to} of 0 entities | to {to} of 1 entity | to {to} of {total} entities",
+    "rowRangeFewer": "of 0 entities | of 1 entity | to {total} entities",
+    "rowRangeCompact": "of 0 entities | of 1 entity | of {total} entities"
   },
   "rowPaginationProjects": {
     "rowRange": "a {to} de 0 proyectos | a {to} de 1 proyectos | a {to} de {total} proyectos",
