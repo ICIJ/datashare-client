@@ -4,14 +4,20 @@ import { ref, computed, shallowRef } from 'vue'
 import keyBy from 'lodash/keyBy'
 import uniq from 'lodash/uniq'
 
-import { elasticsearch, entitiesIndex, hitProject } from '@/api/elasticsearch'
-import { edgeSchemata, linkedEntityIds } from '@/composables/useEntityProperties'
+import { elasticsearch, entitiesIndex, hitProject, isBlankEntityQuery } from '@/api/elasticsearch'
+import { edgeSchemata, linkedEntityIds, linkPropertyNames } from '@/composables/useEntityProperties'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 
 // ponytail: the cap holds for the whole page, not per card, so one very connected hit (a company
 // with thousands of employees) can take every edge and leave the other cards with no reverse row.
 // Upgrade path: one capped request per hit (an msearch) instead of one for the page.
 const MAX_EDGES = 1000
+
+// How many entities matching the query the list also looks for links to. Past the cap, an entity
+// linking only to a match left out is not found. Links through an edge are not covered either:
+// searching "Acme" does not find Jane, its employee, because the Employment edge holds Acme's id,
+// not Jane.
+const MAX_LINKED_MATCHES = 1000
 
 /**
  * The entities list: a cross-project search over the `<project>.entities` indices.
@@ -68,12 +74,15 @@ export const useEntityStore = defineStore('entity', () => {
     isReady.value = false
     error.value = null
     try {
+      const links = await linkedMatches()
+      if (request !== latestRequest) return
       const result = await elasticsearch.searchEntities({
         indices: projects.value,
         query: query.value,
         from: from.value,
         perPage: perPage.value,
-        sort: sort.value
+        sort: sort.value,
+        ...links
       })
       if (request !== latestRequest) return
       response.value = result
@@ -88,6 +97,27 @@ export const useEntityStore = defineStore('entity', () => {
     }
     // After the hits are shown, not before: a card renders its link rows once they arrive.
     await resolveLinks(request)
+  }
+
+  /**
+   * The ids of the entities matching the query and the link properties that may hold them, for
+   * the list to also find a Person by the city of its address: the Person holds the id of the
+   * Address, not the city.
+   */
+  const linkedMatches = async () => {
+    if (isBlankEntityQuery(query.value)) return {}
+    await useStructuredEntityModelStore().fetchOnce()
+    const linkProperties = linkPropertyNames().map(property => `ftm_${property}`)
+    if (!linkProperties.length) return {}
+    try {
+      const result = await elasticsearch.getEntityIdsMatching({ indices: projects.value, query: query.value, size: MAX_LINKED_MATCHES })
+      const linkedIds = uniq((result?.hits?.hits ?? []).map(hit => hit._source?.entityId).filter(Boolean))
+      return { linkedIds, linkProperties }
+    }
+    catch {
+      // Deliberate fallback: the direct matches only, so the list still loads.
+      return {}
+    }
   }
 
   /**
