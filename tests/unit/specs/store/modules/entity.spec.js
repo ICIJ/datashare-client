@@ -378,6 +378,11 @@ describe('useEntityStore', () => {
       ])
     })
 
+    it('asks for no edge when no hit of the page has an entity id', async () => {
+      await searched([{ ...jane, _source: { ...jane._source, entityId: undefined } }])
+      expect(edges).not.toHaveBeenCalled()
+    })
+
     it('keeps an edge once when it links two cards of the page', async () => {
       const job = employment('job-1', 'NK-1', 'co-1')
       edges.mockResolvedValue(edgeBuckets({ ftm_employee: { 'NK-1': [job] }, ftm_employer: { 'co-1': [job] } }))

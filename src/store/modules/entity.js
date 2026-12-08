@@ -122,11 +122,12 @@ export const useEntityStore = defineStore('entity', () => {
    */
   const resolveEdges = async (request) => {
     const schemata = edgeSchemata()
-    if (!schemata.length || !hits.value.length) return []
+    const entityIds = uniq(hits.value.map(hit => hit._source?.entityId).filter(Boolean))
+    if (!schemata.length || !entityIds.length) return []
     try {
       const result = await elasticsearch.getEdgesTo({
         indices: hitProjects(hits.value),
-        entityIds: uniq(hits.value.map(hit => hit._source?.entityId).filter(Boolean)),
+        entityIds,
         types: schemata.map(schema => schema.type),
         properties: uniq(schemata.flatMap(schema => [schema.source, schema.target])).map(end => `ftm_${end}`),
         sizePerEntity: MAX_EDGES_PER_CARD
