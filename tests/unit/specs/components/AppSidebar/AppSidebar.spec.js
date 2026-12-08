@@ -2,6 +2,7 @@ import { shallowMount } from '@vue/test-utils'
 
 import CoreSetup from '~tests/unit/CoreSetup'
 import AppSidebar from '@/components/AppSidebar/AppSidebar'
+import AppSidebarSectionEntry from '@/components/AppSidebar/AppSidebarSectionEntry'
 
 vi.mock('@/api/apiInstance', () => ({
   apiInstance: {
@@ -42,6 +43,33 @@ describe('AppSidebar.vue', () => {
     it('should be displayed if in SERVER mode', () => {
       wrapper = setServerMode()
       expect(wrapper.vm.noSignOut).toBeFalsy()
+    })
+  })
+
+  // Structured entities are still experimental: the entry only shows once the `experimental`
+  // setting is on.
+  describe('the entities link', () => {
+    const hasEntitiesLink = () => {
+      const entries = shallowMount(AppSidebar, { ...options }).findAllComponents(AppSidebarSectionEntry)
+      return entries.some(entry => entry.props('to')?.name === 'entity.list')
+    }
+
+    afterEach(() => {
+      config.set('experimental', undefined)
+    })
+
+    it('is hidden by default', () => {
+      expect(hasEntitiesLink()).toBe(false)
+    })
+
+    it('is hidden when the experimental setting is off', () => {
+      config.set('experimental', 'false')
+      expect(hasEntitiesLink()).toBe(false)
+    })
+
+    it('is shown when the experimental setting is on', () => {
+      config.set('experimental', 'true')
+      expect(hasEntitiesLink()).toBe(true)
     })
   })
 })
