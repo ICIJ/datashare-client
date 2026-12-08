@@ -3,6 +3,7 @@ import { ref, computed, shallowRef } from 'vue'
 
 import keyBy from 'lodash/keyBy'
 import uniq from 'lodash/uniq'
+import uniqBy from 'lodash/uniqBy'
 
 import { elasticsearch, entitiesIndex, hitProject } from '@/api/elasticsearch'
 import { edgeSchemata, linkedEntityIds } from '@/composables/useEntityProperties'
@@ -132,7 +133,9 @@ export const useEntityStore = defineStore('entity', () => {
       })
       if (request !== latestRequest) return []
       const buckets = Object.values(result?.aggregations ?? {}).flatMap(agg => agg.buckets)
-      edgeHits.value = buckets.flatMap(bucket => bucket.edges.hits.hits)
+      // An edge between two cards of the page sits in a bucket of each. The index is part of the
+      // key: FtM ids are deterministic, so one dataset loaded into two projects repeats them.
+      edgeHits.value = uniqBy(buckets.flatMap(bucket => bucket.edges.hits.hits), hit => `${hit._index}/${hit._id}`)
       return edgeHits.value
     }
     catch {
