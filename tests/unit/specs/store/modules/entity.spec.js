@@ -307,7 +307,7 @@ describe('useEntityStore', () => {
         entityIds: ['NK-1'],
         types: ['Employment'],
         properties: ['ftm_employee', 'ftm_employer'],
-        sizePerEntity: 50
+        sizePerEntity: 10
       })
       expect(lookup).toHaveBeenCalledTimes(1)
       expect(lookup.mock.calls[0][0].entityIds).toEqual(['addr-1', 'NK-1', 'co-1', 'co-2'])
@@ -369,13 +369,13 @@ describe('useEntityStore', () => {
     // The cap itself is elasticsearch's, per bucket (see getEdgesTo): the store must read every
     // bucket, so a card next to a very connected one still gets its row.
     it('reads the edges of every card from its own bucket', async () => {
-      const hubEdges = Array.from({ length: 50 }, (_, i) => employment(`job-hub-${i}`, `NK-${i + 100}`, 'co-1'))
+      const hubEdges = Array.from({ length: 10 }, (_, i) => employment(`job-hub-${i}`, `NK-${i + 100}`, 'co-1'))
       edges.mockResolvedValue(edgeBuckets({
         ftm_employee: { 'NK-1': [employment('job-1', 'NK-1', 'co-2')] },
         ftm_employer: { 'co-1': hubEdges }
       }))
       const store = await searched([jane, acme])
-      expect(store.edgeHits).toHaveLength(51)
+      expect(store.edgeHits).toHaveLength(11)
       expect(store.reverseLinks('banana-papers', 'NK-1')).toEqual([
         { key: 'Employment.employer', edgeType: 'Employment', property: 'employer', linked: [blueRiver] }
       ])
