@@ -23,8 +23,16 @@ export function useFeatures() {
     return core?.config?.get(key, null) ?? null
   }
 
+  // Only "true" (any case) is on, like the backend's Boolean.parseBoolean:
+  // settings reach the client as strings, and "false" is truthy in JS.
+  function isExperimental() {
+    const value = getConfigFeatureValueFromEnv('experimental') ?? core?.config?.get('experimental')
+    return String(value).toLowerCase() === 'true'
+  }
+
   return {
     hasFeature,
+    isExperimental,
     getConfigFeatureValue,
     getConfigFeatureValueFromEnv,
     getConfigFeatureValueFromConfig
