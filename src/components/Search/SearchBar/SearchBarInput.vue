@@ -23,6 +23,12 @@ const props = defineProps({
     default: ''
   },
   /**
+   * Accessible name of the input, which the placeholder cannot stand for once the user types.
+   */
+  label: {
+    type: String
+  },
+  /**
    * Search input size
    * @values sm, md, lg
    */
@@ -81,6 +87,7 @@ defineExpose({ focus, blur, clear })
     v-model="modelValue"
     class="search-bar-input"
     :placeholder="localizedPlaceholder"
+    :label="label"
     :size="size"
     :clear-text="true"
     shadow

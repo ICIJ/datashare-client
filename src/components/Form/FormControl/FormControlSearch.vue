@@ -32,6 +32,12 @@ const props = defineProps({
     type: String
   },
   /**
+   * Accessible name of the input, which the placeholder cannot stand for once the user types
+   */
+  label: {
+    type: String
+  },
+  /**
    * Hide the magnifying glass icon
    */
   noIcon: {
@@ -149,6 +155,7 @@ defineExpose({ focus, blur, clear: clearInput })
         :autofocus="autofocus"
         class="form-control-search__input border-start-0 border-end-0 mx-0 px-0"
         :placeholder="placeholder"
+        :aria-label="label"
         @keydown.up="emit('up', $event)"
         @keydown.down="emit('down', $event)"
         @keydown.enter="emit('enter', $event)"

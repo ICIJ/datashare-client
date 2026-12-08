@@ -103,6 +103,7 @@ function clear() {
         class="entity-toolbar__form__input flex-grow-1"
         :compact="compact"
         :placeholder="t('entity.toolbar.placeholder')"
+        :label="t('entity.toolbar.label')"
         :show-submit="!compact"
         @clear="clear"
         @submit="submit"
