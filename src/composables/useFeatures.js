@@ -1,8 +1,11 @@
 import camelCase from 'lodash/camelCase'
+import { toValue } from 'vue'
+
 import { useCore } from '@/composables/useCore'
 
-export function useFeatures() {
-  const core = useCore()
+// Takes the core outside a component, like useMode: the router guards have no setup context.
+export function useFeatures(coreValue) {
+  const core = toValue(coreValue) ?? useCore()
 
   function hasFeature(name) {
     const value = getConfigFeatureValue(name)

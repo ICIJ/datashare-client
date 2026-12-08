@@ -26,6 +26,10 @@ vi.mock('@/composables/useNProgress', () => ({
   })
 }))
 
+// The entities views pull the whole entity card tree in; the guards only need the routes to resolve.
+vi.mock('@/views/Entity/Entity', () => ({ default: { template: '<div />' } }))
+vi.mock('@/views/Entity/EntityListSettings', () => ({ default: { template: '<div />' } }))
+
 describe('guards', () => {
   const { auth, router, plugins, config } = CoreSetup.init().useAll().useRouter()
 
@@ -254,6 +258,35 @@ describe('guards', () => {
       config.set('mode', 'SERVER')
       await router.push({ name: 'settings' })
       expect(router.currentRoute.value.name).not.toBe('error')
+    })
+  })
+
+  // Structured entities are experimental: with the setting off, their pages do not exist.
+  describe('checkExperimental', () => {
+    beforeEach(async () => {
+      setCookie(process.env.VITE_DS_COOKIE_NAME, { login: 'yolo' }, JSON.stringify)
+      config.set('mode', 'LOCAL')
+      config.set('projects', ['local-datashare'])
+      router.addRoute({ path: '/pub', name: 'pub', meta: { skipsAuth: true } })
+      shallowMount({ template: '<router-view />' }, { global: { plugins } })
+      await flushPromises()
+      await router.replace({ name: 'pub' })
+    })
+
+    afterEach(() => {
+      config.set('experimental', undefined)
+    })
+
+    it('should send the entities list to the not found page when the experimental setting is off', async () => {
+      await router.push({ name: 'entity.list' })
+      expect(router.currentRoute.value.name).toBe('error')
+      expect(window.history.state.reason).toBe('notFound')
+    })
+
+    it('should open the entities list when the experimental setting is on', async () => {
+      config.set('experimental', 'true')
+      await router.push({ name: 'entity.list' })
+      expect(router.currentRoute.value.name).toBe('entity.list')
     })
   })
 

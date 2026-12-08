@@ -130,7 +130,8 @@ export const routes = [
         path: 'entities',
         meta: {
           icon: markRaw(IPhStack),
-          title: 'entity.title'
+          title: 'entity.title',
+          experimental: true
         },
         components: {
           default: () => import('@/views/Entity/Entity'),

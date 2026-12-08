@@ -5,11 +5,13 @@ import { useAppStore } from '@/store/modules'
 import { useNProgress } from '@/composables/useNProgress'
 import { usePolicies } from '@/composables/usePolicies.js'
 import useMode from '@/composables/useMode.js'
+import { useFeatures } from '@/composables/useFeatures'
 import { errorLocation } from '@/router/errorLocation'
 
 export default (core) => {
   const { router, auth, config, i18n } = core
   const { isServer } = useMode(core)
+  const { isExperimental } = useFeatures(core)
   const { getRoleByProject, hasRole } = usePolicies()
 
   /**
@@ -224,6 +226,22 @@ export default (core) => {
   }
 
   /**
+   * Hides the routes still in development. A route whose record, or one of its parents, declares
+   * `meta.experimental` only exists when the experimental setting is on: otherwise it is not
+   * found, rather than forbidden, since there is nothing to ask access to.
+   * @param {import('vue-router').RouteLocationNormalized} to
+   * @param {import('vue-router').RouteLocationNormalized} _from
+   * @param {import('vue-router').NavigationGuardNext} next
+   */
+  function checkExperimental(to, _from, next) {
+    const isExperimentalRoute = to.matched.some(record => record.meta?.experimental)
+    if (!isExperimentalRoute || isExperimental()) {
+      return next()
+    }
+    next({ ...errorLocation(to, { reason: 'notFound' }), replace: false })
+  }
+
+  /**
    * Starts the NProgress loading bar at the beginning of each navigation.
    */
   function startProgress() {
@@ -240,6 +258,7 @@ export default (core) => {
   }
 
   router.beforeEach(checkMode)
+  router.beforeEach(checkExperimental)
   router.beforeEach(checkUserAuthentication)
   router.beforeEach(checkUserRole)
   router.beforeEach(checkUserProjects)
