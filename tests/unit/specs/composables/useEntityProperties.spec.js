@@ -357,9 +357,11 @@ describe('the ontology-backed helpers', () => {
   })
 
   describe('linkPropertyNames', () => {
-    it('lists every non-stub link property of every type, once each', () => {
+    // A relationship (Employment, Ownership) links two entities: listing its ends would bring every
+    // relationship of an entity into a search for that entity.
+    it('lists every non-stub link property of every type but relationships, once each', () => {
       withOntology()
-      expect(linkPropertyNames()).toEqual(['addressEntity', 'owner', 'asset', 'employee', 'employer'])
+      expect(linkPropertyNames()).toEqual(['addressEntity'])
     })
 
     it('lists no link property without the ontology', () => {

@@ -206,9 +206,14 @@ export function linkedEntityIds(entity) {
   return uniq(linkProperties(entity).flatMap(key => entityPropertyValues(entity, key)))
 }
 
-/** The bare names of the non-stub link properties of every schema, once each. */
+/**
+ * The bare names of the non-stub link properties of every schema but relationships (Employment,
+ * Ownership), once each: a search through links finds people, companies or addresses, not the
+ * relationships between them.
+ */
 export function linkPropertyNames() {
-  return uniq(Object.values(useStructuredEntityModelStore().types).flatMap((type) => {
+  const types = Object.values(useStructuredEntityModelStore().types).filter(type => !type?.edge)
+  return uniq(types.flatMap((type) => {
     return Object.keys(type?.properties ?? {})
       .filter(property => isLinkProperty(type, property))
       .filter(property => !type.properties[property].stub)
