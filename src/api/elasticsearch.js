@@ -365,7 +365,7 @@ export function datasharePlugin(Client) {
     return this._search({
       index: indices.map(entitiesIndex).join(','),
       size,
-      body: { _source: ['entityId'], query: entityQueryString(query) },
+      body: { _source: ['entityId'], track_total_hits: false, query: entityQueryString(query) },
       ...IGNORE_MISSING_INDEX
     })
   }
