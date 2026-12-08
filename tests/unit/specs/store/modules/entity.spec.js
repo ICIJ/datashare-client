@@ -286,7 +286,7 @@ describe('useEntityStore', () => {
       await searched('*')
       await searched('')
       expect(matching).not.toHaveBeenCalled()
-      expect(spy.mock.calls[0][0].linkedIds).toBeUndefined()
+      expect(spy.mock.calls.map(([options]) => options.linkedIds)).toEqual([undefined, undefined])
     })
 
     it('performs no lookup without the ontology', async () => {
