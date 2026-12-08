@@ -199,6 +199,11 @@ describe('getEntityIdsMatching', () => {
     expect(lastCall().size).toBe(1000)
   })
 
+  it('counts no total, since only the ids are read', async () => {
+    await elasticsearch.getEntityIdsMatching({ indices: ['banana-papers'], query: 'Greenville', size: 100 })
+    expect(lastCall().body.track_total_hits).toBe(false)
+  })
+
   it('tolerates a project whose entities index does not exist', async () => {
     await elasticsearch.getEntityIdsMatching({ indices: ['banana-papers'], query: 'Greenville', size: 1000 })
     expect(lastCall().ignore_unavailable).toBe(true)
