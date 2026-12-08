@@ -31,6 +31,7 @@ import ProjectLabel from '@/components/Project/ProjectLabel'
 import VersionNumber from '@/components/VersionNumber'
 import { useBreakpoints } from '@/composables/useBreakpoints'
 import { useCore } from '@/composables/useCore'
+import { useFeatures } from '@/composables/useFeatures'
 import { useMode } from '@/composables/useMode'
 import { useSearchNav } from '@/composables/useSearchNav'
 import { SIZE } from '@/enums/sizes'
@@ -43,6 +44,7 @@ const { width } = useElementSize(element)
 const core = useCore()
 const { searchRoute, isSearchChildRoute } = useSearchNav()
 const { isServer } = useMode()
+const { isExperimental } = useFeatures()
 const { breakpointDown } = useBreakpoints()
 const { t } = useI18n()
 
@@ -222,6 +224,7 @@ defineExpose({
               {{ t('appSidebar.savedSearches') }}
             </app-sidebar-section-entry>
             <app-sidebar-section-entry
+              v-if="isExperimental()"
               :icon="IPhStack"
               :to="{ name: 'entity.list' }"
             >
