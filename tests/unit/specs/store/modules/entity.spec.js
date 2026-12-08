@@ -378,6 +378,21 @@ describe('useEntityStore', () => {
       ])
     })
 
+    it('keeps an edge once when it links two cards of the page', async () => {
+      const job = employment('job-1', 'NK-1', 'co-1')
+      edges.mockResolvedValue(edgeBuckets({ ftm_employee: { 'NK-1': [job] }, ftm_employer: { 'co-1': [job] } }))
+      const store = await searched([jane, acme])
+      expect(store.edgeHits).toEqual([job])
+    })
+
+    it('keeps the same edge once in each project', async () => {
+      const job = employment('job-1', 'NK-1', 'co-1')
+      const flowera = employment('job-1', 'NK-1', 'co-1', 'flowera.entities')
+      edges.mockResolvedValue(edgesOf('NK-1', [job, flowera]))
+      const store = await searched()
+      expect(store.edgeHits).toEqual([job, flowera])
+    })
+
     it('reads the other end when the card is the target', async () => {
       edges.mockResolvedValue(edgeBuckets({ ftm_employer: { 'co-1': [employment('job-1', 'NK-1', 'co-1')] } }))
       lookup.mockResolvedValue(response([jane]))
