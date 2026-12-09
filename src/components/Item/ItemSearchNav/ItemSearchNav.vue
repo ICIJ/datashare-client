@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import IPhCaretLeft from '~icons/ph/caret-left'
 import IPhCaretRight from '~icons/ph/caret-right'
 
-import DocumentSearchNavItem from './DocumentSearchNavItem'
+import ItemSearchNavItem from './ItemSearchNavItem'
 
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
 
@@ -40,16 +40,16 @@ wheneverRouteActionShortcut('goToNextDocument', () => {
 </script>
 
 <template>
-  <div class="document-search-nav">
+  <div class="item-search-nav">
     <slot>
-      <document-search-nav-item
+      <item-search-nav-item
         :icon="IPhCaretLeft"
         :label="t('documentSearchNavItem.previous')"
         :disabled="disabledPrevious"
         :tooltip-placement="tooltipPlacement"
         @click="$emit('previous')"
       />
-      <document-search-nav-item
+      <item-search-nav-item
         :icon="IPhCaretRight"
         :label="t('documentSearchNavItem.next')"
         :disabled="disabledNext"
@@ -61,7 +61,7 @@ wheneverRouteActionShortcut('goToNextDocument', () => {
 </template>
 
 <style lang="scss" scoped>
-.document-search-nav {
+.item-search-nav {
   display: inline-flex;
   padding: $spacer-xxs;
   border-radius: var(--bs-border-radius);

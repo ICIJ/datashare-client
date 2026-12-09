@@ -1,9 +1,9 @@
-import DocumentSearchNav from '@/components/Document/DocumentSearchNav/DocumentSearchNav'
+import ItemSearchNav from '@/components/Item/ItemSearchNav/ItemSearchNav'
 import { PLACEMENT } from '@/enums/placements'
 
 export default {
-  title: 'Components/Document/DocumentSearchNav/DocumentSearchNav',
-  component: DocumentSearchNav,
+  title: 'Components/Item/ItemSearchNav/ItemSearchNav',
+  component: ItemSearchNav,
   tags: ['autodocs'],
   args: {
     disabledPrevious: false,

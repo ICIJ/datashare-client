@@ -22,7 +22,7 @@ defineProps({
 
 <template>
   <button-icon
-    class="document-search-nav-item"
+    class="item-search-nav-item"
     variant="outline-secondary"
     :tooltip-placement="tooltipPlacement"
     :icon-left="icon"
@@ -35,7 +35,7 @@ defineProps({
 </template>
 
 <style lang="scss" scoped>
-.document-search-nav-item {
+.item-search-nav-item {
   --bs-btn-color: var(--bs-secondary-text-emphasis);
   --bs-btn-border-color: transparent;
   --bs-btn-hover-bg: var(--bs-primary);

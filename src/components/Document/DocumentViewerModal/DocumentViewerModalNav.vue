@@ -1,5 +1,5 @@
 <script setup>
-import DocumentSearchNav from '@/components/Document/DocumentSearchNav/DocumentSearchNav'
+import ItemSearchNav from '@/components/Item/ItemSearchNav/ItemSearchNav'
 import { useSearchNav } from '@/composables/useSearchNav'
 
 const document = defineModel('document', { type: Object, required: true })
@@ -17,7 +17,7 @@ const next = async () => {
 
 <template>
   <div class="document-viewer-modal-nav text-center">
-    <document-search-nav
+    <item-search-nav
       v-if="isDocumentInPage"
       class="border"
       :disabled-previous="disabledPrevious"
