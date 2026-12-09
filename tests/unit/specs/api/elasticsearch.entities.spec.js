@@ -155,7 +155,7 @@ describe('getEdgesTo', () => {
     entityIds: ['NK-1'],
     types: ['Employment', 'Ownership'],
     properties: ['ftm_employee', 'ftm_employer'],
-    sizePerEntity: 50,
+    sizePerRow: 50,
     ...options
   })
 
