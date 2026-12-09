@@ -19,6 +19,11 @@ const MAX_EDGES = 1000
 // Employment edge holds both ids.
 const MAX_LINKED_MATCHES = 100
 
+// A field, a negation or a boolean operator: the lookup ids are OR'ed with the whole query, so
+// `-acme` would find whatever links to the entities not matching "acme". Only plain free text
+// (wildcards and quoted phrases included) is looked up through links.
+const QUERY_OPERATOR = /(^|\s)[-+!]|:|\b(AND|OR|NOT)\b|&&|\|\|/
+
 /**
  * The entities list: a cross-project search over the `<project>.entities` indices.
  *
@@ -105,7 +110,7 @@ export const useEntityStore = defineStore('entity', () => {
    * Address, not the city.
    */
   const linkedMatches = async () => {
-    if (isBlankEntityQuery(query.value)) return {}
+    if (isBlankEntityQuery(query.value) || QUERY_OPERATOR.test(query.value)) return {}
     await useStructuredEntityModelStore().fetchOnce()
     const linkProperties = linkPropertyNames().map(property => `ftm_${property}`)
     if (!linkProperties.length) return {}
