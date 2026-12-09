@@ -295,6 +295,22 @@ describe('useEntityStore', () => {
       expect(spy.mock.calls.map(([options]) => options.linkedIds)).toEqual([undefined, undefined])
     })
 
+    // The lookup ids are OR'ed with the whole query: `-acme` would find whatever links to the
+    // entities not matching "acme".
+    it('performs no lookup for a fielded, negated or boolean query', async () => {
+      for (const query of ['-acme', 'entityType:Person', 'acme AND bank', 'NOT acme', '!acme']) {
+        await searched(query)
+      }
+      expect(matching).not.toHaveBeenCalled()
+    })
+
+    it('still looks up a wildcard, a quoted phrase or a hyphenated name', async () => {
+      await searched('acm*')
+      await searched('"acme holdings"')
+      await searched('Jean-Pierre')
+      expect(matching).toHaveBeenCalledTimes(3)
+    })
+
     it('performs no lookup without the ontology', async () => {
       useStructuredEntityModelStore().fetchOnce.mockResolvedValue(null)
       await searched('Greenville')
