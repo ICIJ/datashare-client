@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ButtonIcon } from '@icij/murmur'
 import isNil from 'lodash/isNil'
 import iteratee from 'lodash/iteratee'
@@ -16,10 +16,12 @@ import searchError from '@/assets/images/illustrations/app-modal-alert-naming-li
 import searchErrorDark from '@/assets/images/illustrations/app-modal-alert-naming-dark.svg'
 import EntityEntriesList from '@/components/Entity/EntityEntries/EntityEntriesList'
 import EntityToolbar from '@/components/Entity/EntityToolbar/EntityToolbar'
+import ItemSearchNav from '@/components/Item/ItemSearchNav/ItemSearchNav'
 import EmptyState from '@/components/EmptyState/EmptyState'
 import PageContainer from '@/components/PageContainer/PageContainer'
 import { hitProject } from '@/api/elasticsearch'
 import { useCore } from '@/composables/useCore'
+import { useToast } from '@/composables/useToast'
 import { useUrlPageParam } from '@/composables/useUrlPageParam'
 import { useUrlParam } from '@/composables/useUrlParam'
 import { useViews } from '@/composables/useViews'
@@ -30,6 +32,8 @@ import { useAppStore } from '@/store/modules'
 
 const { t } = useI18n()
 const route = useRoute()
+const router = useRouter()
+const { toast } = useToast()
 const { core } = useCore()
 const appStore = useAppStore()
 const entityStore = useEntityStore()
@@ -51,7 +55,8 @@ const ENTITY_LIST_ROUTE = Object.freeze({ name: 'entity.list' })
 // Only the parameters this page owns, and joined into a string rather than collected into an
 // array: a getter returning a fresh array is a new identity on every route change, so watch fires
 // even when every value is unchanged.
-const watchedQuery = computed(() => JSON.stringify(LIST_QUERY_KEYS.map(key => route.query[key])))
+const listQueryKey = query => JSON.stringify(LIST_QUERY_KEYS.map(key => query[key]))
+const watchedQuery = computed(() => listQueryKey(route.query))
 
 // Derived from the string above, so it keeps its identity while only the open entity changes:
 // every card link built from it stays the same object and no card re-renders for nothing.
@@ -140,9 +145,79 @@ function refresh() {
 const isListRoute = computed(() => route.name === 'entity.list')
 const isEntityRoute = computed(() => route.name === 'entity.view')
 
+// The list query a page crossing is about to navigate to: it already loaded that page, so that
+// route change must not search it again. Keyed on the query, not a boolean, so a navigation that
+// never lands cannot swallow a later, unrelated change.
+let skipQuery = null
+
 // The route renders this view and this view asks the store: nothing else triggers the first load.
 onMounted(refresh)
-watch(watchedQuery, refresh)
+watch(watchedQuery, (value) => {
+  const skip = value === skipQuery
+  skipQuery = null
+  if (!skip) {
+    refresh()
+  }
+})
+
+// Where the open entity sits in the page, then in the whole result list. -1 when it is not on the
+// page (deep link, linked entity, list still loading): there is nothing to step from then.
+const openPagePosition = computed(() => {
+  const { project, id } = route.params
+  return entries.value.findIndex(entry => entry.project === project && entry.hit._id === id)
+})
+const openPosition = computed(() => (openPagePosition.value < 0 ? -1 : entityStore.from + openPagePosition.value))
+
+const isCrossing = ref(false)
+
+/**
+ * Opens the entity at `position` in the whole result list. Inside the page it is a navigation;
+ * past an edge the store loads that page first, in one search, as document search does.
+ */
+async function goToPosition(position) {
+  if (isCrossing.value || position < 0 || position >= entityStore.total) {
+    return
+  }
+  const neighbour = entries.value[position - entityStore.from]
+  if (neighbour) {
+    return router.push(neighbour.to)
+  }
+  isCrossing.value = true
+  // The user may open another entity, search or go back while the page loads: then the URL, not
+  // this crossing, says what to show.
+  const path = route.fullPath
+  const perPage = entityStore.perPage
+  const targetPage = Math.floor(position / perPage) + 1
+  try {
+    entityStore.from = (targetPage - 1) * perPage
+    await entityStore.search()
+    if (entityStore.error) {
+      throw entityStore.error
+    }
+    if (route.fullPath !== path) {
+      return refresh()
+    }
+    const entry = entries.value[position - entityStore.from]
+    // The results shrank since the page was counted: no entity there, back to the page of the URL.
+    if (!entry) {
+      return refresh()
+    }
+    const query = { ...listQuery.value, page: String(targetPage) }
+    skipQuery = listQueryKey(query)
+    // A guard or another navigation can stop this one: the list goes back to the page the URL names.
+    if (await router.push({ ...entry.to, query })) {
+      skipQuery = null
+      refresh()
+    }
+  }
+  catch {
+    toast.error(t('entity.view.navigationError'))
+    refresh()
+  }
+  finally {
+    isCrossing.value = false
+  }
+}
 
 // Updated by the results column, which gets it from its DocumentFloating: whether the list and
 // the open entity fit side by side.
@@ -159,7 +234,8 @@ const entriesDisplay = computed(() => {
 const isEndDisplay = computed(() => entriesDisplay.value === ENTRIES_DISPLAY.END)
 
 const isLoading = computed(() => !entityStore.isReady)
-const isErrored = computed(() => !isLoading.value && !!entityStore.error)
+// A failed page crossing is told in a toast: the error page would unmount the open entity.
+const isErrored = computed(() => !isLoading.value && !isCrossing.value && !!entityStore.error)
 const isEmpty = computed(() => isListRoute.value && !isLoading.value && !isErrored.value && !entries.value.length)
 
 // The spec asks for the message, not a stack: an "it broke" illustration leaves a user with
@@ -213,14 +289,30 @@ const errorMessage = computed(() => entityStore.error?.message ?? String(entityS
     >
       <router-view v-slot="{ Component }">
         <component :is="Component">
-          <template #header-start>
+          <template
+            v-if="isEndDisplay"
+            #header-start
+          >
             <button-icon
-              v-if="isEndDisplay"
               class="entity__back ps-0"
               :icon-left="IPhCaretLeft"
               :label="t('entity.backToList')"
               :to="{ ...ENTITY_LIST_ROUTE, query: listQuery }"
               variant="link"
+            />
+          </template>
+          <template
+            v-if="openPosition > -1 || isCrossing"
+            #nav
+          >
+            <item-search-nav
+              :disabled-previous="isCrossing || openPosition === 0"
+              :disabled-next="isCrossing || openPosition === entityStore.total - 1"
+              :previous-label="t('entity.view.previous')"
+              :next-label="t('entity.view.next')"
+              tooltip-placement="bottom"
+              @previous="goToPosition(openPosition - 1)"
+              @next="goToPosition(openPosition + 1)"
             />
           </template>
         </component>
