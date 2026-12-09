@@ -298,7 +298,7 @@ describe('useEntityStore', () => {
     // The lookup ids are OR'ed with the whole query: `-acme` would find whatever links to the
     // entities not matching "acme".
     it('performs no lookup for a fielded, negated or boolean query', async () => {
-      for (const query of ['-acme', 'entityType:Person', 'acme AND bank', 'NOT acme', '!acme']) {
+      for (const query of ['-acme', 'entityType:Person', 'acme AND bank', 'NOT acme', '!acme', '(-acme)', 'acme (-bank)']) {
         await searched(query)
       }
       expect(matching).not.toHaveBeenCalled()
