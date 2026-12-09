@@ -91,19 +91,35 @@ describe('searchEntities', () => {
       bool: {
         should: [
           { query_string: { query: 'Greenville', default_field: 'propertiesAll' } },
-          { terms: { 'properties.ftm_addressEntity': ['addr-1'], 'boost': 0 } },
-          { terms: { 'properties.ftm_owner': ['addr-1'], 'boost': 0 } }
+          {
+            bool: {
+              should: [
+                { terms: { 'properties.ftm_addressEntity': ['addr-1'] } },
+                { terms: { 'properties.ftm_owner': ['addr-1'] } }
+              ],
+              minimum_should_match: 1,
+              must_not: [{ terms: { entityType: [] } }],
+              boost: 0
+            }
+          }
         ],
         minimum_should_match: 1
       }
     })
   })
 
+  // An Ownership holds its owner like an Asset does: without the exclusion, searching a company
+  // lists the edges it owns through as if they were entities linking to it.
+  it('keeps the edge types out of the link clauses', async () => {
+    await elasticsearch.searchEntities({ indices: ['banana-papers'], query: 'Northbay', linkedIds: ['co-1'], linkProperties: ['ftm_owner'], edgeTypes: ['Ownership'] })
+    expect(lastCall().body.query.bool.should[1].bool.must_not).toEqual([{ terms: { entityType: ['Ownership'] } }])
+  })
+
   // A terms clause scores a constant 1, more than a weak text match: without the zero boost an
   // entity linking to a match could rank above a direct match.
   it('ranks the entities matching through a link after the direct matches', async () => {
     await elasticsearch.searchEntities({ indices: ['banana-papers'], query: 'Greenville', linkedIds: ['addr-1'], linkProperties: ['ftm_addressEntity'] })
-    expect(lastCall().body.query.bool.should[1].terms.boost).toBe(0)
+    expect(lastCall().body.query.bool.should[1].bool.boost).toBe(0)
   })
 
   it('keeps the plain text match without a linked id', async () => {

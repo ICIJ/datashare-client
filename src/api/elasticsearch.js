@@ -316,9 +316,11 @@ export function datasharePlugin(Client) {
    * @param {string[]} [options.linkedIds=[]] - Ids of entities matching the query: an entity
    * holding one of them in a link property matches too, below the direct matches
    * @param {string[]} [options.linkProperties=[]] - The namespaced link properties, e.g. `ftm_owner`
+   * @param {string[]} [options.edgeTypes=[]] - The edge schemata (Ownership), never a match through a
+   * link: some share a link property name with an entity schema
    * @returns {Promise<Object>} The raw elasticsearch response
    */
-  Client.prototype.searchEntities = function ({ indices = [], query = '', from = 0, perPage = 25, sort = null, linkedIds = [], linkProperties = [] } = {}) {
+  Client.prototype.searchEntities = function ({ indices = [], query = '', from = 0, perPage = 25, sort = null, linkedIds = [], linkProperties = [], edgeTypes = [] } = {}) {
     const body = bodybuilder().from(from).size(perPage)
     if (isBlankEntityQuery(query)) {
       body.query('match_all', {})
@@ -326,8 +328,11 @@ export function datasharePlugin(Client) {
     else if (linkedIds.length && linkProperties.length) {
       // Zero boost: a terms clause scores a constant 1, more than a weak text match, so the
       // entities matching only through a link would otherwise rank above the direct matches.
-      const links = linkProperties.map(key => ({ terms: { [`properties.${key}`]: linkedIds, boost: 0 } }))
-      body.query('bool', { should: [entityQueryString(query), ...links], minimum_should_match: 1 })
+      // The edges are left out: an Ownership holds an `owner` like an Asset does, so searching a
+      // company would otherwise list the edges it owns through.
+      const should = linkProperties.map(key => ({ terms: { [`properties.${key}`]: linkedIds } }))
+      const links = { bool: { should, minimum_should_match: 1, must_not: [{ terms: { entityType: edgeTypes } }], boost: 0 } }
+      body.query('bool', { should: [entityQueryString(query), links], minimum_should_match: 1 })
     }
     else {
       body.query('query_string', entityQueryString(query).query_string)
