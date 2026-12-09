@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 
 import { IndexedDocument, letData } from '~tests/unit/es_utils'
@@ -43,6 +43,8 @@ vi.mock('@/api/apiInstance', async (importOriginal) => {
 describe('FilterTypeRecommendedBy.vue', () => {
   const { index, es } = esConnectionHelper.build()
   let core, wrapper, recommendedStore, searchStore
+
+  enableAutoUnmount(afterEach)
 
   beforeAll(async () => {
     await letData(es).have(new IndexedDocument('01', index)).commit()
