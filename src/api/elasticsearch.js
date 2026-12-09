@@ -342,20 +342,26 @@ export function datasharePlugin(Client) {
    * @param {string[]} [options.entityIds=[]] - The entity ids an end must hold
    * @param {string[]} [options.types=[]] - The edge schema names
    * @param {string[]} [options.properties=[]] - The namespaced end properties, e.g. `ftm_employee`
-   * @param {number} [options.sizePerEntity=0] - How many edges to return at most for each entity
-   *   and end property
+   * @param {number} [options.sizePerEntity=0] - How many edges to return at most for each project,
+   *   entity, end property and edge type
    * @returns {Promise<Object>} The raw elasticsearch response: the edges sit in the `top_hits` of
    *   one bucket per project (`projects`), then per end property, keyed by the property, then per
-   *   entity id
+   *   entity id, then per edge type (`types`)
    */
   Client.prototype.getEdgesTo = function ({ indices = [], entityIds = [], types = [], properties = [], sizePerEntity = 0 } = {}) {
     const should = properties.map(key => ({ terms: { [`properties.${key}`]: entityIds } }))
     const query = { bool: { filter: [{ terms: { entityType: types } }], should, minimum_should_match: 1 } }
-    // One bucket per entity rather than one capped list for all of them: a very connected entity
-    // cannot take the edges of the others. Per project first, since FtM ids repeat across projects.
+    // One bucket per row of a card rather than one capped list for the page: a very connected
+    // entity cannot take the edges of the others. Per project first, since FtM ids repeat across
+    // projects, and per edge type last, since edge schemata share end properties (`organization`
+    // for Directorship and Membership).
+    const byType = {
+      terms: { field: 'entityType', size: types.length },
+      aggs: { edges: { top_hits: { size: sizePerEntity, sort: [{ entityId: 'asc' }] } } }
+    }
     const byEnd = Object.fromEntries(properties.map(key => [key, {
       terms: { field: `properties.${key}`, include: entityIds, size: entityIds.length },
-      aggs: { edges: { top_hits: { size: sizePerEntity, sort: [{ entityId: 'asc' }] } } }
+      aggs: { types: byType }
     }]))
     const aggs = { projects: { terms: { field: '_index', size: indices.length }, aggs: byEnd } }
     return this._search({

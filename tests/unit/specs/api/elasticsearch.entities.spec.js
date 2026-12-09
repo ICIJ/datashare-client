@@ -187,12 +187,18 @@ describe('getEdgesTo', () => {
   // Every edge scores the same: without a sort, which edges an entity keeps past the cap would
   // change from one load to the next.
   // FtM ids repeat across projects: without the project level, the same entity in two projects
-  // would share one bucket and its cap.
-  it('caps the edges of each entity in each project on every end property, always the same ones', async () => {
+  // would share one bucket and its cap. Edge schemata share end properties (`organization` for
+  // Directorship and Membership): without the type level, one row could take the cap of another.
+  it('caps the edges of each row of each entity in each project, always the same ones', async () => {
     await edgesTo({ indices: ['banana-papers', 'flowera'], entityIds: ['NK-1', 'NK-2'] })
     const bucket = field => ({
       terms: { field, include: ['NK-1', 'NK-2'], size: 2 },
-      aggs: { edges: { top_hits: { size: 50, sort: [{ entityId: 'asc' }] } } }
+      aggs: {
+        types: {
+          terms: { field: 'entityType', size: 2 },
+          aggs: { edges: { top_hits: { size: 50, sort: [{ entityId: 'asc' }] } } }
+        }
+      }
     })
     expect(lastCall().body.aggs).toEqual({
       projects: {

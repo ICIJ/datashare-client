@@ -264,12 +264,17 @@ describe('useEntityStore', () => {
     const employment = (id, employee, employer, index) => entityHit(id, 'Employment', { ftm_employee: [employee], ftm_employer: [employer] }, index)
 
     // The edges response: one bucket per project, then per entity id of the page on each end
-    // property, each bucket holding the edges of that project whose end is that id.
+    // property, then per edge type, each bucket holding the edges of that project and type whose
+    // end is that id.
     const edgeBuckets = (byProperty = {}) => {
       const allHits = Object.values(byProperty).flatMap(byId => Object.values(byId).flat())
       const indices = [...new Set(allHits.map(hit => hit._index))]
+      const typeBuckets = (hits) => {
+        const types = [...new Set(hits.map(hit => hit._source.entityType))]
+        return types.map(type => ({ key: type, edges: { hits: { hits: hits.filter(hit => hit._source.entityType === type) } } }))
+      }
       const idBuckets = (byId, index) => Object.entries(byId).map(([key, hits]) => {
-        return { key, edges: { hits: { hits: hits.filter(hit => hit._index === index) } } }
+        return { key, types: { buckets: typeBuckets(hits.filter(hit => hit._index === index)) } }
       })
       const project = index => ({
         key: index,
@@ -385,6 +390,15 @@ describe('useEntityStore', () => {
       expect(store.reverseLinks('banana-papers', 'NK-1')).toEqual([
         { key: 'Employment.employer', edgeType: 'Employment', property: 'employer', linked: [blueRiver] }
       ])
+    })
+
+    // Each edge type sharing an end gets its own bucket, so its own cap: the store reads them all.
+    it('reads the edges of every edge type sharing an end', async () => {
+      const job = employment('job-1', 'NK-1', 'co-1')
+      const membership = entityHit('member-1', 'Membership', { ftm_employee: ['NK-1'], ftm_employer: ['co-2'] })
+      edges.mockResolvedValue(edgesOf('NK-1', [job, membership]))
+      const store = await searched()
+      expect(store.edgeHits).toEqual([job, membership])
     })
 
     it('asks for no edge when no hit of the page has an entity id', async () => {

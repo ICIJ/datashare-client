@@ -9,11 +9,12 @@ import { elasticsearch, entitiesIndex, hitProject } from '@/api/elasticsearch'
 import { edgeSchemata, linkedEntityIds } from '@/composables/useEntityProperties'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 
-// The edges read for each project, entity id and end property (an entity can sit on several ends: employee,
-// director, owner), within elasticsearch's default top_hits cap of 100. A row shows three links and
-// lists the rest on hover; past 10 edges, a card does not say that some are left out. On a page of
-// 100 very connected entities the far ends can exceed the 10000 ids the linked lookup returns, and
-// the rows past it stay empty: lower this cap or page the lookup if that shows up.
+// The edges read for each row of a card: per project, entity id, end property (an entity can sit
+// on several ends: employee, director, owner) and edge type, within elasticsearch's default
+// top_hits cap of 100. A row shows three links and lists the rest on hover; past 10 edges, it does
+// not say that some are left out. On a page of 100 very connected entities the far ends can exceed
+// the 10000 ids the linked lookup returns, and the rows past it stay empty: lower this cap or page
+// the lookup if that shows up.
 const MAX_EDGES_PER_CARD = 10
 
 /**
@@ -137,6 +138,7 @@ export const useEntityStore = defineStore('entity', () => {
       if (request !== latestRequest) return []
       const projects = result?.aggregations?.projects?.buckets ?? []
       const buckets = projects.flatMap(project => properties.flatMap(key => project[key]?.buckets ?? []))
+        .flatMap(bucket => bucket.types.buckets)
       // An edge between two cards of the page sits in a bucket of each. The index is part of the
       // key: FtM ids are deterministic, so one dataset loaded into two projects repeats them.
       edgeHits.value = uniqBy(buckets.flatMap(bucket => bucket.edges.hits.hits), hit => `${hit._index}/${hit._id}`)
