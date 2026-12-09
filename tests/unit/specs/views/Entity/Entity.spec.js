@@ -16,6 +16,12 @@ import { elasticsearch } from '@/api/elasticsearch'
 import { apiInstance as api } from '@/api/apiInstance'
 import { useEntityStore } from '@/store/modules/entity'
 import { useAppStore } from '@/store/modules'
+import ItemSearchNav from '@/components/Item/ItemSearchNav/ItemSearchNav'
+
+const mockToast = { success: vi.fn(), error: vi.fn() }
+vi.mock('@/composables/useToast', () => ({
+  useToast: () => ({ toast: mockToast })
+}))
 
 const hit = (id, index = 'banana-papers.entities') => ({
   _id: id,
@@ -36,7 +42,7 @@ const response = (hits = [], total = hits.length) => ({ hits: { hits, total: { v
  * waits for the mount-time refresh. Asserting before that settles would describe a DOM the store
  * has already moved past.
  */
-const mountView = async ({ hits = [], total = null, reject = null, query = {}, params = null, ontologyFails = false } = {}) => {
+const mountView = async ({ hits = [], total = null, reject = null, query = {}, params = null, ontologyFails = false, pages = null } = {}) => {
   // createPinia() before useAll(): Core.pinia is a module-level singleton, so without it the
   // ontology store caches across cases in this file and every case after the first sees no fetch.
   const core = CoreSetup.init().createPinia().useAll().useRouterWithoutGuards()
@@ -55,6 +61,10 @@ const mountView = async ({ hits = [], total = null, reject = null, query = {}, p
   const search = vi.spyOn(elasticsearch, 'searchEntities')
   if (reject) {
     search.mockRejectedValue(reject)
+  }
+  else if (pages) {
+    // One page per `from`, for the cases crossing a page edge.
+    search.mockImplementation(({ from }) => pages(from))
   }
   else {
     search.mockResolvedValue(response(hits, total ?? hits.length))
@@ -223,6 +233,13 @@ describe('Entity.vue', () => {
     expect(wrapper.find('.entity__back').attributes('href')).toMatch(/\/entities\?q=jane$/)
   })
 
+  it('leaves no header row when the panel shares the width with an entity off the page', async () => {
+    const params = { project: 'banana-papers', id: 'ftm_NK-9' }
+    const { wrapper } = await mountView({ hits: [hit('ftm_NK-1')], params })
+    await wrapper.findComponent(DocumentFloating).vm.$emit('update:enoughSpace', true)
+    expect(wrapper.find('.entity-view__header').exists()).toBe(false)
+  })
+
   it('puts the back button in the panel header', async () => {
     const params = { project: 'banana-papers', id: 'ftm_NK-1' }
     const { wrapper } = await mountView({ hits: [hit('ftm_NK-1')], params })
@@ -322,5 +339,155 @@ describe('Entity.vue', () => {
     const { wrapper } = await mountView()
     await wrapper.findComponent(EntityToolbar).vm.$emit('update:toggleSettings', true)
     expect(useAppStore().settings.closed).toBe(false)
+  })
+
+  describe('navigation between entities', () => {
+    const hits = (from, to) => Array.from({ length: to - from }, (_, i) => hit(`ftm_NK-${from + i + 1}`))
+    const open = id => ({ project: 'banana-papers', id })
+    const nav = wrapper => wrapper.findComponent(ItemSearchNav)
+
+    beforeEach(() => mockToast.error.mockClear())
+
+    it('shows the navigation for an entity of the page', async () => {
+      const { wrapper } = await mountView({ hits: hits(0, 3), params: open('ftm_NK-2') })
+      expect(nav(wrapper).exists()).toBe(true)
+    })
+
+    it('hides it for an entity that is not on the page', async () => {
+      const { wrapper } = await mountView({ hits: hits(0, 3), params: open('ftm_NK-9') })
+      expect(nav(wrapper).exists()).toBe(false)
+    })
+
+    it('opens the previous entity of the page without a request', async () => {
+      const { wrapper, core, search } = await mountView({ hits: hits(0, 3), params: open('ftm_NK-2') })
+      // The panel fetched once on mount, before the list loaded: only the step is measured here.
+      elasticsearch.getEntityById.mockClear()
+      await nav(wrapper).vm.$emit('previous')
+      await settle()
+      expect(core.router.currentRoute.value.params.id).toBe('ftm_NK-1')
+      expect(search).toHaveBeenCalledTimes(1)
+      expect(elasticsearch.getEntityById).not.toHaveBeenCalled()
+    })
+
+    it('disables previous on the first entity of the first page', async () => {
+      const { wrapper } = await mountView({ hits: hits(0, 3), params: open('ftm_NK-1') })
+      expect(nav(wrapper).props('disabledPrevious')).toBe(true)
+      expect(nav(wrapper).props('disabledNext')).toBe(false)
+    })
+
+    it('disables next on the last entity of the results', async () => {
+      const { wrapper } = await mountView({ hits: hits(0, 3), params: open('ftm_NK-3') })
+      expect(nav(wrapper).props('disabledNext')).toBe(true)
+    })
+
+    // currentPerPage() never goes under 10, so a page edge needs ten hits.
+    const twoPages = from => Promise.resolve(response(hits(from, from + 10), 25))
+
+    it('opens the next page on its first entity with one search', async () => {
+      const query = { perPage: '10' }
+      const { wrapper, core, search } = await mountView({ pages: twoPages, query, params: open('ftm_NK-10') })
+      elasticsearch.getEntityById.mockClear()
+      await nav(wrapper).vm.$emit('next')
+      await settle()
+      expect(core.router.currentRoute.value.params.id).toBe('ftm_NK-11')
+      expect(core.router.currentRoute.value.query.page).toBe('2')
+      expect(search).toHaveBeenCalledTimes(2)
+      expect(elasticsearch.getEntityById).not.toHaveBeenCalled()
+    })
+
+    it('asks once on a double click', async () => {
+      const query = { perPage: '10' }
+      const { wrapper, search } = await mountView({ pages: twoPages, query, params: open('ftm_NK-10') })
+      nav(wrapper).vm.$emit('next')
+      nav(wrapper).vm.$emit('next')
+      await settle()
+      expect(search).toHaveBeenCalledTimes(2)
+    })
+
+    it('stays where the user went while the next page loads', async () => {
+      let release
+      const pages = from => (from === 10 ? new Promise(resolve => (release = resolve)) : twoPages(from))
+      const query = { perPage: '10' }
+      const { wrapper, core, search } = await mountView({ pages, query, params: open('ftm_NK-10') })
+      nav(wrapper).vm.$emit('next')
+      await flushPromises()
+      await core.router.push({ name: 'entity.view', params: open('ftm_NK-3'), query })
+      release(response(hits(10, 20), 25))
+      await settle()
+      expect(core.router.currentRoute.value.params.id).toBe('ftm_NK-3')
+      expect(search.mock.calls.at(-1)[0].from).toBe(0)
+    })
+
+    it('keeps the navigation, disabled, while the next page loads', async () => {
+      let release
+      const pages = from => (from === 10 ? new Promise(resolve => (release = resolve)) : twoPages(from))
+      const { wrapper } = await mountView({ pages, query: { perPage: '10' }, params: open('ftm_NK-10') })
+      nav(wrapper).vm.$emit('next')
+      await flushPromises()
+      expect(nav(wrapper).exists()).toBe(true)
+      expect(nav(wrapper).props('disabledPrevious')).toBe(true)
+      expect(nav(wrapper).props('disabledNext')).toBe(true)
+      release(response(hits(10, 20), 25))
+      await settle()
+    })
+
+    it('still searches a new query after a crossing whose navigation was aborted', async () => {
+      const query = { perPage: '10' }
+      const { wrapper, core, search } = await mountView({ pages: twoPages, query, params: open('ftm_NK-10') })
+      const removeGuard = core.router.beforeEach(to => to.params.id !== 'ftm_NK-11')
+      await nav(wrapper).vm.$emit('next')
+      await settle()
+      removeGuard()
+      const calls = search.mock.calls.length
+      await core.router.push({ name: 'entity.list', query: { ...query, q: 'jane' } })
+      await settle()
+      expect(search.mock.calls.length).toBeGreaterThan(calls)
+      expect(search.mock.calls.at(-1)[0].query).toBe('jane')
+    })
+
+    it('goes back to the page of the URL when the navigation to the next page is blocked', async () => {
+      const query = { perPage: '10' }
+      const { wrapper, core, search } = await mountView({ pages: twoPages, query, params: open('ftm_NK-10') })
+      core.router.beforeEach(to => to.params.id !== 'ftm_NK-11')
+      await nav(wrapper).vm.$emit('next')
+      await settle()
+      expect(core.router.currentRoute.value.params.id).toBe('ftm_NK-10')
+      expect(search.mock.calls.at(-1)[0].from).toBe(0)
+    })
+
+    it('keeps the open entity mounted when the next page cannot be loaded', async () => {
+      const pages = from => (from === 10 ? Promise.reject(new Error('boom')) : twoPages(from))
+      const { wrapper } = await mountView({ pages, query: { perPage: '10' }, params: open('ftm_NK-10') })
+      elasticsearch.getEntityById.mockClear()
+      const view = wrapper.findComponent(EntityView).vm.$.uid
+      await nav(wrapper).vm.$emit('next')
+      await settle()
+      expect(elasticsearch.getEntityById).not.toHaveBeenCalled()
+      expect(wrapper.findComponent(EntityView).vm.$.uid).toBe(view)
+      expect(wrapper.find('.entity-view__error').exists()).toBe(false)
+      expect(wrapper.find('.entity-view__caption').exists()).toBe(true)
+    })
+
+    it('goes back to the page of the URL, without an error, when the next page came back empty', async () => {
+      const pages = from => (from === 10 ? Promise.resolve(response([], 10)) : twoPages(from))
+      const query = { perPage: '10' }
+      const { wrapper, core, search } = await mountView({ pages, query, params: open('ftm_NK-10') })
+      mockToast.error.mockClear()
+      await nav(wrapper).vm.$emit('next')
+      await settle()
+      expect(core.router.currentRoute.value.params.id).toBe('ftm_NK-10')
+      expect(search.mock.calls.at(-1)[0].from).toBe(0)
+      expect(mockToast.error).not.toHaveBeenCalled()
+    })
+
+    it('tells the user when the next page cannot be loaded', async () => {
+      const pages = from => (from === 10 ? Promise.reject(new Error('boom')) : twoPages(from))
+      const query = { perPage: '10' }
+      const { wrapper, core } = await mountView({ pages, query, params: open('ftm_NK-10') })
+      await nav(wrapper).vm.$emit('next')
+      await settle()
+      expect(core.router.currentRoute.value.params.id).toBe('ftm_NK-10')
+      expect(mockToast.error).toHaveBeenCalledOnce()
+    })
   })
 })

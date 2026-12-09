@@ -18,6 +18,20 @@ const { disabledNext, disabledPrevious } = defineProps({
   tooltipPlacement: {
     type: String,
     default: 'top'
+  },
+  /**
+   * The previous button's label. Defaults to the document one.
+   */
+  previousLabel: {
+    type: String,
+    default: null
+  },
+  /**
+   * The next button's label. Defaults to the document one.
+   */
+  nextLabel: {
+    type: String,
+    default: null
   }
 })
 const { t } = useI18n()
@@ -44,14 +58,14 @@ wheneverRouteActionShortcut('goToNextDocument', () => {
     <slot>
       <item-search-nav-item
         :icon="IPhCaretLeft"
-        :label="t('documentSearchNavItem.previous')"
+        :label="previousLabel ?? t('documentSearchNavItem.previous')"
         :disabled="disabledPrevious"
         :tooltip-placement="tooltipPlacement"
         @click="$emit('previous')"
       />
       <item-search-nav-item
         :icon="IPhCaretRight"
-        :label="t('documentSearchNavItem.next')"
+        :label="nextLabel ?? t('documentSearchNavItem.next')"
         :disabled="disabledNext"
         :tooltip-placement="tooltipPlacement"
         @click="$emit('next')"
