@@ -112,7 +112,7 @@ export const useEntityStore = defineStore('entity', () => {
     try {
       const result = await elasticsearch.getEntityIdsMatching({ indices: projects.value, query: query.value, size: MAX_LINKED_MATCHES })
       const linkedIds = uniq((result?.hits?.hits ?? []).map(hit => hit._source?.entityId).filter(Boolean))
-      return { linkedIds, linkProperties }
+      return { linkedIds, linkProperties, edgeTypes: edgeSchemata().map(schema => schema.type) }
     }
     catch {
       // Deliberate fallback: the direct matches only, so the list still loads.

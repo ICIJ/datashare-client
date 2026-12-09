@@ -247,7 +247,8 @@ describe('useEntityStore', () => {
     const ONTOLOGY = {
       types: {
         Person: { name: 'Person', properties: { addressEntity: { label: 'Address', range: 'Address', stub: false } } },
-        Address: { name: 'Address', properties: {} }
+        Address: { name: 'Address', properties: {} },
+        Ownership: { name: 'Ownership', edge: { source: 'owner', target: 'asset' }, properties: {} }
       }
     }
 
@@ -280,6 +281,11 @@ describe('useEntityStore', () => {
     it('searches the entities linking to the matching ids', async () => {
       await searched('Greenville')
       expect(spy.mock.calls[0][0]).toMatchObject({ query: 'Greenville', linkedIds: ['addr-1'], linkProperties: ['ftm_addressEntity'] })
+    })
+
+    it('passes the edge types along with the link properties', async () => {
+      await searched('Greenville')
+      expect(spy.mock.calls[0][0].edgeTypes).toEqual(['Ownership'])
     })
 
     it('performs no lookup for a blank query', async () => {
