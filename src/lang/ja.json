@@ -219,6 +219,7 @@
       "project": "Project"
     },
     "moreProperties": "+ {n} properties | + {n} property | + {n} properties",
+    "moreLinks": "+ {n} more",
     "moreDocuments": "and {n} more documents | and {n} more document | and {n} more documents"
   },
   "entityPopoverInfo": {
