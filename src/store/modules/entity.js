@@ -11,10 +11,10 @@ import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityM
 
 // The edges read for each row of a card: per project, entity id, end property (an entity can sit
 // on several ends: employee, director, owner) and edge type, within elasticsearch's default
-// top_hits cap of 100. A row shows three links and lists the rest on hover; past 10 edges, it does
-// not say that some are left out. On a page of 100 very connected entities the far ends can exceed
-// the 10000 ids the linked lookup returns, and the rows past it stay empty: lower this cap or page
-// the lookup if that shows up.
+// top_hits cap of 100. A row shows three links, lists the rest on hover, and counts the edges past
+// the cap. On a page of 100 very connected entities the far ends can exceed the 10000 ids the
+// linked lookup returns, and the rows past it stay empty: lower this cap or page the lookup if
+// that shows up.
 const MAX_EDGES_PER_ROW = 10
 
 /**
@@ -37,6 +37,9 @@ export const useEntityStore = defineStore('entity', () => {
   const linkedHits = shallowRef([])
   // The edge entities (Employment, Ownership) pointing at the hits of the page. Shallow, likewise.
   const edgeHits = shallowRef([])
+  // How many edges each row of a card has in all, read from the buckets of the edges request: the
+  // row only holds the capped ones.
+  const edgeTotals = shallowRef({})
   // Read once per edge of every card: indexed here rather than searched through the ontology.
   const edgeSchemaByType = computed(() => keyBy(edgeSchemata(), 'type'))
 
@@ -57,6 +60,7 @@ export const useEntityStore = defineStore('entity', () => {
     isReady.value = true
     linkedHits.value = []
     edgeHits.value = []
+    edgeTotals.value = {}
   }
 
   const search = async () => {
@@ -137,11 +141,17 @@ export const useEntityStore = defineStore('entity', () => {
       })
       if (request !== latestRequest) return []
       const projects = result?.aggregations?.projects?.buckets ?? []
-      const buckets = projects.flatMap(project => properties.flatMap(key => project[key]?.buckets ?? []))
-        .flatMap(bucket => bucket.types.buckets)
+      const rowBuckets = projects.flatMap(project => properties.flatMap((property) => {
+        return (project[property]?.buckets ?? []).flatMap(idBucket => idBucket.types.buckets.map(typeBucket => ({
+          key: edgeTotalKey(project.key, property, idBucket.key, typeBucket.key),
+          total: typeBucket.doc_count,
+          hits: typeBucket.edges.hits.hits
+        })))
+      }))
+      edgeTotals.value = Object.fromEntries(rowBuckets.map(bucket => [bucket.key, bucket.total]))
       // An edge between two cards of the page sits in a bucket of each. The index is part of the
       // key: FtM ids are deterministic, so one dataset loaded into two projects repeats them.
-      edgeHits.value = uniqBy(buckets.flatMap(bucket => bucket.edges.hits.hits), hit => `${hit._index}/${hit._id}`)
+      edgeHits.value = uniqBy(rowBuckets.flatMap(bucket => bucket.hits), hit => `${hit._index}/${hit._id}`)
       return edgeHits.value
     }
     catch {
@@ -154,6 +164,10 @@ export const useEntityStore = defineStore('entity', () => {
    * The rows of entities linked to `entityId` through an edge of `project`: one per edge schema
    * and far end property, holding the resolved far entities. Unresolved far ends are dropped, and
    * so is a row left empty. The card orders them, by the label it gives them.
+   *
+   * `leftOut` counts the edges of the row the cap kept out: the row's total minus the edges read
+   * for it, never negative. It counts edges, not far entities: a left-out edge can lead to an
+   * entity the row already shows.
    */
   const reverseLinks = (project, entityId) => {
     const index = entitiesIndex(project)
@@ -161,13 +175,22 @@ export const useEntityStore = defineStore('entity', () => {
     for (const edge of edgeHits.value.filter(hit => hit._index === index)) {
       const far = farEnd(edge, entityId, edgeSchemaByType.value)
       if (!far) continue
-      const key = `${edge._source.entityType}.${far.property}`
-      rows[key] ??= { key, edgeType: edge._source.entityType, property: far.property, linked: [] }
+      const edgeType = edge._source.entityType
+      const key = `${edgeType}.${far.property}`
+      rows[key] ??= { key, edgeType, property: far.property, linked: [], read: 0, total: rowTotal(index, entityId, edgeType, far.property) }
+      rows[key].read++
       rows[key].linked.push(...far.ids.map(id => linkedHit(project, id)).filter(Boolean))
     }
     return Object.values(rows)
-      .map(row => ({ ...row, linked: uniq(row.linked) }))
+      .map(({ read, total, ...row }) => ({ ...row, linked: uniq(row.linked), leftOut: Math.max(0, total - read) }))
       .filter(row => row.linked.length)
+  }
+
+  // The bucket of a row is keyed by the card's own end of the edge, the one opposite `farProperty`.
+  const rowTotal = (index, entityId, edgeType, farProperty) => {
+    const schema = edgeSchemaByType.value[edgeType]
+    const nearProperty = farProperty === schema.source ? schema.target : schema.source
+    return edgeTotals.value[edgeTotalKey(index, `ftm_${nearProperty}`, entityId, edgeType)] ?? 0
   }
 
   /** The entity `entityId` links to, searched in the entities index of `project` only. */
@@ -197,6 +220,7 @@ export const useEntityStore = defineStore('entity', () => {
     isEmpty,
     linkedHits,
     edgeHits,
+    edgeTotals,
     search,
     reset,
     linkedHit,
@@ -204,6 +228,10 @@ export const useEntityStore = defineStore('entity', () => {
     reverseLinks
   }
 })
+
+function edgeTotalKey(index, property, entityId, edgeType) {
+  return [index, property, entityId, edgeType].join('/')
+}
 
 // The projects the hits come from, read from their `<project>.entities` index.
 function hitProjects(hits) {

@@ -96,6 +96,7 @@ const hasHidden = computed(() => hiddenCount.value > 0)
       :property="row.property"
       :title="row.title"
       :linked="row.linked"
+      :left-out="row.leftOut"
       :project="project"
     />
     <p
