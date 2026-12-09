@@ -186,15 +186,22 @@ describe('getEdgesTo', () => {
 
   // Every edge scores the same: without a sort, which edges an entity keeps past the cap would
   // change from one load to the next.
-  it('caps the edges of each entity on every end property, always the same ones', async () => {
-    await edgesTo({ entityIds: ['NK-1', 'NK-2'] })
+  // FtM ids repeat across projects: without the project level, the same entity in two projects
+  // would share one bucket and its cap.
+  it('caps the edges of each entity in each project on every end property, always the same ones', async () => {
+    await edgesTo({ indices: ['banana-papers', 'flowera'], entityIds: ['NK-1', 'NK-2'] })
     const bucket = field => ({
       terms: { field, include: ['NK-1', 'NK-2'], size: 2 },
       aggs: { edges: { top_hits: { size: 50, sort: [{ entityId: 'asc' }] } } }
     })
     expect(lastCall().body.aggs).toEqual({
-      ftm_employee: bucket('properties.ftm_employee'),
-      ftm_employer: bucket('properties.ftm_employer')
+      projects: {
+        terms: { field: '_index', size: 2 },
+        aggs: {
+          ftm_employee: bucket('properties.ftm_employee'),
+          ftm_employer: bucket('properties.ftm_employer')
+        }
+      }
     })
   })
 

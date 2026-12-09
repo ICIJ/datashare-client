@@ -263,14 +263,20 @@ describe('useEntityStore', () => {
 
     const employment = (id, employee, employer, index) => entityHit(id, 'Employment', { ftm_employee: [employee], ftm_employer: [employer] }, index)
 
-    // The edges response: one bucket per entity id of the page on each end property, each bucket
-    // holding the edges whose end is that id.
-    const edgeBuckets = (byProperty = {}) => ({
-      ...response(),
-      aggregations: Object.fromEntries(Object.entries(byProperty).map(([property, byId]) => [property, {
-        buckets: Object.entries(byId).map(([key, hits]) => ({ key, doc_count: hits.length, edges: { hits: { hits } } }))
-      }]))
-    })
+    // The edges response: one bucket per project, then per entity id of the page on each end
+    // property, each bucket holding the edges of that project whose end is that id.
+    const edgeBuckets = (byProperty = {}) => {
+      const allHits = Object.values(byProperty).flatMap(byId => Object.values(byId).flat())
+      const indices = [...new Set(allHits.map(hit => hit._index))]
+      const idBuckets = (byId, index) => Object.entries(byId).map(([key, hits]) => {
+        return { key, edges: { hits: { hits: hits.filter(hit => hit._index === index) } } }
+      })
+      const project = index => ({
+        key: index,
+        ...Object.fromEntries(Object.entries(byProperty).map(([property, byId]) => [property, { buckets: idBuckets(byId, index) }]))
+      })
+      return { ...response(), aggregations: { projects: { buckets: indices.map(project) } } }
+    }
 
     const edgesOf = (id, hits) => edgeBuckets({ ftm_employee: { [id]: hits } })
 
