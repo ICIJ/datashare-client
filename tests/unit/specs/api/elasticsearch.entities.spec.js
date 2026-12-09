@@ -179,7 +179,7 @@ describe('getEdgesTo', () => {
     expect(minimum).toBe(1)
   })
 
-  it('returns the edges in aggregations rather than hits', async () => {
+  it('asks for no top-level hit, since the edges come in the aggregations', async () => {
     await edgesTo()
     expect(lastCall().size).toBe(0)
   })
