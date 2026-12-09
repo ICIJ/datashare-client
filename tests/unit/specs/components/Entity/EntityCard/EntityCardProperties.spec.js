@@ -162,11 +162,12 @@ describe('EntityCardProperties.vue', () => {
     const acme = entityHit('co-1', 'Company', { ftm_name: ['Acme Holdings'] })
     const blueRiver = entityHit('co-2', 'Company', { ftm_name: ['Blue River Trading'] })
 
-    const mountJane = ({ edgeHits = [employment('job-1', 'co-1'), employment('job-2', 'co-2')], linkedHits = [address, acme, blueRiver] } = {}) => {
+    const mountJane = ({ edgeHits = [employment('job-1', 'co-1'), employment('job-2', 'co-2')], linkedHits = [address, acme, blueRiver], edgeTotals = {} } = {}) => {
       const core = CoreSetup.init().useAll().useRouterWithoutGuards()
       useStructuredEntityModelStore().model = ONTOLOGY
       const store = useEntityStore()
       store.edgeHits = edgeHits
+      store.edgeTotals = edgeTotals
       store.linkedHits = linkedHits
       return mount(EntityCardProperties, {
         global: { plugins: core.plugins },
@@ -178,6 +179,13 @@ describe('EntityCardProperties.vue', () => {
       const rows = mountJane().findAllComponents(EntityCardLinkEntry)
       const employer = rows.find(row => row.find('.card-properties-entry__label').text() === 'Employer (Employment)')
       expect(employer.find('.entity-card-link-entry__values').text()).toBe('Acme Holdings, Blue River Trading')
+    })
+
+    it('passes the count of links the cap left out to the reverse row', () => {
+      const edgeTotals = { 'banana-papers.entities/ftm_employee/NK-1/Employment': 12 }
+      const rows = mountJane({ edgeTotals }).findAllComponents(EntityCardLinkEntry)
+      const employer = rows.find(row => row.find('.card-properties-entry__label').text() === 'Employer (Employment)')
+      expect(employer.props('leftOut')).toBe(10)
     })
 
     it('lists the reverse rows after the direct link rows', () => {

@@ -76,6 +76,15 @@ describe('EntityCardLinkEntry.vue', () => {
     expect(mountEntry().findComponent(CardPropertiesEntry).props('icon')).toStrictEqual(family.icon)
   })
 
+  // The links the edges request left out were never loaded: a count, not captions.
+  it('counts the links left out after the values', () => {
+    expect(mountEntry(undefined, { leftOut: 23 }).find('.entity-card-link-entry__left-out').text()).toBe('+ 23 more')
+  })
+
+  it('shows no count when no link was left out', () => {
+    expect(mountEntry().find('.entity-card-link-entry__left-out').exists()).toBe(false)
+  })
+
   it('takes the given title over the derived label', () => {
     const wrapper = mountEntry(undefined, { title: 'Employer' })
     expect(wrapper.find('.card-properties-entry__label').text()).toBe('Employer')

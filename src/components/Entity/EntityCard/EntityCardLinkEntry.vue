@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
 import CardPropertiesEntry from '@/components/Card/CardPropertiesEntry'
@@ -40,9 +41,17 @@ const props = defineProps({
   title: {
     type: String,
     default: undefined
+  },
+  /**
+   * How many links of the row were never loaded: the edges a reverse row's cap left out.
+   */
+  leftOut: {
+    type: Number,
+    default: 0
   }
 })
 
+const { t } = useI18n()
 const route = useRoute()
 
 const label = computed(() => props.title ?? propertyLabel(props.entity?.entityType, props.property))
@@ -77,23 +86,30 @@ const hiddenCaptions = computed(() => captions.value.slice(MAX_VALUES).join(', '
     :icon="icon"
     label
   >
-    <span class="entity-card-link-entry__values d-block text-truncate">
-      <template
-        v-for="(link, position) in links"
-        :key="link.id"
-      >
-        <template v-if="position">, </template>
-        <router-link
-          :to="link.to"
-          class="entity-card-link-entry__link above-stretched-link"
-        >{{ link.caption }}</router-link>
-      </template>
+    <span class="d-flex">
+      <span class="entity-card-link-entry__values text-truncate">
+        <template
+          v-for="(link, position) in links"
+          :key="link.id"
+        >
+          <template v-if="position">, </template>
+          <router-link
+            :to="link.to"
+            class="entity-card-link-entry__link above-stretched-link"
+          >{{ link.caption }}</router-link>
+        </template>
+        <span
+          v-if="isCapped"
+          class="entity-card-link-entry__more above-stretched-link"
+          :title="allCaptions"
+          aria-hidden="true"
+        >&hellip;</span>
+      </span>
+      <!-- Outside the truncated values, so a long row never clips its count. -->
       <span
-        v-if="isCapped"
-        class="entity-card-link-entry__more above-stretched-link"
-        :title="allCaptions"
-        aria-hidden="true"
-      >&hellip;</span>
+        v-if="leftOut"
+        class="entity-card-link-entry__left-out flex-shrink-0 ps-1 text-secondary-emphasis"
+      >{{ t('entityCard.moreLinks', { n: leftOut }) }}</span>
     </span>
     <span
       v-if="isCapped"

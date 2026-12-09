@@ -271,7 +271,10 @@ describe('useEntityStore', () => {
       const indices = [...new Set(allHits.map(hit => hit._index))]
       const typeBuckets = (hits) => {
         const types = [...new Set(hits.map(hit => hit._source.entityType))]
-        return types.map(type => ({ key: type, edges: { hits: { hits: hits.filter(hit => hit._source.entityType === type) } } }))
+        return types.map((type) => {
+          const ofType = hits.filter(hit => hit._source.entityType === type)
+          return { key: type, doc_count: ofType.length, edges: { hits: { hits: ofType } } }
+        })
       }
       const idBuckets = (byId, index) => Object.entries(byId).map(([key, hits]) => {
         return { key, types: { buckets: typeBuckets(hits.filter(hit => hit._index === index)) } }
@@ -365,7 +368,7 @@ describe('useEntityStore', () => {
     it('groups the far ends of a card into rows', async () => {
       const store = await searched()
       expect(store.reverseLinks('banana-papers', 'NK-1')).toEqual([
-        { key: 'Employment.employer', edgeType: 'Employment', property: 'employer', linked: [acme, blueRiver] }
+        { key: 'Employment.employer', edgeType: 'Employment', property: 'employer', linked: [acme, blueRiver], leftOut: 0 }
       ])
     })
 
@@ -373,7 +376,7 @@ describe('useEntityStore', () => {
       edges.mockResolvedValue(edgesOf('NK-1', [employment('job-1', 'NK-1', 'co-1'), employment('job-2', 'NK-1', 'co-1')]))
       const store = await searched()
       expect(store.reverseLinks('banana-papers', 'NK-1')).toEqual([
-        { key: 'Employment.employer', edgeType: 'Employment', property: 'employer', linked: [acme] }
+        { key: 'Employment.employer', edgeType: 'Employment', property: 'employer', linked: [acme], leftOut: 0 }
       ])
     })
 
@@ -388,7 +391,7 @@ describe('useEntityStore', () => {
       const store = await searched([jane, acme])
       expect(store.edgeHits).toHaveLength(11)
       expect(store.reverseLinks('banana-papers', 'NK-1')).toEqual([
-        { key: 'Employment.employer', edgeType: 'Employment', property: 'employer', linked: [blueRiver] }
+        { key: 'Employment.employer', edgeType: 'Employment', property: 'employer', linked: [blueRiver], leftOut: 0 }
       ])
     })
 
@@ -421,12 +424,22 @@ describe('useEntityStore', () => {
       expect(store.edgeHits).toEqual([job, flowera])
     })
 
+    // The type bucket counts every edge of the row, while its top_hits holds at most the cap.
+    it('counts the edges of a row left out by the cap', async () => {
+      const result = edgesOf('NK-1', [employment('job-1', 'NK-1', 'co-1'), employment('job-2', 'NK-1', 'co-2')])
+      result.aggregations.projects.buckets[0].ftm_employee.buckets[0].types.buckets[0].doc_count = 25
+      edges.mockResolvedValue(result)
+      const store = await searched()
+      const [row] = store.reverseLinks('banana-papers', 'NK-1')
+      expect(row.leftOut).toBe(23)
+    })
+
     it('reads the other end when the card is the target', async () => {
       edges.mockResolvedValue(edgeBuckets({ ftm_employer: { 'co-1': [employment('job-1', 'NK-1', 'co-1')] } }))
       lookup.mockResolvedValue(response([jane]))
       const store = await searched([acme])
       expect(store.reverseLinks('banana-papers', 'co-1')).toEqual([
-        { key: 'Employment.employee', edgeType: 'Employment', property: 'employee', linked: [jane] }
+        { key: 'Employment.employee', edgeType: 'Employment', property: 'employee', linked: [jane], leftOut: 0 }
       ])
     })
 
