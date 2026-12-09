@@ -1,0 +1,162 @@
+<script setup>
+import { computed, ref, shallowRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+import IPhInfo from '~icons/ph/info'
+
+import searchEmpty from '@/assets/images/illustrations/search-empty-light.svg'
+import searchEmptyDark from '@/assets/images/illustrations/search-empty-dark.svg'
+import searchError from '@/assets/images/illustrations/app-modal-alert-naming-light.svg'
+import searchErrorDark from '@/assets/images/illustrations/app-modal-alert-naming-dark.svg'
+import AppPlaceholder from '@/components/AppPlaceholder/AppPlaceholder'
+import CardPropertiesEntry from '@/components/Card/CardPropertiesEntry'
+import EmptyState from '@/components/EmptyState/EmptyState'
+import EntityTypeBadge from '@/components/Entity/EntityTypeBadge/EntityTypeBadge'
+import ProjectButton from '@/components/Project/ProjectButton'
+import TabGroupNavigation from '@/components/TabGroup/TabGroupNavigation/TabGroupNavigation'
+import TabGroupNavigationEntry from '@/components/TabGroup/TabGroupNavigation/TabGroupNavigationEntry'
+import { elasticsearch } from '@/api/elasticsearch'
+import { entityCaption, entityModelLabel, entityTypeLabel } from '@/composables/useEntityProperties'
+import { useEntityStore } from '@/store/modules/entity'
+
+const props = defineProps({
+  /**
+   * The project the entity belongs to, from the route.
+   */
+  project: {
+    type: String,
+    required: true
+  },
+  /**
+   * The entity's elasticsearch id, from the route. Only unique within its project.
+   */
+  id: {
+    type: String,
+    required: true
+  }
+})
+
+const { t } = useI18n()
+const entityStore = useEntityStore()
+
+// The list already holds every entity of its page and every entity they link to: reading it costs
+// no request. Only a deep link, or an entity the list does not show, is fetched.
+const listed = computed(() => entityStore.hitById(props.project, props.id) ?? null)
+// A raw hit, always replaced whole: no need for deep reactivity on its property arrays.
+const fetched = shallowRef(null)
+const error = ref(null)
+const isLoading = ref(false)
+
+const hit = computed(() => listed.value ?? fetched.value)
+const entity = computed(() => hit.value?._source ?? null)
+const isNotFound = computed(() => !hit.value && !isLoading.value && !error.value)
+
+async function load(value, previous, onCleanup) {
+  // A late response belongs to an entity no longer open.
+  let stale = false
+  onCleanup(() => (stale = true))
+  // A copy, not read live: the list can move to a page that no longer holds the open entity.
+  fetched.value = listed.value
+  error.value = null
+  isLoading.value = !fetched.value
+  if (fetched.value) return
+  try {
+    const result = await elasticsearch.getEntityById({ project: props.project, id: props.id })
+    if (!stale) fetched.value = result?.hits?.hits?.[0] ?? null
+  }
+  catch (e) {
+    if (!stale) error.value = e
+  }
+  finally {
+    if (!stale) isLoading.value = false
+  }
+}
+
+watch(() => [props.project, props.id], load, { immediate: true })
+
+const errorMessage = computed(() => error.value?.message ?? String(error.value ?? ''))
+
+const metadata = computed(() => [
+  { key: 'entityId', value: entity.value?.entityId },
+  { key: 'model', value: entityModelLabel(entity.value?.model) },
+  { key: 'modelVersions', value: [].concat(entity.value?.modelVersions ?? []).join(', ') },
+  { key: 'entityType', value: entityTypeLabel(entity.value?.entityType) }
+])
+</script>
+
+<template>
+  <div class="entity-view d-flex flex-column">
+    <div
+      v-if="$slots['header-start'] || $slots.nav"
+      class="entity-view__header d-flex gap-2 mb-2"
+    >
+      <slot name="header-start" />
+      <div class="ms-auto">
+        <slot name="nav" />
+      </div>
+    </div>
+    <div
+      v-if="!hit && isLoading"
+      class="entity-view__loading d-flex flex-column gap-2"
+    >
+      <app-placeholder width="50%" />
+      <app-placeholder width="30%" />
+    </div>
+    <empty-state
+      v-else-if="!hit && error"
+      class="entity-view__error"
+      :image="searchError"
+      :image-dark="searchErrorDark"
+      :label="t('entity.view.error')"
+    >
+      <template #label>
+        {{ t('entity.view.error') }}
+        <span class="d-block small text-secondary-emphasis mt-2">{{ errorMessage }}</span>
+      </template>
+    </empty-state>
+    <empty-state
+      v-else-if="isNotFound"
+      class="entity-view__not-found"
+      :image="searchEmpty"
+      :image-dark="searchEmptyDark"
+      :label="t('entity.view.notFound')"
+    />
+    <template v-else>
+      <div class="entity-view__title d-flex gap-3 justify-content-between align-items-center">
+        <h2 class="entity-view__caption h4 m-0 text-break">
+          {{ entityCaption(entity) }}
+        </h2>
+        <span class="d-flex gap-2 flex-shrink-0">
+          <entity-type-badge
+            :model="entity.model"
+            :entity-type="entity.entityType"
+          />
+          <project-button :project="project" />
+        </span>
+      </div>
+      <tab-group-navigation
+        class="pb-0"
+        nowrap
+      >
+        <tab-group-navigation-entry
+          :icon="IPhInfo"
+          active
+          manual
+        >
+          {{ t('entity.view.tabs.metadata') }}
+        </tab-group-navigation-entry>
+      </tab-group-navigation>
+      <div class="entity-view__metadata py-3">
+        <card-properties-entry
+          v-for="{ key, value } in metadata"
+          :key="key"
+          :title="t(`entity.view.metadata.${key}`)"
+          hide-icon
+          label
+        >
+          <span class="text-break">{{ value || '&#8212;' }}</span>
+        </card-properties-entry>
+      </div>
+    </template>
+  </div>
+</template>

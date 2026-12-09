@@ -211,15 +211,20 @@ const errorMessage = computed(() => entityStore.error?.message ?? String(entityS
       :display="entriesDisplay"
       @update:enough-space="enoughFloatingSpace = $event"
     >
-      <button-icon
-        v-if="isEndDisplay"
-        class="entity__back"
-        :icon-left="IPhCaretLeft"
-        :label="t('entity.backToList')"
-        :to="{ name: 'entity.list', query: route.query }"
-        variant="link"
-      />
-      <router-view />
+      <router-view v-slot="{ Component }">
+        <component :is="Component">
+          <template #header-start>
+            <button-icon
+              v-if="isEndDisplay"
+              class="entity__back ps-0"
+              :icon-left="IPhCaretLeft"
+              :label="t('entity.backToList')"
+              :to="{ ...ENTITY_LIST_ROUTE, query: listQuery }"
+              variant="link"
+            />
+          </template>
+        </component>
+      </router-view>
     </entity-entries-list>
   </page-container>
 </template>

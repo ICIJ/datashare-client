@@ -142,7 +142,7 @@ export const routes = [
             name: 'entity.view',
             path: ':project/:id',
             props: true,
-            component: () => import('@/views/Entity/EntityView/EntityViewPlaceholder')
+            component: () => import('@/views/Entity/EntityView/EntityView')
           }
         ]
       },
