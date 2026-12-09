@@ -358,6 +358,22 @@ export function datasharePlugin(Client) {
   }
 
   /**
+   * Retrieves one entity by its elasticsearch `_id`, which is only unique within its project.
+   * @param {Object} options
+   * @param {string} options.project - The project name
+   * @param {string} options.id - The entity's `_id` (`<model>_<entityId>`)
+   * @returns {Promise<Object>} The raw elasticsearch response, holding at most one hit
+   */
+  Client.prototype.getEntityById = function ({ project, id }) {
+    return this._search({
+      index: entitiesIndex(project),
+      size: 1,
+      body: { query: { ids: { values: [id] } } },
+      ...IGNORE_MISSING_INDEX
+    })
+  }
+
+  /**
    * The ids of the entities matching a free-text query, for the list to also find the entities
    * linking to them.
    * @param {Object} options
