@@ -211,6 +211,18 @@ describe('getEdgesTo', () => {
     })
   })
 
+  // A terms aggregation of size 0 is refused, and no index at all would search every index of
+  // the cluster: nothing to look for means no request.
+  it.each([
+    ['index', { indices: [] }],
+    ['entity id', { entityIds: [] }],
+    ['edge schema', { types: [] }]
+  ])('sends no request without any %s', async (_, options) => {
+    const result = await edgesTo(options)
+    expect(spy).not.toHaveBeenCalled()
+    expect(result.aggregations.projects.buckets).toEqual([])
+  })
+
   it('tolerates a project whose entities index does not exist', async () => {
     await edgesTo()
     expect(lastCall().ignore_unavailable).toBe(true)

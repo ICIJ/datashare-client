@@ -349,6 +349,9 @@ export function datasharePlugin(Client) {
    *   entity id, then per edge type (`types`)
    */
   Client.prototype.getEdgesTo = function ({ indices = [], entityIds = [], types = [], properties = [], sizePerRow = 0 } = {}) {
+    if (!indices.length || !entityIds.length || !types.length) {
+      return Promise.resolve({ aggregations: { projects: { buckets: [] } } })
+    }
     const should = properties.map(key => ({ terms: { [`properties.${key}`]: entityIds } }))
     const query = { bool: { filter: [{ terms: { entityType: types } }], should, minimum_should_match: 1 } }
     // One bucket per row of a card rather than one capped list for the page: a very connected
