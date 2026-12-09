@@ -15,7 +15,7 @@ import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityM
 // not say that some are left out. On a page of 100 very connected entities the far ends can exceed
 // the 10000 ids the linked lookup returns, and the rows past it stay empty: lower this cap or page
 // the lookup if that shows up.
-const MAX_EDGES_PER_CARD = 10
+const MAX_EDGES_PER_ROW = 10
 
 /**
  * The entities list: a cross-project search over the `<project>.entities` indices.
@@ -133,7 +133,7 @@ export const useEntityStore = defineStore('entity', () => {
         entityIds,
         types: schemata.map(schema => schema.type),
         properties,
-        sizePerEntity: MAX_EDGES_PER_CARD
+        sizePerRow: MAX_EDGES_PER_ROW
       })
       if (request !== latestRequest) return []
       const projects = result?.aggregations?.projects?.buckets ?? []

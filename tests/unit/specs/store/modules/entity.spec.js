@@ -318,7 +318,7 @@ describe('useEntityStore', () => {
         entityIds: ['NK-1'],
         types: ['Employment'],
         properties: ['ftm_employee', 'ftm_employer'],
-        sizePerEntity: 10
+        sizePerRow: 10
       })
       expect(lookup).toHaveBeenCalledTimes(1)
       expect(lookup.mock.calls[0][0].entityIds).toEqual(['addr-1', 'NK-1', 'co-1', 'co-2'])
