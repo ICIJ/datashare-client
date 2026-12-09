@@ -9,7 +9,7 @@ import { elasticsearch, entitiesIndex, hitProject } from '@/api/elasticsearch'
 import { edgeSchemata, linkedEntityIds } from '@/composables/useEntityProperties'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 
-// The edges read for each entity id and end property (an entity can sit on several ends: employee,
+// The edges read for each project, entity id and end property (an entity can sit on several ends: employee,
 // director, owner), within elasticsearch's default top_hits cap of 100. A row shows three links and
 // lists the rest on hover; past 10 edges, a card does not say that some are left out. On a page of
 // 100 very connected entities the far ends can exceed the 10000 ids the linked lookup returns, and
@@ -125,16 +125,18 @@ export const useEntityStore = defineStore('entity', () => {
     const schemata = edgeSchemata()
     const entityIds = uniq(hits.value.map(hit => hit._source?.entityId).filter(Boolean))
     if (!schemata.length || !entityIds.length) return []
+    const properties = uniq(schemata.flatMap(schema => [schema.source, schema.target])).map(end => `ftm_${end}`)
     try {
       const result = await elasticsearch.getEdgesTo({
         indices: hitProjects(hits.value),
         entityIds,
         types: schemata.map(schema => schema.type),
-        properties: uniq(schemata.flatMap(schema => [schema.source, schema.target])).map(end => `ftm_${end}`),
+        properties,
         sizePerEntity: MAX_EDGES_PER_CARD
       })
       if (request !== latestRequest) return []
-      const buckets = Object.values(result?.aggregations ?? {}).flatMap(agg => agg.buckets)
+      const projects = result?.aggregations?.projects?.buckets ?? []
+      const buckets = projects.flatMap(project => properties.flatMap(key => project[key]?.buckets ?? []))
       // An edge between two cards of the page sits in a bucket of each. The index is part of the
       // key: FtM ids are deterministic, so one dataset loaded into two projects repeats them.
       edgeHits.value = uniqBy(buckets.flatMap(bucket => bucket.edges.hits.hits), hit => `${hit._index}/${hit._id}`)

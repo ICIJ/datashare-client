@@ -345,17 +345,19 @@ export function datasharePlugin(Client) {
    * @param {number} [options.sizePerEntity=0] - How many edges to return at most for each entity
    *   and end property
    * @returns {Promise<Object>} The raw elasticsearch response: the edges sit in the `top_hits` of
-   *   one aggregation per end property, keyed by the property, with one bucket per entity id
+   *   one bucket per project (`projects`), then per end property, keyed by the property, then per
+   *   entity id
    */
   Client.prototype.getEdgesTo = function ({ indices = [], entityIds = [], types = [], properties = [], sizePerEntity = 0 } = {}) {
     const should = properties.map(key => ({ terms: { [`properties.${key}`]: entityIds } }))
     const query = { bool: { filter: [{ terms: { entityType: types } }], should, minimum_should_match: 1 } }
     // One bucket per entity rather than one capped list for all of them: a very connected entity
-    // cannot take the edges of the others.
-    const aggs = Object.fromEntries(properties.map(key => [key, {
+    // cannot take the edges of the others. Per project first, since FtM ids repeat across projects.
+    const byEnd = Object.fromEntries(properties.map(key => [key, {
       terms: { field: `properties.${key}`, include: entityIds, size: entityIds.length },
       aggs: { edges: { top_hits: { size: sizePerEntity, sort: [{ entityId: 'asc' }] } } }
     }]))
+    const aggs = { projects: { terms: { field: '_index', size: indices.length }, aggs: byEnd } }
     return this._search({
       index: indices.map(entitiesIndex).join(','),
       size: 0,
