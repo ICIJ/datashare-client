@@ -10,7 +10,7 @@ import EntityCardProperties from '@/components/Entity/EntityCard/EntityCardPrope
 import EntityEntriesList from '@/components/Entity/EntityEntries/EntityEntriesList'
 import EntityToolbar from '@/components/Entity/EntityToolbar/EntityToolbar'
 import DocumentFloating from '@/components/Document/DocumentFloating'
-import EntityViewPlaceholder from '@/views/Entity/EntityView/EntityViewPlaceholder'
+import EntityView from '@/views/Entity/EntityView/EntityView'
 import EmptyState from '@/components/EmptyState/EmptyState'
 import { elasticsearch } from '@/api/elasticsearch'
 import { apiInstance as api } from '@/api/apiInstance'
@@ -50,6 +50,8 @@ const mountView = async ({ hits = [], total = null, reject = null, query = {}, p
   if (ontologyFails) {
     ontology.mockRejectedValue(new Error('404'))
   }
+  // The open panel fetches an entity the list does not hold: never a real request here.
+  vi.spyOn(elasticsearch, 'getEntityById').mockResolvedValue(response([]))
   const search = vi.spyOn(elasticsearch, 'searchEntities')
   if (reject) {
     search.mockRejectedValue(reject)
@@ -202,7 +204,7 @@ describe('Entity.vue', () => {
   it('renders the open entity in the end column', async () => {
     const params = { project: 'banana-papers', id: 'ftm_NK-1' }
     const { wrapper } = await mountView({ hits: [hit('ftm_NK-1')], params })
-    expect(wrapper.find('.item-entries-list__end').findComponent(EntityViewPlaceholder).exists()).toBe(true)
+    expect(wrapper.find('.item-entries-list__end').findComponent(EntityView).exists()).toBe(true)
   })
 
   it('shows the back button only when the entity takes the whole width', async () => {
@@ -213,6 +215,18 @@ describe('Entity.vue', () => {
     expect(wrapper.find('.entity__back').attributes('href')).toMatch(/\/entities(\?|$)/)
     await wrapper.findComponent(DocumentFloating).vm.$emit('update:enoughSpace', true)
     expect(wrapper.find('.entity__back').exists()).toBe(false)
+  })
+
+  it('keeps panel keys out of the back button route', async () => {
+    const params = { project: 'banana-papers', id: 'ftm_NK-1' }
+    const { wrapper } = await mountView({ hits: [hit('ftm_NK-1')], params, query: { q: 'jane', foo: '1' } })
+    expect(wrapper.find('.entity__back').attributes('href')).toMatch(/\/entities\?q=jane$/)
+  })
+
+  it('puts the back button in the panel header', async () => {
+    const params = { project: 'banana-papers', id: 'ftm_NK-1' }
+    const { wrapper } = await mountView({ hits: [hit('ftm_NK-1')], params })
+    expect(wrapper.find('.entity-view__header .entity__back').exists()).toBe(true)
   })
 
   it('keeps the error message outside the column', async () => {
