@@ -124,8 +124,9 @@ function currentSort() {
 }
 
 function refresh() {
-  // Alongside the search, not after it: the ontology only changes which rows a card picks, so a
-  // card that renders before it arrives simply re-renders when the store fills.
+  // Started here, not awaited: a blank query lists its cards without the ontology, which only
+  // changes which rows a card picks. A non-blank search does wait for it, in the store, since its
+  // link clauses need the link properties; fetchOnce keeps the result, so only the first one waits.
   modelStore.fetchOnce()
   const perPage = currentPerPage()
   entityStore.projects = userProjects.value
