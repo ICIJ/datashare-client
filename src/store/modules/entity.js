@@ -22,7 +22,7 @@ const MAX_LINKED_MATCHES = 100
 // A field, a negation or a boolean operator: the lookup ids are OR'ed with the whole query, so
 // `-acme` would find whatever links to the entities not matching "acme". Only plain free text
 // (wildcards and quoted phrases included) is looked up through links.
-const QUERY_OPERATOR = /(^|\s)[-+!]|:|\b(AND|OR|NOT)\b|&&|\|\|/
+const QUERY_OPERATOR = /(^|[\s(])[-+!]|:|\b(AND|OR|NOT)\b|&&|\|\|/
 
 /**
  * The entities list: a cross-project search over the `<project>.entities` indices.
