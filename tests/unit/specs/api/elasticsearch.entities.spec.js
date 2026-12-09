@@ -316,3 +316,22 @@ describe('getEdgesTo', () => {
     expect(lastCall().ignore_unavailable).toBe(true)
   })
 })
+
+describe('getEntityById', () => {
+  let spy
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    spy = vi.spyOn(elasticsearch, 'search').mockResolvedValue({ hits: { hits: [], total: { value: 0 } } })
+  })
+
+  afterEach(() => spy.mockRestore())
+
+  const lastCall = () => spy.mock.calls.at(-1)[0]
+
+  it('looks the _id up in the entities index of the project only', async () => {
+    await elasticsearch.getEntityById({ project: 'flowera', id: 'ftm_NK-1' })
+    expect(lastCall()).toMatchObject({ index: 'flowera.entities', size: 1, ignore_unavailable: true })
+    expect(lastCall().body.query).toEqual({ ids: { values: ['ftm_NK-1'] } })
+  })
+})
