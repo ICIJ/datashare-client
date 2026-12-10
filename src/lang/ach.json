@@ -988,7 +988,8 @@
     "searchDocuments": "crwdns8638:0crwdne8638:0",
     "history": "crwdns8640:0crwdne8640:0",
     "savedSearches": "crwdns8642:0crwdne8642:0",
-    "entities": "crwdns10933:0crwdne10933:0"
+    "entities": "crwdns10933:0crwdne10933:0",
+    "beta": "crwdns10943:0crwdne10943:0"
   },
   "appSidebarFooter": {
     "signOut": "crwdns8644:0crwdne8644:0",
