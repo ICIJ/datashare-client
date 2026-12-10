@@ -1,7 +1,7 @@
 [
   {
     "component": "ItemSearchNav",
-    "action": "goToPreviousDocument",
+    "action": "goToPrevious",
     "keys": {
       "mac": ["meta", "arrowleft"],
       "default": ["d", "arrowleft"]
@@ -12,7 +12,7 @@
   },
   {
     "component": "ItemSearchNav",
-    "action": "goToNextDocument",
+    "action": "goToNext",
     "keys": {
       "mac": ["meta","arrowright"],
       "default": ["d", "arrowright"]
@@ -23,7 +23,7 @@
   },
   {
     "component": "ItemSearchNav",
-    "action": "goToPreviousDocument",
+    "action": "goToPrevious",
     "keys": {
       "mac": ["meta", "arrowleft"],
       "default": ["d", "arrowleft"]
@@ -33,7 +33,7 @@
   },
   {
     "component": "ItemSearchNav",
-    "action": "goToNextDocument",
+    "action": "goToNext",
     "keys": {
       "mac": ["meta", "arrowright"],
       "default": ["d", "arrowright"]
