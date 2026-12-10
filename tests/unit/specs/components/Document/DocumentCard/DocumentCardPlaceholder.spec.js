@@ -11,6 +11,9 @@ const mountPlaceholder = (props) => {
 describe('DocumentCardPlaceholder.vue', () => {
   it('renders without throwing when the property list is empty', () => {
     expect(() => mountPlaceholder({ properties: [] })).not.toThrow()
+    const wrapper = mountPlaceholder({ properties: [] })
+    expect(wrapper.findAll('.item-card-placeholder__row')).toHaveLength(0)
+    expect(wrapper.findAll('.item-card-placeholder')).toHaveLength(1)
   })
 
   it('renders the thumbnail and actions columns', () => {
