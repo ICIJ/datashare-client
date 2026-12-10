@@ -11,6 +11,9 @@ const mountPlaceholder = (props, slots) => {
 describe('ItemCardPlaceholder.vue', () => {
   it('renders without throwing when the property list is empty', () => {
     expect(() => mountPlaceholder({ properties: [] })).not.toThrow()
+    const wrapper = mountPlaceholder({ properties: [] })
+    expect(wrapper.findAll('.item-card-placeholder__row')).toHaveLength(0)
+    expect(wrapper.findAll('.item-card-placeholder')).toHaveLength(1)
   })
 
   it('renders a row per property after the title', () => {

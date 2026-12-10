@@ -14,8 +14,8 @@ describe('EntityCardPlaceholder.vue', () => {
     expect(wrapper.findAll('.item-card-placeholder').length).toBe(1)
   })
 
-  // `v-for="j in properties.length - 1"` asks Vue for an array of length -1, which is a
-  // RangeError rather than an empty render.
+  // The row count is clamped in ItemCardPlaceholder, so an empty property list renders no rows
+  // instead of throwing.
   it('renders without throwing when the property list is empty', () => {
     expect(() => mountPlaceholder({ properties: [] })).not.toThrow()
   })

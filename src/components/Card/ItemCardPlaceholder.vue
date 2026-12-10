@@ -89,11 +89,6 @@ const actionsClassList = computed(() => {
 
   &__properties {
     flex: 1;
-
-    &__title {
-      display: block;
-      margin-bottom: $spacer-xs;
-    }
   }
 
   &__actions {
