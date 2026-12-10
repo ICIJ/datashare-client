@@ -49,6 +49,7 @@ const iconStyle = computed(() => ({ color: roleColor(props.role) }))
       :project="resolvedProject"
       :width="width"
       :rounded="1"
+      :title="title"
     />
     <app-icon
       :name="icon"

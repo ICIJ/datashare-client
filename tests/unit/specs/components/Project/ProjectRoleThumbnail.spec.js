@@ -1,4 +1,4 @@
-import { shallowMount } from '@vue/test-utils'
+import { mount, shallowMount } from '@vue/test-utils'
 
 import CoreSetup from '~tests/unit/CoreSetup'
 import ProjectRoleThumbnail from '@/components/Project/ProjectRoleThumbnail.vue'
@@ -32,6 +32,14 @@ describe('ProjectRoleThumbnail.vue', () => {
     const wrapper = mountComponent({ project: 'my-project', role: 'PROJECT_ADMIN' })
     expect(wrapper.attributes('title')).toContain('My Project')
     expect(wrapper.attributes('title')).toContain('Admin')
+  })
+
+  it('shows the role title on the inner thumbnail too, so hovering it keeps the role', () => {
+    const wrapper = mount(ProjectRoleThumbnail, {
+      global,
+      props: { project: 'my-project', role: 'PROJECT_ADMIN' }
+    })
+    expect(wrapper.find('.project-thumbnail').attributes('title')).toBe(wrapper.attributes('title'))
   })
 
   it('picks the role icon/color for the given role', () => {
