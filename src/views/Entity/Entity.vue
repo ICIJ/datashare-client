@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { until } from '@vueuse/core'
 import { ButtonIcon } from '@icij/murmur'
 import isNil from 'lodash/isNil'
 import iteratee from 'lodash/iteratee'
@@ -186,16 +187,26 @@ async function goToPosition(position) {
   // The user may open another entity, search or go back while the page loads: then the URL, not
   // this crossing, says what to show.
   const path = route.fullPath
+  const listKey = watchedQuery.value
   const perPage = entityStore.perPage
   const targetPage = Math.floor(position / perPage) + 1
   try {
     entityStore.from = (targetPage - 1) * perPage
-    await entityStore.search()
+    // The hits are all a crossing needs: the linked entities of the page fill its cards afterwards.
+    // Not awaited, and safe so: search() never rejects, it leaves its failure in entityStore.error.
+    entityStore.search()
+    await until(() => entityStore.isReady).toBe(true)
+    // A new list query was already searched by the list watcher, and the store error is then its
+    // own; another entity of the same list needs the page the URL names back. Another page of the
+    // app shows no list at all.
+    if (route.fullPath !== path) {
+      if ((isListRoute.value || isEntityRoute.value) && watchedQuery.value === listKey) {
+        refresh()
+      }
+      return
+    }
     if (entityStore.error) {
       throw entityStore.error
-    }
-    if (route.fullPath !== path) {
-      return refresh()
     }
     const entry = entries.value[position - entityStore.from]
     // The results shrank since the page was counted: no entity there, back to the page of the URL.

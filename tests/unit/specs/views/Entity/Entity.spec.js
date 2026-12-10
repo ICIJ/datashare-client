@@ -16,6 +16,7 @@ import { elasticsearch } from '@/api/elasticsearch'
 import { apiInstance as api } from '@/api/apiInstance'
 import { useEntityStore } from '@/store/modules/entity'
 import { useAppStore } from '@/store/modules'
+import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 import ItemSearchNav from '@/components/Item/ItemSearchNav/ItemSearchNav'
 
 const mockToast = { success: vi.fn(), error: vi.fn() }
@@ -64,7 +65,7 @@ const mountView = async ({ hits = [], total = null, reject = null, query = {}, p
   }
   else if (pages) {
     // One page per `from`, for the cases crossing a page edge.
-    search.mockImplementation(({ from }) => pages(from))
+    search.mockImplementation(({ from, query }) => pages(from, query))
   }
   else {
     search.mockResolvedValue(response(hits, total ?? hits.length))
@@ -418,6 +419,21 @@ describe('Entity.vue', () => {
       expect(search.mock.calls.at(-1)[0].from).toBe(0)
     })
 
+    it('searches nothing more when the user leaves the entities during a crossing', async () => {
+      let release
+      const pages = from => (from === 10 ? new Promise(resolve => (release = resolve)) : twoPages(from))
+      const query = { perPage: '10' }
+      const { wrapper, core, search } = await mountView({ pages, query, params: open('ftm_NK-10') })
+      nav(wrapper).vm.$emit('next')
+      await flushPromises()
+      const calls = search.mock.calls.length
+      // The same list parameters, so only the crossing, not the list watcher, could search again.
+      await core.router.push({ name: 'project.list', query })
+      release(response(hits(10, 20), 25))
+      await settle()
+      expect(search).toHaveBeenCalledTimes(calls)
+    })
+
     it('keeps the navigation, disabled, while the next page loads', async () => {
       let release
       const pages = from => (from === 10 ? new Promise(resolve => (release = resolve)) : twoPages(from))
@@ -477,6 +493,49 @@ describe('Entity.vue', () => {
       await settle()
       expect(core.router.currentRoute.value.params.id).toBe('ftm_NK-10')
       expect(search.mock.calls.at(-1)[0].from).toBe(0)
+      expect(mockToast.error).not.toHaveBeenCalled()
+    })
+
+    it('opens the next page without waiting for its linked entities', async () => {
+      const query = { perPage: '10' }
+      const { wrapper, core } = await mountView({ pages: twoPages, query, params: open('ftm_NK-10') })
+      // The links of a page wait for the ontology first: held, they never resolve.
+      vi.spyOn(useStructuredEntityModelStore(), 'fetchOnce').mockReturnValue(new Promise(() => {}))
+      await nav(wrapper).vm.$emit('next')
+      await settle()
+      expect(core.router.currentRoute.value.params.id).toBe('ftm_NK-11')
+      expect(core.router.currentRoute.value.query.page).toBe('2')
+    })
+
+    it('searches a new query once when it is submitted during a crossing', async () => {
+      let release
+      const pages = from => (from === 10 ? new Promise(resolve => (release = resolve)) : twoPages(from))
+      const query = { perPage: '10' }
+      const { wrapper, core, search } = await mountView({ pages, query, params: open('ftm_NK-10') })
+      nav(wrapper).vm.$emit('next')
+      await flushPromises()
+      await core.router.push({ name: 'entity.list', query: { ...query, q: 'jane' } })
+      await settle()
+      release(response(hits(10, 20), 25))
+      await settle()
+      expect(search.mock.calls.filter(([options]) => options.query === 'jane')).toHaveLength(1)
+    })
+
+    it('leaves a failing new query submitted during a crossing to the list', async () => {
+      let release
+      const pages = (from, query) => {
+        if (query === 'jane') return Promise.reject(new Error('boom'))
+        return from === 10 ? new Promise(resolve => (release = resolve)) : twoPages(from)
+      }
+      const query = { perPage: '10' }
+      const { wrapper, core, search } = await mountView({ pages, query, params: open('ftm_NK-10') })
+      nav(wrapper).vm.$emit('next')
+      await flushPromises()
+      await core.router.push({ name: 'entity.list', query: { ...query, q: 'jane' } })
+      await settle()
+      release(response(hits(10, 20), 25))
+      await settle()
+      expect(search.mock.calls.filter(([options]) => options.query === 'jane')).toHaveLength(1)
       expect(mockToast.error).not.toHaveBeenCalled()
     })
 
