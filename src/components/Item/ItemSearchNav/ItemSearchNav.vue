@@ -40,13 +40,13 @@ const emit = defineEmits(['previous', 'next'])
 
 const { wheneverRouteActionShortcut } = useKeyboardShortcuts()
 
-wheneverRouteActionShortcut('goToPreviousDocument', () => {
+wheneverRouteActionShortcut('goToPrevious', () => {
   if (!disabledPrevious) {
     emit('previous')
   }
 })
 
-wheneverRouteActionShortcut('goToNextDocument', () => {
+wheneverRouteActionShortcut('goToNext', () => {
   if (!disabledNext) {
     emit('next')
   }

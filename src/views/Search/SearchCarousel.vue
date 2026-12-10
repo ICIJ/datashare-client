@@ -72,8 +72,8 @@ function nextDocument() {
   position.value = Math.max(0, Math.min(total.value - 1, position.value + 1))
 }
 
-wheneverRouteActionShortcut('goToPreviousDocument', previousDocument)
-wheneverRouteActionShortcut('goToNextDocument', nextDocument)
+wheneverRouteActionShortcut('goToPrevious', previousDocument)
+wheneverRouteActionShortcut('goToNext', nextDocument)
 
 watchDocument(fetch)
 watchSearchEntries(fetch, { immediate: true })

@@ -66,6 +66,11 @@ describe('useKeyboardShortcuts', () => {
     expect(labels).not.toContain(documentLabels[1])
   })
 
+  it('names the previous and next actions after neither documents nor entities', () => {
+    const actions = allShortcuts.filter(({ component }) => component === 'ItemSearchNav').map(({ action }) => action)
+    expect(new Set(actions)).toEqual(new Set(['goToPrevious', 'goToNext']))
+  })
+
   it('gives the shortcuts of one component and action the same keys on every route', () => {
     const byAction = groupBy(allShortcuts, ({ component, action }) => `${component}.${action}`)
     const drifted = Object.values(byAction).filter(group => uniqBy(group, ({ keys }) => JSON.stringify(keys)).length > 1)
