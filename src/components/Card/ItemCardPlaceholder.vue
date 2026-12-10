@@ -50,16 +50,17 @@ const actionsClassList = computed(() => {
     </div>
     <div class="item-card-placeholder__properties d-flex flex-column gap-2 h-100 w-100">
       <app-placeholder :width="random(40, 70)" />
-      <div
+      <template
         v-for="j in rowCount"
         :key="j"
-        class="item-card-placeholder__row d-flex flex-grow-1 gap-1 align-items-start"
       >
         <slot name="row">
-          <app-placeholder width="1em" />
-          <app-placeholder :width="random(5, 20)" />
+          <div class="item-card-placeholder__row d-flex flex-grow-1 gap-1 align-items-start">
+            <app-placeholder width="1em" />
+            <app-placeholder :width="random(5, 20)" />
+          </div>
         </slot>
-      </div>
+      </template>
       <slot name="footer" />
     </div>
     <div
