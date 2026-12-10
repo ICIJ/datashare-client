@@ -1,6 +1,7 @@
 import { setActivePinia, createPinia } from 'pinia'
 
 import { elasticsearch, entitiesIndex, hitProject } from '@/api/elasticsearch'
+import { EventBus } from '@/utils/eventBus'
 
 describe('entitiesIndex', () => {
   it('names the entities index of a project', () => {
@@ -333,5 +334,79 @@ describe('getEntityById', () => {
     await elasticsearch.getEntityById({ project: 'flowera', id: 'ftm_NK-1' })
     expect(lastCall()).toMatchObject({ index: 'flowera.entities', size: 1, ignore_unavailable: true })
     expect(lastCall().body.query).toEqual({ ids: { values: ['ftm_NK-1'] } })
+  })
+})
+
+describe('the entity requests', () => {
+  let spy
+
+  beforeEach(() => {
+    spy = vi.spyOn(elasticsearch, 'search').mockResolvedValue({ hits: { hits: [], total: { value: 0 } } })
+  })
+
+  afterEach(() => spy.mockRestore())
+
+  const options = { indices: ['banana-papers'], entityIds: ['NK-1'], types: ['Employment'], project: 'banana-papers', id: 'ftm_NK-1' }
+
+  const pendingSearch = () => {
+    let settle
+    const promise = new Promise((resolve) => {
+      settle = resolve
+    })
+    const request = Object.assign(promise, { abort: vi.fn() })
+    spy.mockReturnValue(request)
+    return { request, resolve: settle }
+  }
+
+  it.each(['searchEntities', 'getEntityById', 'getEntityIdsMatching', 'getEdgesTo', 'getEntitiesByIds'])('aborts the search of %s when its signal aborts', async (method) => {
+    const { request, resolve } = pendingSearch()
+    const controller = new AbortController()
+    const call = elasticsearch[method]({ ...options, signal: controller.signal })
+    await vi.waitFor(() => expect(spy).toHaveBeenCalled())
+    controller.abort()
+    expect(request.abort).toHaveBeenCalled()
+    resolve({ hits: { hits: [], total: { value: 0 } } })
+    await call
+  })
+
+  it('does not report an aborted entity request as an http error', async () => {
+    let fail
+    const promise = new Promise((_resolve, reject) => {
+      fail = reject
+    })
+    const request = Object.assign(promise, { abort: vi.fn(() => fail(new Error('canceled'))) })
+    spy.mockReturnValue(request)
+    const listener = vi.fn()
+    EventBus.on('http::error', listener)
+    try {
+      const controller = new AbortController()
+      const call = elasticsearch.getEdgesTo({ ...options, signal: controller.signal })
+      await vi.waitFor(() => expect(spy).toHaveBeenCalled())
+      controller.abort()
+      await expect(call).rejects.toThrow('canceled')
+      expect(listener).not.toHaveBeenCalled()
+    }
+    finally {
+      EventBus.off('http::error', listener)
+    }
+  })
+
+  it('still reports a failed entity request that was not aborted as an http error', async () => {
+    const error = new Error('boom')
+    spy.mockRejectedValue(error)
+    const listener = vi.fn()
+    EventBus.on('http::error', listener)
+    try {
+      const { signal } = new AbortController()
+      await expect(elasticsearch.getEdgesTo({ ...options, signal })).rejects.toThrow('boom')
+      expect(listener).toHaveBeenCalledWith(error)
+    }
+    finally {
+      EventBus.off('http::error', listener)
+    }
+  })
+
+  it('searches with no option at all', async () => {
+    await expect(elasticsearch._search()).resolves.toBeDefined()
   })
 })
