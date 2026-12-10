@@ -20,6 +20,20 @@ describe('ProjectThumbnail.vue', () => {
     expect(wrapper.classes('project-thumbnail--colorized')).toBeFalsy()
   })
 
+  it('should use the project label as title', () => {
+    const project = { name: 'local-datashare', label: 'Pandora Papers' }
+    const props = { project }
+    const wrapper = shallowMount(ProjectThumbnail, { global: { plugins }, props })
+    expect(wrapper.attributes('title')).toBe('Pandora Papers')
+  })
+
+  it('should use the project name as title when there is no label', () => {
+    const project = { name: 'local-datashare' }
+    const props = { project }
+    const wrapper = shallowMount(ProjectThumbnail, { global: { plugins }, props })
+    expect(wrapper.attributes('title')).toBe('local-datashare')
+  })
+
   it('should display a caption using the name', () => {
     const project = { name: 'local-datashare' }
     const props = { project }
