@@ -1696,6 +1696,8 @@
   "shortkeys": {
     "goToPreviousDocument": "Go to previous document",
     "goToNextDocument": "Go to next document",
+    "goToPreviousEntity": "Go to previous entity",
+    "goToNextEntity": "Go to next entity",
     "backToSearchResults": "Go back to the search results",
     "goToPreviousTab": "Go to previous document tab",
     "goToNextTab": "Go to next document tab",
