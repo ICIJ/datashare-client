@@ -4,7 +4,7 @@
     :style="style"
     :class="classList"
     :data-caption="caption"
-    :title="project"
+    :title="title"
   >
     <span class="project-thumbnail__caption">{{ caption }}</span>
     <span
@@ -48,6 +48,8 @@ const props = defineProps({
     }
   }
 })
+
+const title = computed(() => props.project.label || props.project.name)
 
 const captionBase = computed(() => {
   return (props.project.label || props.project.name || props.project || '').toLowerCase()
