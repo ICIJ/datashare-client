@@ -4,6 +4,7 @@ import castArray from 'lodash/castArray'
 import groupBy from 'lodash/groupBy'
 import property from 'lodash/property'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import Fuse from 'fuse.js'
 
 import DisplayRoute from '@/components/Display/DisplayRoute'
@@ -12,6 +13,7 @@ import PageContainer from '@/components/PageContainer/PageContainer'
 import FormControlSearch from '@/components/Form/FormControl/FormControlSearch'
 import KeyboardShortcutsSection from '@/components/KeyboardShortcuts/KeyboardShortcutsSection/KeyboardShortcutsSection'
 import KeyboardShortcutsSectionEntry from '@/components/KeyboardShortcuts/KeyboardShortcutsSection/KeyboardShortcutsSectionEntry'
+import { useFeatures } from '@/composables/useFeatures'
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
 import { useUrlParam } from '@/composables/useUrlParam'
 
@@ -19,12 +21,29 @@ const searchQuery = useUrlParam('q', '')
 const { t, te } = useI18n()
 
 const { shortcuts } = useKeyboardShortcuts()
+const { isExperimental } = useFeatures()
+const router = useRouter()
+
+// The routes still in development, with every route nested under them: the router answers "not
+// found" on them while the experimental setting is off, so their shortcuts are not listed either.
+function namesUnder(record) {
+  return [record.name, ...(record.children ?? []).flatMap(namesUnder)]
+}
+
+const hiddenRouteNames = computed(() => {
+  if (isExperimental()) {
+    return new Set()
+  }
+  return new Set(router.getRoutes().filter(record => record.meta?.experimental).flatMap(namesUnder))
+})
 
 const extendedShortcuts = computed(() => {
-  return shortcuts.value.map((shortcut) => {
-    const labelI18n = te(shortcut.label) ? t(shortcut.label) : shortcut.label
-    return { ...shortcut, labelI18n }
-  })
+  return shortcuts.value
+    .filter(({ route }) => !hiddenRouteNames.value.has(castArray(route)[0]))
+    .map((shortcut) => {
+      const labelI18n = te(shortcut.label) ? t(shortcut.label) : shortcut.label
+      return { ...shortcut, labelI18n }
+    })
 })
 
 const fuse = computed(() => {
