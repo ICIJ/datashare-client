@@ -100,6 +100,52 @@ describe('useEntityStore', () => {
     expect(store.hits.map(({ _id }) => _id)).toEqual(['ftm_FRESH'])
   })
 
+  it('aborts the previous search when a new one starts', async () => {
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    spy.mockImplementationOnce(() => new Promise(() => {}))
+    spy.mockResolvedValue(response([hit('ftm_FRESH')]))
+    store.search()
+    await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(1))
+    await store.search()
+    expect(spy.mock.calls[0][0].signal.aborted).toBe(true)
+    expect(spy.mock.calls[1][0].signal.aborted).toBe(false)
+    expect(store.error).toBeNull()
+  })
+
+  it('aborts the search in flight when the user has no project left', async () => {
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    let releaseStale
+    spy.mockImplementationOnce(() => new Promise((resolve) => {
+      releaseStale = () => resolve(response([hit('ftm_STALE')]))
+    }))
+    const stale = store.search()
+    await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(1))
+    store.projects = []
+    await store.search()
+    expect(spy.mock.calls[0][0].signal.aborted).toBe(true)
+    releaseStale()
+    await stale
+    expect(store.hits).toEqual([])
+  })
+
+  it('aborts the search in flight on reset', async () => {
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    let releaseStale
+    spy.mockImplementationOnce(() => new Promise((resolve) => {
+      releaseStale = () => resolve(response([hit('ftm_STALE')]))
+    }))
+    const stale = store.search()
+    await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(1))
+    store.reset()
+    expect(spy.mock.calls[0][0].signal.aborted).toBe(true)
+    releaseStale()
+    await stale
+    expect(store.hits).toEqual([])
+  })
+
   it('clears the previous error when a later search succeeds', async () => {
     const store = useEntityStore()
     store.projects = ['banana-papers']
@@ -153,7 +199,7 @@ describe('useEntityStore', () => {
     it('resolves every linked id of the page in one request', async () => {
       await searched([person('ftm_NK-1', ['addr-1']), person('ftm_NK-2', ['addr-2'])])
       expect(lookup).toHaveBeenCalledTimes(1)
-      expect(lookup.mock.calls[0][0]).toEqual({ indices: ['banana-papers'], entityIds: ['addr-1', 'addr-2'] })
+      expect(lookup.mock.calls[0][0]).toEqual({ indices: ['banana-papers'], entityIds: ['addr-1', 'addr-2'], signal: spy.mock.calls[0][0].signal })
     })
 
     it('becomes ready before the links are resolved', async () => {
@@ -273,9 +319,23 @@ describe('useEntityStore', () => {
       return store
     }
 
+    // The list starts a crossing search without awaiting it: a rejection would go unhandled.
+    it('never rejects, even when every request after the hits fails', async () => {
+      const linking = { ...hit('ftm_NK-1'), _source: { ...hit('ftm_NK-1')._source, properties: { ftm_addressEntity: ['addr-1'] } } }
+      spy.mockResolvedValue(response([linking]))
+      matching.mockRejectedValue(new Error('boom'))
+      elasticsearch.getEdgesTo.mockRejectedValue(new Error('boom'))
+      elasticsearch.getEntitiesByIds.mockRejectedValue(new Error('boom'))
+      const store = useEntityStore()
+      store.projects = ['banana-papers']
+      store.query = 'Greenville'
+      await expect(store.search()).resolves.toBeUndefined()
+      expect(elasticsearch.getEntitiesByIds).toHaveBeenCalled()
+    })
+
     it('looks the matching ids up first, capped', async () => {
       await searched('Greenville')
-      expect(matching).toHaveBeenCalledWith({ indices: ['banana-papers'], query: 'Greenville', size: 100 })
+      expect(matching).toHaveBeenCalledWith({ indices: ['banana-papers'], query: 'Greenville', size: 100, signal: spy.mock.calls[0][0].signal })
     })
 
     it('searches the entities linking to the matching ids', async () => {
@@ -431,6 +491,11 @@ describe('useEntityStore', () => {
       })
       expect(lookup).toHaveBeenCalledTimes(1)
       expect(lookup.mock.calls[0][0].entityIds).toEqual(['addr-1', 'NK-1', 'co-1', 'co-2'])
+    })
+
+    it('gives the edge request the signal of the search', async () => {
+      await searched()
+      expect(edges.mock.calls[0][0].signal).toBe(spy.mock.calls[0][0].signal)
     })
 
     it('still resolves the direct links when the edge request fails', async () => {

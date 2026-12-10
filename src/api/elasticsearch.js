@@ -246,10 +246,11 @@ export function datasharePlugin(Client) {
    * Internal search method with error handling.
    * @private
    * @param {Object} params - Search parameters
+   * @param {AbortSignal} [params.signal] - Aborts the request
    * @returns {Promise<Object>} Search results
    */
-  Client.prototype._search = function (params) {
-    return this.search({ ...params }).then(data => data, handleSearchError)
+  Client.prototype._search = function ({ signal, ...params } = {}) {
+    return abortableSearchRequest(this.search(params), signal)
   }
 
   /**
@@ -318,9 +319,10 @@ export function datasharePlugin(Client) {
    * @param {string[]} [options.linkProperties=[]] - The namespaced link properties, e.g. `ftm_owner`
    * @param {string[]} [options.edgeTypes=[]] - The edge schemata (Ownership), never a match through a
    * link: some share a link property name with an entity schema
+   * @param {AbortSignal} [options.signal] - Aborts the request
    * @returns {Promise<Object>} The raw elasticsearch response
    */
-  Client.prototype.searchEntities = function ({ indices = [], query = '', from = 0, perPage = 25, sort = null, linkedIds = [], linkProperties = [], edgeTypes = [] } = {}) {
+  Client.prototype.searchEntities = function ({ indices = [], query = '', from = 0, perPage = 25, sort = null, linkedIds = [], linkProperties = [], edgeTypes = [], signal } = {}) {
     const body = bodybuilder().from(from).size(perPage)
     if (isBlankEntityQuery(query)) {
       body.query('match_all', {})
@@ -353,6 +355,7 @@ export function datasharePlugin(Client) {
       index: indices.map(entitiesIndex).join(','),
       body: body.build(),
       preference: PREFERENCE.ENTITIES,
+      signal,
       ...IGNORE_MISSING_INDEX
     })
   }
@@ -362,13 +365,15 @@ export function datasharePlugin(Client) {
    * @param {Object} options
    * @param {string} options.project - The project name
    * @param {string} options.id - The entity's `_id` (`<model>_<entityId>`)
+   * @param {AbortSignal} [options.signal] - Aborts the request
    * @returns {Promise<Object>} The raw elasticsearch response, holding at most one hit
    */
-  Client.prototype.getEntityById = function ({ project, id }) {
+  Client.prototype.getEntityById = function ({ project, id, signal }) {
     return this._search({
       index: entitiesIndex(project),
       size: 1,
       body: { query: { ids: { values: [id] } } },
+      signal,
       ...IGNORE_MISSING_INDEX
     })
   }
@@ -380,13 +385,15 @@ export function datasharePlugin(Client) {
    * @param {string[]} [options.indices=[]] - The project names
    * @param {string} [options.query=''] - Free-text query, matched against `propertiesAll`
    * @param {number} [options.size=0] - How many ids to return at most
+   * @param {AbortSignal} [options.signal] - Aborts the request
    * @returns {Promise<Object>} The raw elasticsearch response
    */
-  Client.prototype.getEntityIdsMatching = function ({ indices = [], query = '', size = 0 } = {}) {
+  Client.prototype.getEntityIdsMatching = function ({ indices = [], query = '', size = 0, signal } = {}) {
     return this._search({
       index: indices.map(entitiesIndex).join(','),
       size,
       body: { _source: ['entityId'], track_total_hits: false, query: entityQueryString(query) },
+      signal,
       ...IGNORE_MISSING_INDEX
     })
   }
@@ -401,11 +408,12 @@ export function datasharePlugin(Client) {
    * @param {string[]} [options.properties=[]] - The namespaced end properties, e.g. `ftm_employee`
    * @param {number} [options.sizePerRow=0] - How many edges to return at most for each project,
    *   entity, end property and edge type
+   * @param {AbortSignal} [options.signal] - Aborts the request
    * @returns {Promise<Object>} The raw elasticsearch response: the edges sit in the `top_hits` of
    *   one bucket per project (`projects`), then per end property, keyed by the property, then per
    *   entity id, then per edge type (`types`)
    */
-  Client.prototype.getEdgesTo = function ({ indices = [], entityIds = [], types = [], properties = [], sizePerRow = 0 } = {}) {
+  Client.prototype.getEdgesTo = function ({ indices = [], entityIds = [], types = [], properties = [], sizePerRow = 0, signal } = {}) {
     if (!indices.length || !entityIds.length || !types.length) {
       return Promise.resolve({ aggregations: { projects: { buckets: [] } } })
     }
@@ -428,6 +436,7 @@ export function datasharePlugin(Client) {
       index: indices.map(entitiesIndex).join(','),
       size: 0,
       body: { query, aggs },
+      signal,
       ...IGNORE_MISSING_INDEX
     })
   }
@@ -440,9 +449,10 @@ export function datasharePlugin(Client) {
    * @param {Object} options
    * @param {string[]} [options.indices=[]] - The project names
    * @param {string[]} [options.entityIds=[]] - The entity ids to retrieve
+   * @param {AbortSignal} [options.signal] - Aborts the request
    * @returns {Promise<Object>} The raw elasticsearch response
    */
-  Client.prototype.getEntitiesByIds = function ({ indices = [], entityIds = [] } = {}) {
+  Client.prototype.getEntitiesByIds = function ({ indices = [], entityIds = [], signal } = {}) {
     return this._search({
       index: indices.map(entitiesIndex).join(','),
       // One hit per id in every project: FtM ids are deterministic, so one dataset loaded into
@@ -450,6 +460,7 @@ export function datasharePlugin(Client) {
       // Capped at elasticsearch's default max_result_window, past which the request is refused.
       size: Math.min(entityIds.length * indices.length, MAX_RESULT_WINDOW),
       body: { query: { terms: { entityId: entityIds } } },
+      signal,
       ...IGNORE_MISSING_INDEX
     })
   }

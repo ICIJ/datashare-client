@@ -57,12 +57,22 @@ export const useEntityStore = defineStore('entity', () => {
   // Monotonic: a search that is no longer the latest drops its response rather than overwriting a
   // newer one. Two are in flight whenever a user paginates and then changes the sort.
   let latestRequest = 0
+  // Aborts the requests of a search a newer one replaced: their responses would be dropped anyway.
+  let controller = null
 
   const hits = computed(() => response.value?.hits?.hits ?? [])
   const total = computed(() => response.value?.hits?.total?.value ?? 0)
   const isEmpty = computed(() => isReady.value && !error.value && !hits.value.length)
 
+  // Drops the search in flight: its requests are aborted and its responses ignored.
+  const supersede = () => {
+    controller?.abort()
+    controller = new AbortController()
+    return { request: ++latestRequest, signal: controller.signal }
+  }
+
   const reset = () => {
+    supersede()
     query.value = ''
     from.value = 0
     sort.value = null
@@ -75,6 +85,7 @@ export const useEntityStore = defineStore('entity', () => {
   }
 
   const search = async () => {
+    const { request, signal } = supersede()
     // An empty index list means "every index in the cluster" to elasticsearch, which would read
     // projects the user was never granted. No projects means no request.
     if (!projects.value.length) {
@@ -83,11 +94,10 @@ export const useEntityStore = defineStore('entity', () => {
       isReady.value = true
       return
     }
-    const request = ++latestRequest
     isReady.value = false
     error.value = null
     try {
-      const links = await linkedMatches()
+      const links = await linkedMatches(signal)
       if (request !== latestRequest) return
       const result = await elasticsearch.searchEntities({
         indices: projects.value,
@@ -95,7 +105,8 @@ export const useEntityStore = defineStore('entity', () => {
         from: from.value,
         perPage: perPage.value,
         sort: sort.value,
-        ...links
+        ...links,
+        signal
       })
       if (request !== latestRequest) return
       response.value = result
@@ -109,7 +120,7 @@ export const useEntityStore = defineStore('entity', () => {
       if (request === latestRequest) isReady.value = true
     }
     // After the hits are shown, not before: a card renders its link rows once they arrive.
-    await resolveLinks(request)
+    await resolveLinks(request, signal)
   }
 
   /**
@@ -117,13 +128,13 @@ export const useEntityStore = defineStore('entity', () => {
    * the list to also find a Person by the city of its address: the Person holds the id of the
    * Address, not the city.
    */
-  const linkedMatches = async () => {
+  const linkedMatches = async (signal) => {
     if (isBlankEntityQuery(query.value) || QUERY_OPERATOR.test(query.value)) return {}
     await useStructuredEntityModelStore().fetchOnce()
     const linkProperties = linkPropertyNames().map(property => `ftm_${property}`)
     if (!linkProperties.length) return {}
     try {
-      const result = await elasticsearch.getEntityIdsMatching({ indices: projects.value, query: query.value, size: MAX_LINKED_MATCHES })
+      const result = await elasticsearch.getEntityIdsMatching({ indices: projects.value, query: query.value, size: MAX_LINKED_MATCHES, signal })
       const linkedIds = uniq((result?.hits?.hits ?? []).map(hit => hit._source?.entityId).filter(Boolean))
       return { linkedIds, linkProperties, edgeTypes: edgeSchemata().map(schema => schema.type) }
     }
@@ -137,16 +148,16 @@ export const useEntityStore = defineStore('entity', () => {
    * Looks every entity the page links to up in one request. The ids need the ontology, which
    * says which properties are links.
    */
-  const resolveLinks = async (request) => {
+  const resolveLinks = async (request, signal) => {
     await useStructuredEntityModelStore().fetchOnce()
     if (request !== latestRequest) return
-    const edges = await resolveEdges(request)
+    const edges = await resolveEdges(request, signal)
     // Every end of every edge, the page's own included: a far end can be another hit of the page,
     // and resolving it here keeps one place to read every linked entity from.
     const entityIds = uniq([...hits.value.flatMap(hit => linkedEntityIds(hit._source)), ...edges.flatMap(edge => edgeEndIds(edge, edgeSchemaByType.value))])
     if (request !== latestRequest || !entityIds.length) return
     try {
-      const result = await elasticsearch.getEntitiesByIds({ indices: hitProjects(hits.value), entityIds })
+      const result = await elasticsearch.getEntitiesByIds({ indices: hitProjects(hits.value), entityIds, signal })
       if (request !== latestRequest) return
       linkedHits.value = result?.hits?.hits ?? []
     }
@@ -161,7 +172,7 @@ export const useEntityStore = defineStore('entity', () => {
    * The edges pointing at any hit of the page. An empty list when the ontology has no edge schema
    * or the request fails, so the direct links still resolve.
    */
-  const resolveEdges = async (request) => {
+  const resolveEdges = async (request, signal) => {
     const schemata = edgeSchemata()
     const entityIds = uniq(hits.value.map(hit => hit._source?.entityId).filter(Boolean))
     if (!schemata.length || !entityIds.length) return []
@@ -172,7 +183,8 @@ export const useEntityStore = defineStore('entity', () => {
         entityIds,
         types: schemata.map(schema => schema.type),
         properties,
-        sizePerRow: MAX_EDGES_PER_ROW
+        sizePerRow: MAX_EDGES_PER_ROW,
+        signal
       })
       if (request !== latestRequest) return []
       const projects = result?.aggregations?.projects?.buckets ?? []
