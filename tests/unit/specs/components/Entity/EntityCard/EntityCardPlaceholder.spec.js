@@ -11,7 +11,7 @@ const mountPlaceholder = (props) => {
 describe('EntityCardPlaceholder.vue', () => {
   it('renders a row per property', () => {
     const wrapper = mountPlaceholder({ properties: ['name', 'model', 'project'] })
-    expect(wrapper.findAll('.entity-card-placeholder').length).toBe(1)
+    expect(wrapper.findAll('.item-card-placeholder').length).toBe(1)
   })
 
   // `v-for="j in properties.length - 1"` asks Vue for an array of length -1, which is a
@@ -22,7 +22,7 @@ describe('EntityCardPlaceholder.vue', () => {
 
   it('repeats the placeholder card', () => {
     const wrapper = mountPlaceholder({ properties: ['name'], repeat: 3 })
-    expect(wrapper.findAll('.entity-card-placeholder').length).toBe(3)
+    expect(wrapper.findAll('.item-card-placeholder').length).toBe(3)
   })
 
   // Same layout as the card it stands for, so the list does not jump when the cards arrive:
@@ -32,5 +32,11 @@ describe('EntityCardPlaceholder.vue', () => {
     expect(wrapper.findAll('.entity-card-placeholder__row')).toHaveLength(2)
     expect(wrapper.find('.entity-card-placeholder__footer').exists()).toBe(true)
     expect(wrapper.find('.entity-card-placeholder__badges').exists()).toBe(true)
+  })
+
+  it('renders no thumbnail and no actions', () => {
+    const wrapper = mountPlaceholder({ properties: ['name'] })
+    expect(wrapper.find('.item-card-placeholder__thumbnail').exists()).toBe(false)
+    expect(wrapper.find('.item-card-placeholder__actions').exists()).toBe(false)
   })
 })

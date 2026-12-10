@@ -2,6 +2,7 @@
 import random from 'lodash/random'
 
 import AppPlaceholder from '@/components/AppPlaceholder/AppPlaceholder'
+import ItemCardPlaceholder from '@/components/Card/ItemCardPlaceholder'
 
 defineProps({
   properties: {
@@ -16,21 +17,19 @@ defineProps({
 </script>
 
 <template>
-  <div
-    v-for="i in repeat"
-    :key="i"
-    class="entity-card-placeholder p-3 d-flex gap-3"
+  <item-card-placeholder
+    hide-thumbnail
+    hide-actions
+    :properties="properties"
+    :repeat="repeat"
   >
-    <div class="entity-card-placeholder__properties d-flex flex-column gap-2 h-100 w-100">
-      <app-placeholder :width="random(40, 70)" />
-      <div
-        v-for="j in Math.max(properties.length - 1, 0)"
-        :key="j"
-        class="entity-card-placeholder__row d-flex gap-2 align-items-start"
-      >
+    <template #row>
+      <div class="entity-card-placeholder__row d-flex gap-2 align-items-start">
         <app-placeholder width="112px" />
         <app-placeholder :width="random(20, 50)" />
       </div>
+    </template>
+    <template #footer>
       <div class="entity-card-placeholder__footer d-flex">
         <app-placeholder :width="random(30, 50)" />
       </div>
@@ -38,17 +37,6 @@ defineProps({
         <app-placeholder width="80px" />
         <app-placeholder width="80px" />
       </div>
-    </div>
-  </div>
+    </template>
+  </item-card-placeholder>
 </template>
-
-<style lang="scss" scoped>
-.entity-card-placeholder {
-  background: var(--bs-body);
-  border-radius: var(--bs-border-radius);
-
-  &__properties {
-    flex: 1;
-  }
-}
-</style>
