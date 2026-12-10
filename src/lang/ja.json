@@ -988,7 +988,8 @@
     "searchDocuments": "文書",
     "history": "履歴",
     "savedSearches": "Saved searches",
-    "entities": "Entities"
+    "entities": "Entities",
+    "beta": "beta"
   },
   "appSidebarFooter": {
     "signOut": "Sign out",
