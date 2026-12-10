@@ -988,7 +988,8 @@
     "searchDocuments": "Dokumente",
     "history": "Verlauf",
     "savedSearches": "Gespeicherte Suchanfragen",
-    "entities": "Entities"
+    "entities": "Entities",
+    "beta": "beta"
   },
   "appSidebarFooter": {
     "signOut": "Sign out",
