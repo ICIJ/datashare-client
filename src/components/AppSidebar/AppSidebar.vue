@@ -227,6 +227,7 @@ defineExpose({
               v-if="isExperimental()"
               :icon="IPhStack"
               :to="{ name: 'entity.list' }"
+              :badge="t('appSidebar.beta')"
             >
               {{ t('appSidebar.entities') }}
             </app-sidebar-section-entry>

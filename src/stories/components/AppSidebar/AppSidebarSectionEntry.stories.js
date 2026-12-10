@@ -53,3 +53,11 @@ export const WithAction = {
     actionTo: { name: 'home' }
   }
 }
+
+export const WithBadge = {
+  args: {
+    content: 'Entities',
+    icon: markRaw(IPhStack),
+    badge: 'beta'
+  }
+}

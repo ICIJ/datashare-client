@@ -71,5 +71,13 @@ describe('AppSidebar.vue', () => {
       config.set('experimental', 'true')
       expect(hasEntitiesLink()).toBe(true)
     })
+
+    it('is marked as experimental', () => {
+      config.set('experimental', 'true')
+      const entities = shallowMount(AppSidebar, { ...options })
+        .findAllComponents(AppSidebarSectionEntry)
+        .find(entry => entry.props('to')?.name === 'entity.list')
+      expect(entities.props('badge')).toBe('beta')
+    })
   })
 })
