@@ -4,6 +4,8 @@ import { useRouter } from 'vue-router'
 import { AppIcon } from '@icij/murmur'
 import IPhPlus from '~icons/ph/plus'
 
+import AppBadge from '@/components/AppBadge/AppBadge'
+
 import { preload as vPreload } from '@/directives/preload'
 
 const props = defineProps({
@@ -34,6 +36,9 @@ const props = defineProps({
   },
   exactMatch: {
     type: Boolean
+  },
+  badge: {
+    type: String
   }
 })
 
@@ -65,6 +70,11 @@ const router = useRouter()
         :name="icon"
       />
       <slot>{{ title }}</slot>
+      <app-badge
+        v-if="badge"
+        :label="badge"
+        class="ms-2"
+      />
     </router-link>
     <router-link
       v-if="actionTo"

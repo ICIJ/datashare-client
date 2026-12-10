@@ -73,4 +73,14 @@ describe('AppSidebarSectionEntry', () => {
     vi.runAllTimers()
     expect(loader).toHaveBeenCalledTimes(1)
   })
+
+  it('shows no badge by default', () => {
+    const wrapper = mount(AppSidebarSectionEntry, { global, props: { to: { name: 'home' } } })
+    expect(wrapper.find('.app-badge').exists()).toBe(false)
+  })
+
+  it('shows the badge next to the link text', () => {
+    const wrapper = mount(AppSidebarSectionEntry, { global, props: { to: { name: 'home' }, badge: 'beta' } })
+    expect(wrapper.get('.app-sidebar-section-entry__link .app-badge').text()).toBe('beta')
+  })
 })
