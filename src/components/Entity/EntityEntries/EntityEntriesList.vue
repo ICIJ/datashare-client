@@ -30,6 +30,13 @@ const props = defineProps({
     type: Boolean
   },
   /**
+   * Why the list could not be loaded, shown in place of the empty message.
+   */
+  error: {
+    type: String,
+    default: null
+  },
+  /**
    * Which column of the split view is visible.
    */
   display: {
@@ -118,7 +125,21 @@ watch(scrollTargetKey, scrollActiveEntityCardIntoView, { flush: 'post' })
       />
     </template>
     <template #empty>
-      <p class="p-3 text-secondary text-center">
+      <p
+        v-if="error !== null"
+        class="entity-entries-list__error p-3 text-secondary text-center"
+        role="alert"
+      >
+        {{ t('entity.errorStateLabel') }}
+        <span
+          v-if="error"
+          class="d-block small text-secondary-emphasis mt-2"
+        >{{ error }}</span>
+      </p>
+      <p
+        v-else
+        class="p-3 text-secondary text-center"
+      >
         {{ t('entity.emptyStateLabel') }}
       </p>
     </template>

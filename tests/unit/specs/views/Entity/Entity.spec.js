@@ -43,7 +43,7 @@ const response = (hits = [], total = hits.length) => ({ hits: { hits, total: { v
  * waits for the mount-time refresh. Asserting before that settles would describe a DOM the store
  * has already moved past.
  */
-const mountView = async ({ hits = [], total = null, reject = null, query = {}, params = null, ontologyFails = false, pages = null } = {}) => {
+const mountView = async ({ hits = [], total = null, reject = null, query = {}, params = null, ontologyFails = false, pages = null, fetched = [] } = {}) => {
   // createPinia() before useAll(): Core.pinia is a module-level singleton, so without it the
   // ontology store caches across cases in this file and every case after the first sees no fetch.
   const core = CoreSetup.init().createPinia().useAll().useRouterWithoutGuards()
@@ -58,7 +58,7 @@ const mountView = async ({ hits = [], total = null, reject = null, query = {}, p
     ontology.mockRejectedValue(new Error('404'))
   }
   // The open panel fetches an entity the list does not hold: never a real request here.
-  vi.spyOn(elasticsearch, 'getEntityById').mockResolvedValue(response([]))
+  vi.spyOn(elasticsearch, 'getEntityById').mockResolvedValue(response(fetched))
   const search = vi.spyOn(elasticsearch, 'searchEntities')
   if (reject) {
     search.mockRejectedValue(reject)
@@ -247,9 +247,18 @@ describe('Entity.vue', () => {
     expect(wrapper.find('.entity-view__header .entity__back').exists()).toBe(true)
   })
 
-  it('keeps the error message outside the column', async () => {
+  it('keeps the error outside the column when no entity is open', async () => {
     const { wrapper } = await mountView({ reject: new Error('boom') })
     expect(wrapper.findComponent(EntityEntriesList).exists()).toBe(false)
+  })
+
+  // A direct link names its entity: the panel loads it alone, so a failed list must not hide it.
+  it('keeps the open entity and shows the error in the list column', async () => {
+    const params = { project: 'banana-papers', id: 'ftm_NK-1' }
+    const { wrapper } = await mountView({ reject: new Error('boom'), params, fetched: [hit('ftm_NK-1')] })
+    expect(wrapper.findComponent(EmptyState).exists()).toBe(false)
+    expect(wrapper.find('.entity-entries-list__error').text()).toContain('boom')
+    expect(wrapper.find('.entity-view__caption').exists()).toBe(true)
   })
 
   it('keeps card links stable while switching entities', async () => {
@@ -547,6 +556,25 @@ describe('Entity.vue', () => {
       await settle()
       expect(core.router.currentRoute.value.params.id).toBe('ftm_NK-10')
       expect(mockToast.error).toHaveBeenCalledOnce()
+    })
+
+    // The page of the URL is searched again after the toast: when that fails too, the entity stays.
+    it('keeps the open entity when the page of the URL cannot be reloaded either', async () => {
+      let firstPageLoads = 0
+      const pages = (from) => {
+        if (from === 0 && firstPageLoads++ === 0) return twoPages(from)
+        return Promise.reject(new Error('boom'))
+      }
+      const query = { perPage: '10' }
+      const params = open('ftm_NK-10')
+      const { wrapper, core } = await mountView({ pages, query, params, fetched: [hit('ftm_NK-10')] })
+      await nav(wrapper).vm.$emit('next')
+      await settle()
+      expect(mockToast.error).toHaveBeenCalledOnce()
+      expect(core.router.currentRoute.value.params.id).toBe('ftm_NK-10')
+      expect(wrapper.findComponent(EmptyState).exists()).toBe(false)
+      expect(wrapper.find('.entity-entries-list__error').text()).toContain('boom')
+      expect(wrapper.find('.entity-view__caption').exists()).toBe(true)
     })
   })
 })
