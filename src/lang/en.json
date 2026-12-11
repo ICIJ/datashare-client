@@ -205,7 +205,20 @@
       "placeholder": "Type entities"
     },
     "view": {
-      "placeholder": "The details of this entity come with the next version."
+      "notFound": "This entity cannot be found.",
+      "error": "The entity could not be loaded.",
+      "tabs": {
+        "metadata": "Metadata"
+      },
+      "metadata": {
+        "entityId": "Entity id",
+        "model": "Model",
+        "modelVersions": "Model versions",
+        "entityType": "Entity type"
+      },
+      "previous": "Previous entity",
+      "next": "Next entity",
+      "navigationError": "The page of that entity could not be loaded."
     }
   },
   "entityCard": {
