@@ -58,7 +58,7 @@ describe('EntityView.vue', () => {
 
   it('fetches a deep-linked entity in its project', async () => {
     const { wrapper, fetch } = await mountView({ fetched: response([hit('ftm_NK-1', 'flowera', 'Jane Doe')]) })
-    expect(fetch).toHaveBeenCalledWith({ project: 'flowera', id: 'ftm_NK-1' })
+    expect(fetch).toHaveBeenCalledWith({ project: 'flowera', id: 'ftm_NK-1', signal: expect.any(AbortSignal) })
     expect(caption(wrapper)).toBe('Jane Doe')
   })
 
@@ -120,6 +120,14 @@ describe('EntityView.vue', () => {
     first.resolve(response([hit('ftm_NK-1', 'flowera', 'Jane Doe')]))
     await flushPromises()
     expect(caption(wrapper)).toBe('John Roe')
+  })
+
+  it('aborts the fetch of an entity no longer open', async () => {
+    const { wrapper, fetch } = await mountView({ fetched: deferred().promise })
+    await wrapper.setProps({ id: 'ftm_NK-2' })
+    await flushPromises()
+    expect(fetch.mock.calls[0][0].signal.aborted).toBe(true)
+    expect(wrapper.find('.entity-view__error').exists()).toBe(false)
   })
 
   it('shows an entity of the list right after leaving one still loading', async () => {

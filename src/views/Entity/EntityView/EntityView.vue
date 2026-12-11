@@ -52,23 +52,25 @@ const entity = computed(() => hit.value?._source ?? null)
 const isNotFound = computed(() => !hit.value && !isLoading.value && !error.value)
 
 async function load(value, previous, onCleanup) {
-  // A late response belongs to an entity no longer open.
-  let stale = false
-  onCleanup(() => (stale = true))
+  // Aborted when another entity opens or the view unmounts: a late response belongs to an entity
+  // no longer open.
+  const controller = new AbortController()
+  const { signal } = controller
+  onCleanup(() => controller.abort())
   // A copy, not read live: the list can move to a page that no longer holds the open entity.
   fetched.value = listed.value
   error.value = null
   isLoading.value = !fetched.value
   if (fetched.value) return
   try {
-    const result = await elasticsearch.getEntityById({ project: props.project, id: props.id })
-    if (!stale) fetched.value = result?.hits?.hits?.[0] ?? null
+    const result = await elasticsearch.getEntityById({ project: props.project, id: props.id, signal })
+    if (!signal.aborted) fetched.value = result?.hits?.hits?.[0] ?? null
   }
   catch (e) {
-    if (!stale) error.value = e
+    if (!signal.aborted) error.value = e
   }
   finally {
-    if (!stale) isLoading.value = false
+    if (!signal.aborted) isLoading.value = false
   }
 }
 
