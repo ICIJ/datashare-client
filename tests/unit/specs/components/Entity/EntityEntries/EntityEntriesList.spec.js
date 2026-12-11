@@ -136,6 +136,19 @@ describe('EntityEntriesList.vue', () => {
     expect((await mountList({ props: { entries: [] } })).text()).toContain('No entity matches your search')
   })
 
+  it('shows the error in place of the empty message', async () => {
+    const text = (await mountList({ props: { entries: [], error: 'boom' } })).text()
+    expect(text).toContain('We could not load the entities')
+    expect(text).toContain('boom')
+    expect(text).not.toContain('No entity matches your search')
+  })
+
+  it('announces the error and leaves no empty line without a message', async () => {
+    const wrapper = await mountList({ props: { entries: [], error: '' } })
+    expect(wrapper.find('.entity-entries-list__error').attributes('role')).toBe('alert')
+    expect(wrapper.find('.entity-entries-list__error span').exists()).toBe(false)
+  })
+
   it('renders the end column', async () => {
     const wrapper = await mountList({ slots: { default: '<div class="test-end" />' } })
     expect(wrapper.find('.item-entries-list__end .test-end').exists()).toBe(true)
