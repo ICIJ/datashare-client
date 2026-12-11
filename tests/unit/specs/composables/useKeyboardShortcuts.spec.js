@@ -1,5 +1,7 @@
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createApp } from 'vue'
+import groupBy from 'lodash/groupBy'
+import uniqBy from 'lodash/uniqBy'
 
 import allShortcuts from '@/utils/keyboardShortcuts.json'
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
@@ -8,7 +10,11 @@ describe('useKeyboardShortcuts', () => {
   function withSetup({ composable }) {
     let result
     // A simplified version of the routes to avoid unecessary complexity
-    const routes = [{ name: 'landing' }, { name: 'search' }]
+    const routes = [
+      { name: 'landing', path: '/' },
+      { name: 'search', path: '/search' },
+      { name: 'entity.list', path: '/entities', children: [{ name: 'entity.view', path: ':project/:id' }] }
+    ]
     // Create a Vue Router instance with memory history for test environment
     const router = createRouter({ history: createMemoryHistory(), routes })
 
@@ -37,10 +43,37 @@ describe('useKeyboardShortcuts', () => {
     expect(shortcuts.value).toHaveLength(allShortcuts.length)
   })
 
-  it('should get the route shortcuts for `search`route reactivly', async () => {
+  const documentLabels = ['shortkeys.goToPreviousDocument', 'shortkeys.goToNextDocument']
+  const entityLabels = ['shortkeys.goToPreviousEntity', 'shortkeys.goToNextEntity']
+
+  it('labels the previous and next shortcuts as documents on the search', async () => {
     const { result, router } = withSetup({ composable: useKeyboardShortcuts })
     const { routeShortcuts } = result
     await router.push({ name: 'search' })
-    expect(routeShortcuts.value).not.toHaveLength(0)
+    const labels = routeShortcuts.value.map(shortcut => shortcut.label)
+    expect(labels).toEqual(expect.arrayContaining(documentLabels))
+    expect(labels).not.toContain(entityLabels[0])
+    expect(labels).not.toContain(entityLabels[1])
+  })
+
+  it('labels the previous and next shortcuts as entities on an open entity', async () => {
+    const { result, router } = withSetup({ composable: useKeyboardShortcuts })
+    const { routeShortcuts } = result
+    await router.push({ name: 'entity.view', params: { project: 'banana-papers', id: 'NK-1' } })
+    const labels = routeShortcuts.value.map(shortcut => shortcut.label)
+    expect(labels).toEqual(expect.arrayContaining(entityLabels))
+    expect(labels).not.toContain(documentLabels[0])
+    expect(labels).not.toContain(documentLabels[1])
+  })
+
+  it('names the previous and next actions after neither documents nor entities', () => {
+    const actions = allShortcuts.filter(({ component }) => component === 'ItemSearchNav').map(({ action }) => action)
+    expect(new Set(actions)).toEqual(new Set(['goToPrevious', 'goToNext']))
+  })
+
+  it('gives the shortcuts of one component and action the same keys on every route', () => {
+    const byAction = groupBy(allShortcuts, ({ component, action }) => `${component}.${action}`)
+    const drifted = Object.values(byAction).filter(group => uniqBy(group, ({ keys }) => JSON.stringify(keys)).length > 1)
+    expect(drifted).toEqual([])
   })
 })

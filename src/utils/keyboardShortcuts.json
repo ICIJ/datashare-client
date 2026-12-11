@@ -1,25 +1,45 @@
 [
   {
     "component": "ItemSearchNav",
-    "action": "goToPreviousDocument",
+    "action": "goToPrevious",
     "keys": {
       "mac": ["meta", "arrowleft"],
       "default": ["d", "arrowleft"]
     },
     "label": "shortkeys.goToPreviousDocument",
     "link": "https://icij.gitbook.io/datashare/usage/use-keyboard-shortcuts#go-to-the-next-previous-document",
-    "route": ["search", "entity.view"]
+    "route": "search"
   },
   {
     "component": "ItemSearchNav",
-    "action": "goToNextDocument",
+    "action": "goToNext",
     "keys": {
       "mac": ["meta","arrowright"],
       "default": ["d", "arrowright"]
     },
     "label": "shortkeys.goToNextDocument",
     "link": "https://icij.gitbook.io/datashare/usage/use-keyboard-shortcuts#go-to-the-next-previous-document",
-    "route": ["search", "entity.view"]
+    "route": "search"
+  },
+  {
+    "component": "ItemSearchNav",
+    "action": "goToPrevious",
+    "keys": {
+      "mac": ["meta", "arrowleft"],
+      "default": ["d", "arrowleft"]
+    },
+    "label": "shortkeys.goToPreviousEntity",
+    "route": "entity.view"
+  },
+  {
+    "component": "ItemSearchNav",
+    "action": "goToNext",
+    "keys": {
+      "mac": ["meta", "arrowright"],
+      "default": ["d", "arrowright"]
+    },
+    "label": "shortkeys.goToNextEntity",
+    "route": "entity.view"
   },
   {
     "component": "DocumentView",
