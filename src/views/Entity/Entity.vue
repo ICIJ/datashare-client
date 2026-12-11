@@ -245,8 +245,12 @@ const entriesDisplay = computed(() => {
 const isEndDisplay = computed(() => entriesDisplay.value === ENTRIES_DISPLAY.END)
 
 const isLoading = computed(() => !entityStore.isReady)
-// A failed page crossing is told in a toast: the error page would unmount the open entity.
+// A failed page crossing is told in a toast, then the page of the URL is searched again: the error
+// shown is that search's, never the crossing's.
 const isErrored = computed(() => !isLoading.value && !isCrossing.value && !!entityStore.error)
+// The whole page only when no entity is open: an open entity loads alone, so a failed list must
+// leave it in its column and tell the error in the list column instead.
+const isPageErrored = computed(() => isListRoute.value && isErrored.value)
 const isEmpty = computed(() => isListRoute.value && !isLoading.value && !isErrored.value && !entries.value.length)
 
 // The spec asks for the message, not a stack: an "it broke" illustration leaves a user with
@@ -268,7 +272,7 @@ const errorMessage = computed(() => entityStore.error?.message ?? String(entityS
       @submit="searchEntities"
     />
     <empty-state
-      v-if="isErrored"
+      v-if="isPageErrored"
       :image="searchError"
       :image-dark="searchErrorDark"
       :label="t('entity.errorStateLabel')"
@@ -295,6 +299,7 @@ const errorMessage = computed(() => entityStore.error?.message ?? String(entityS
       :total="entityStore.total"
       :per-page="entityStore.perPage"
       :loading="isLoading"
+      :error="isErrored ? errorMessage : null"
       :display="entriesDisplay"
       @update:enough-space="enoughFloatingSpace = $event"
     >
