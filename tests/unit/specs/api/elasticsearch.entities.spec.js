@@ -1,6 +1,7 @@
 import { setActivePinia, createPinia } from 'pinia'
 
-import { elasticsearch, entitiesIndex, hitProject } from '@/api/elasticsearch'
+import { elasticsearch } from '@/api/elasticsearch'
+import { entitiesIndex, hitProject } from '@/api/elasticsearch/entities'
 import { EventBus } from '@/utils/eventBus'
 
 describe('entitiesIndex', () => {
