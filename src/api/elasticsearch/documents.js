@@ -1,0 +1,581 @@
+import isEqual from 'lodash/isEqual'
+import replace from 'lodash/replace'
+import maxBy from 'lodash/maxBy'
+import bodybuilder from 'bodybuilder'
+
+import { DEFAULT_QUERY, IGNORE_MISSING_INDEX, handleSearchError, abortableSearchRequest } from '@/api/elasticsearch/shared'
+import { getPairedDimension, getPairedDimensions } from '@/store/filters/pairedDimensions'
+import { SEARCH_OPERATORS } from '@/enums/searchOperators'
+import { straightenQuotes } from '@/utils/luceneQuery'
+
+// Content fields to exclude from search results (large text fields)
+const CONTENT_FIELDS = ['content', 'content_translated']
+
+// Search preferences for caching
+const PREFERENCE = Object.freeze({
+  DOCUMENTS_COUNT: 'project-documents-count',
+  TAGS_COUNT: 'project-tags-count',
+  COUNT_BY_PROJECT: 'count-by-project',
+  MAX_EXTRACTION_DATE: 'max-extraction-date-by-project'
+})
+
+// Caps how far into long fields the highlighter analyzes, preventing shard
+// failures on docs whose content exceeds the index's
+// `index.highlight.max_analyzed_offset` limit (default 1,000,000).
+const HIGHLIGHT_MAX_OFFSET = 999999
+
+const HIGHLIGHT_FIELDS = Object.freeze({
+  'content': {
+    fragment_size: 280,
+    number_of_fragments: 2,
+    pre_tags: ['<mark>'],
+    post_tags: ['</mark>']
+  },
+  'content_translated.content': {
+    fragment_size: 280,
+    number_of_fragments: 2,
+    pre_tags: ['<mark>'],
+    post_tags: ['</mark>']
+  }
+})
+
+/**
+ * Highlight configuration for search results. OpenSearch names the offset
+ * option `max_analyzer_offset` and rejects the Elasticsearch spelling with a
+ * 400 (icij/datashare#2383), even though both share the index setting name.
+ * @param {boolean} [isOpenSearch=false] - Whether the index is an OpenSearch distribution
+ * @returns {Object} The highlight option for the search body
+ */
+function highlightConfig(isOpenSearch = false) {
+  const offsetField = isOpenSearch ? 'max_analyzer_offset' : 'max_analyzed_offset'
+  return { [offsetField]: HIGHLIGHT_MAX_OFFSET, fields: HIGHLIGHT_FIELDS }
+}
+
+/**
+ * Normalizes a query string, returning the default query for empty values.
+ * @param {string} query - The query string to normalize
+ * @returns {string} The normalized query
+ */
+function normalizeQuery(query) {
+  return [null, undefined, ''].includes(query) ? DEFAULT_QUERY : query
+}
+
+function isFilterIncludedWithValues(filter) {
+  return filter.hasValues() && !filter.excluded && !filter.forceExclude
+}
+
+function isFilterExcludedWithValues(filter) {
+  return (filter.excluded || filter.forceExclude) && filter.hasValues()
+}
+
+export function documentsPlugin(Client) {
+  /**
+   * Retrieves a document by ID.
+   * @param {string} index - The index name
+   * @param {string} id - The document ID
+   * @param {string|null} [routing=null] - Optional routing value
+   * @param {Object} [params={}] - Additional parameters
+   * @returns {Promise<Object>} The document
+   */
+  Client.prototype.getDocument = function (index, id, routing = null, params = {}) {
+    try {
+      return this.get({ index, id, routing, ...params })
+    }
+    catch (error) {
+      handleSearchError(error)
+    }
+  }
+
+  /**
+   * Retrieves a document without its content fields.
+   * @param {string} index - The index name
+   * @param {string} id - The document ID
+   * @param {string|null} [routing=null] - Optional routing value
+   * @returns {Promise<Object>} The document without content
+   */
+  Client.prototype.getDocumentWithoutContent = async function (index, id, routing = null) {
+    return this.getDocument(index, id, routing, {
+      _source_excludes: CONTENT_FIELDS.join(',')
+    })
+  }
+
+  /**
+   * Retrieves a document with only its content fields.
+   * @param {string} index - The index name
+   * @param {string} id - The document ID
+   * @param {string|null} [routing=null] - Optional routing value
+   * @returns {Promise<Object>} The document with content only
+   */
+  Client.prototype.getDocumentWithContent = async function (index, id, routing = null) {
+    return this.getDocument(index, id, routing, {
+      _source: CONTENT_FIELDS.join(',')
+    })
+  }
+
+  /**
+   * Retrieves multiple documents by their IDs.
+   * @param {string} index - The index name
+   * @param {string[]} [ids=[]] - Array of document IDs
+   * @param {string|null} [source=null] - Source filtering
+   * @returns {Promise<Object>} Search results containing the documents
+   */
+  Client.prototype.getDocumentsByIds = function (index, ids = [], source = null) {
+    const body = { query: { ids: { values: ids } } }
+    return this._search({ index, size: ids.length, body, _source: source })
+  }
+
+  /**
+   * Builds the search body for a document search (filters, query, pagination,
+   * highlighting). Exposed so async search can reuse the exact same body.
+   * @param {Object} options - Same shape as searchDocs options.
+   * @returns {Object} The built Elasticsearch search body.
+   */
+  Client.prototype.buildSearchDocsBody = function ({
+    query = DEFAULT_QUERY,
+    filters = [],
+    from = 0,
+    perPage = 25,
+    sort = { _score: { order: 'desc' } },
+    fields = [],
+    operator = SEARCH_OPERATORS.OR,
+    isOpenSearch = false
+  } = {}) {
+    return this._buildSearchBody({
+      query: normalizeQuery(query),
+      filters,
+      fields,
+      from,
+      size: perPage,
+      sort,
+      operator,
+      isOpenSearch
+    })
+  }
+
+  /**
+   * Searches for documents with filters, pagination, and highlighting.
+   * @param {Object} options - Search options
+   * @param {string} options.index - The index name
+   * @param {string} [options.query='*'] - Query string
+   * @param {Array} [options.filters=[]] - Array of filter objects
+   * @param {number} [options.from=0] - Starting offset for pagination
+   * @param {number} [options.perPage=25] - Number of results per page
+   * @param {Object} [options.sort] - Sort configuration
+   * @param {string[]} [options.fields=[]] - Fields to search in
+   * @param {boolean} [options.isOpenSearch=false] - Whether the index is an OpenSearch distribution
+   * @returns {Promise<Object>} Search results
+   */
+  Client.prototype.searchDocs = function (options, { signal } = {}) {
+    const body = this.buildSearchDocsBody(options)
+    const request = this.search({ index: options.index, body })
+    return abortableSearchRequest(request, signal)
+  }
+
+  /**
+   * Searches within a specific filter context.
+   * @param {string} index - The index name
+   * @param {Object} filter - The filter object
+   * @param {string} [query='*'] - Query string
+   * @param {Array} [filters=[]] - Additional filters
+   * @param {boolean} [contextualize=true] - Whether to apply context filters
+   * @param {Object} [options={}] - Filter options
+   * @param {string[]} [fields=[]] - Fields to search in
+   * @param {number} [from=0] - Starting offset
+   * @param {number} [size=8] - Number of results
+   * @returns {Promise<Object>} Search results
+   */
+  Client.prototype.searchFilter = function (
+    index,
+    filter,
+    query = DEFAULT_QUERY,
+    filters = [],
+    contextualize = true,
+    options = {},
+    fields = [],
+    from = 0,
+    size = 8
+  ) {
+    const { preference } = filter
+    let body = filter.body(bodybuilder(), options, from, size)
+
+    if (contextualize) {
+      this._applyFilters(body, this._contextFilters(filter, filters))
+      this._applyQueryString(body, normalizeQuery(query), fields)
+    }
+
+    body = body.size(0).rawOption('track_total_hits', true).build()
+    return this._search({ index, body, preference })
+  }
+
+  /**
+   * Retrieves named entities for a document filtered by category.
+   * @param {string} index - The index name
+   * @param {string} docId - The parent document ID
+   * @param {string|null} [routing=null] - Optional routing value
+   * @param {number} [from=0] - Starting offset for pagination
+   * @param {number} [size=200] - Number of results
+   * @param {string|null} [category=null] - Entity category filter
+   * @param {string|null} [filterToken=null] - Token to filter entity mentions
+   * @returns {Promise<Object>} Search results with named entities
+   */
+  Client.prototype.getDocumentNamedEntitiesInCategory = async function (
+    index,
+    docId,
+    routing = null,
+    from = 0,
+    size = 200,
+    category = null,
+    filterToken = null
+  ) {
+    const frequencySort = {
+      _script: {
+        type: 'number',
+        script: { source: 'doc[\'offsets\'].size()' },
+        order: 'desc'
+      }
+    }
+
+    const mentionSort = { mentionNorm: 'asc' }
+
+    const body = bodybuilder()
+      .size(size)
+      .from(from)
+      .query('parent_id', { type: 'NamedEntity', id: docId })
+      .sort([frequencySort, mentionSort])
+      .filter('term', 'isHidden', 'false')
+      .filter('term', 'category', category)
+      .rawOption('track_total_hits', true)
+
+    if (filterToken) {
+      const fields = ['mentionNorm', 'mention']
+      const query = `*${filterToken}*`
+      body.query('query_string', { fields, query })
+    }
+
+    return this._search({ index, routing, body: body.build() })
+  }
+
+  /**
+   * Counts the total number of documents in an index.
+   * @param {string} index - The index name
+   * @returns {Promise<number>} The document count
+   */
+  Client.prototype.countDocuments = async function (index) {
+    const body = { query: { query_string: { query: 'type:Document' } } }
+    const res = await this.count({ index, body, preference: PREFERENCE.DOCUMENTS_COUNT, ...IGNORE_MISSING_INDEX })
+    return res?.count ?? 0
+  }
+
+  /**
+   * Finds the deepest folder containing every document of an index.
+   * @param {string} index - The index name
+   * @returns {Promise<string|null>} The folder, '/' when documents share none, or null without documents
+   */
+  Client.prototype.getCommonDirname = async function (index) {
+    const body = {
+      size: 0,
+      track_total_hits: true,
+      query: { match: { type: 'Document' } },
+      aggs: { dirnames: { terms: { field: 'dirname.tree', size: 100 } } }
+    }
+    const res = await this.search({ index, body, ...IGNORE_MISSING_INDEX })
+    const total = res?.hits?.total?.value ?? 0
+    if (!total) {
+      return null
+    }
+    const buckets = res.aggregations.dirnames.buckets
+    const shared = buckets.filter(bucket => bucket.doc_count === total)
+    const keys = shared.map(bucket => bucket.key)
+    const deepest = maxBy(keys, 'length')
+    return deepest ?? '/'
+  }
+
+  /**
+   * Counts the number of unique tags in an index.
+   * @param {string} index - The index name
+   * @returns {Promise<number>} The unique tag count
+   */
+  Client.prototype.countTags = async function (index) {
+    const body = {
+      size: 0,
+      aggs: { count: { cardinality: { field: 'tags' } } }
+    }
+    const res = await this.search({ index, body, preference: PREFERENCE.TAGS_COUNT, ...IGNORE_MISSING_INDEX })
+    return res?.aggregations?.count?.value ?? 0
+  }
+
+  /**
+   * Counts documents grouped by project/index.
+   * @param {string} index - The index pattern
+   * @param {Object} [query=undefined] - Optional query filter
+   * @param {number} [size=1000] - Maximum number of buckets
+   * @returns {Promise<Object>} Aggregation results with counts per project
+   */
+  Client.prototype.countByProject = function (index, query = undefined, size = 1000) {
+    const body = {
+      size: 0,
+      query,
+      aggs: { index: { terms: { field: '_index', size } } }
+    }
+    return this._search({ index, body, preference: PREFERENCE.COUNT_BY_PROJECT, ...IGNORE_MISSING_INDEX })
+  }
+
+  /**
+   * Gets the maximum extraction date for each project/index.
+   * @param {string} index - The index pattern
+   * @param {Object} [query=undefined] - Optional query filter
+   * @param {number} [size=1000] - Maximum number of buckets
+   * @returns {Promise<Object>} Aggregation results with max extraction dates
+   */
+  Client.prototype.maxExtractionDateByProject = function (index, query = undefined, size = 1000) {
+    const body = {
+      size: 0,
+      query,
+      aggs: {
+        index: {
+          terms: { field: '_index', size },
+          aggs: { maxExtractionDate: { max: { field: 'extractionDate' } } }
+        }
+      }
+    }
+    return this._search({ index, body, preference: PREFERENCE.MAX_EXTRACTION_DATE, ...IGNORE_MISSING_INDEX })
+  }
+
+  /**
+   * The filters constraining a bucket aggregation when the filter is
+   * contextualized.
+   *
+   * A paired filter (contentType ↔ contentTypeCategory), when included, drops
+   * its own selection: its buckets would otherwise collapse to the values
+   * already picked, and its sibling keeps constraining the aggregation
+   * anyway. When excluded, its own must_not must stay applied instead - same
+   * rule as an unpaired filter below - otherwise its own aggregation is
+   * computed as if the exclusion weren't there, producing a real bucket for
+   * the excluded value that collides with FilterType's synthetic zero-count
+   * row for it
+   *
+   * Every other filter keeps its own selection, so its buckets describe the
+   * current search results, which is what contextualizing is for. Without it,
+   * contextualizing a filter that is the only active one is a no-op.
+   * @private
+   * @param {Object} filter - The filter being aggregated on
+   * @param {Array} filters - Every instantiated filter
+   * @returns {Array} The filters to apply to the aggregation body
+   */
+  Client.prototype._contextFilters = function (filter, filters) {
+    if (getPairedDimension(filter.name) && !isFilterExcludedWithValues(filter)) {
+      return filters.filter(other => other.name !== filter.name)
+    }
+    return filters
+  }
+
+  /**
+   * Applies an array of filters to a body builder, OR-combining the include
+   * values of paired-dimension filters (e.g. contentType ↔ contentTypeCategory)
+   * into a single `bool.should` sub-query. Excluded sides of a pair still
+   * apply independently as `must_not`.
+   * @private
+   */
+  Client.prototype._applyFilters = function (body, filters) {
+    const filterByName = new Map(filters.map(filter => [filter.name, filter]))
+    const handled = new Set()
+
+    filters.forEach((filter) => {
+      if (handled.has(filter.name)) {
+        return
+      }
+      const pair = getPairedDimensions(filter.name)
+        .map(name => filterByName.get(name))
+        .filter(Boolean)
+      pair.forEach(member => handled.add(member.name))
+      this._applyFilterPair(body, pair)
+    })
+  }
+
+  /**
+   * Applies one paired-dimension group to the body. When both sides contribute
+   * include values, they OR-combine; otherwise each filter applies via its own
+   * `applyTo`. Excluded sides always apply as `must_not` regardless.
+   * @private
+   */
+  Client.prototype._applyFilterPair = function (body, pair) {
+    const included = pair.filter(isFilterIncludedWithValues)
+    if (included.length < 2) {
+      pair.forEach(filter => filter.applyTo(body))
+      return
+    }
+    this._applyOrCombinedFilters(body, included)
+    pair.filter(isFilterExcludedWithValues).forEach(filter => filter.applyTo(body))
+  }
+
+  /**
+   * Builds a `bool.should` sub-query that OR-combines `terms` clauses for the
+   * given filters with `minimum_should_match: 1`.
+   * @private
+   */
+  Client.prototype._applyOrCombinedFilters = function (body, filters) {
+    body.query('bool', (combinedQuery) => {
+      // Each filter contributes a `terms` clause per candidate field; a document
+      // matches when any one of them does.
+      filters.forEach((filter) => {
+        filter.matchAnyField(combinedQuery, filter.values, 'orQuery')
+      })
+      return combinedQuery.queryMinimumShouldMatch(1)
+    })
+  }
+
+  /**
+   * Applies a query string to a body builder.
+   * @private
+   * @param {Object} body - The bodybuilder instance
+   * @param {string} query - The query string
+   * @param {string[]} [fields=[]] - Fields to search in
+   * @param {string} operator - Default search operator for the query string (AND or OR)
+   */
+  Client.prototype._applyQueryString = function (body, query, fields = [], operator = undefined) {
+    query = straightenQuotes(query)
+    if (isEqual(fields, ['path'])) {
+      query = replace(query, /\//g, '\\/')
+    }
+    body.query('match_all').addQuery('bool', b =>
+      b.orQuery('query_string', {
+        query,
+        fields: fields.length ? fields : undefined,
+        ...(operator ? { default_operator: operator } : {})
+      })
+    )
+  }
+
+  /**
+   * Builds a complete search body with filters, query, pagination, and highlighting.
+   * @private
+   * @param {Object} options - Build options
+   * @param {string} options.query - The query string
+   * @param {Array} options.filters - Array of filter objects
+   * @param {string[]} options.fields - Fields to search in
+   * @param {number} options.from - Starting offset
+   * @param {number} options.size - Number of results
+   * @param {Object} options.sort - Sort configuration
+   * @param {string} options.operator - Default search operator for the query string (AND or OR)
+   * @param {boolean} options.isOpenSearch - Whether the index is an OpenSearch distribution
+   * @returns {Object} The built search body
+   */
+  Client.prototype._buildSearchBody = function ({ query, filters, fields, from, size, sort, operator, isOpenSearch }) {
+    const body = bodybuilder()
+
+    // Apply filters (handles paired-dimension OR combine)
+    this._applyFilters(body, filters)
+
+    // Apply query string
+    this._applyQueryString(body, query, fields, operator)
+
+    // Filter to documents only
+    body.query('match', 'type', 'Document')
+
+    // Pagination and sorting
+    body.from(from).size(size).sort(sort)
+
+    // Exclude large content fields from response
+    body.rawOption('_source', {
+      includes: ['*'],
+      excludes: CONTENT_FIELDS
+    })
+
+    // Add highlighting
+    body.rawOption('highlight', highlightConfig(isOpenSearch))
+
+    // Ensure accurate total hits count (ES 8+ compatibility)
+    body.rawOption('track_total_hits', true)
+
+    return body.build()
+  }
+
+  /**
+   * Estimates the total file count and total size for a search query.
+   * Used to compare against batch download limits.
+   * @param {string} index - The index name
+   * @param {Array} filters - Array of filter objects
+   * @param {string} [query='*'] - Query string
+   * @param {string[]} [fields=[]] - Fields to search in
+   * @param {string} [operator = undefined] - Default search operator
+   * @returns {Promise<{estimatedCount: number, estimatedSize: number}>} The estimated count and size
+   */
+  Client.prototype.estimateDownloadSize = async function (index, filters, query = DEFAULT_QUERY, fields = [], operator = undefined) {
+    const body = this.rootSearch(filters, normalizeQuery(query), fields, operator)
+    body.size(0)
+    body.rawOption('track_total_hits', true)
+    body.aggregation('sum', 'contentLength', 'total_content_length')
+    const res = await this._search({ index, body: body.build() })
+    const estimatedCount = res?.hits?.total?.value ?? 0
+    const estimatedSize = res?.aggregations?.total_content_length?.value ?? 0
+    return { estimatedCount, estimatedSize }
+  }
+
+  /**
+   * @deprecated Use getDocumentsByIds instead
+   * @alias getDocumentsByIds
+   */
+  Client.prototype.ids = Client.prototype.getDocumentsByIds
+
+  /**
+   * @deprecated Use _applyQueryString instead
+   * Wrapper to maintain backward compatibility with old signature (query, body, fields)
+   */
+  Client.prototype.addQueryToFilter = function (query, body, fields = []) {
+    return this._applyQueryString(body, query, fields)
+  }
+
+  /**
+   * @deprecated Use _applyQueryString instead
+   * Wrapper to maintain backward compatibility with old signature (query, body, fields)
+   */
+  Client.prototype._addQueryToBody = function (query, body, fields = []) {
+    return this._applyQueryString(body, query, fields)
+  }
+
+  /**
+   * Applies filters to a body builder using applyTo method.
+   * @deprecated
+   * @param {Array} filters - Array of filter objects
+   * @param {Object} body - The bodybuilder instance
+   */
+  Client.prototype._addFiltersToBody = function (filters, body) {
+    this._applyFilters(body, filters)
+  }
+
+  /**
+   * Creates a base search body for documents.
+   * @deprecated Use _buildSearchBody instead
+   * @param {Array} filters - Array of filter objects
+   * @param {string} query - The query string
+   * @param {string[]} [fields=[]] - Fields to search in
+   * @param {string} [operator = undefined] - Default search operator
+   * @returns {Object} The bodybuilder instance
+   */
+  Client.prototype.rootSearch = function (filters, query, fields = [], operator = undefined) {
+    const body = bodybuilder()
+    this._addFiltersToBody(filters, body)
+    this._applyQueryString(body, query, fields, operator)
+    body.query('match', 'type', 'Document')
+    return body
+  }
+
+  /**
+   * Builds a search body with pagination and highlighting.
+   * @deprecated Use _buildSearchBody instead
+   * @param {number} from - Starting offset
+   * @param {number} size - Number of results
+   * @param {Array} filters - Array of filter objects
+   * @param {string} query - The query string
+   * @param {Object} sort - Sort configuration
+   * @param {string[]} [fields=[]] - Fields to search in
+   * @returns {Object} The bodybuilder instance
+   */
+  Client.prototype._buildBody = function (from, size, filters, query, sort, fields = []) {
+    const body = this.rootSearch(filters, query, fields)
+    body.from(from).size(size).sort(sort)
+    body.rawOption('_source', { includes: ['*'], excludes: CONTENT_FIELDS })
+    body.rawOption('highlight', highlightConfig())
+    return body
+  }
+}
