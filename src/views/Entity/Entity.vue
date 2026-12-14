@@ -35,7 +35,7 @@ const { core } = useCore()
 const appStore = useAppStore()
 const entityStore = useEntityStore()
 const modelStore = useStructuredEntityModelStore()
-const { toggleSidebar, toggleSettings } = useViews()
+const { toggleSidebar, toggleSettings, toggleFilters } = useViews()
 const { filters } = useEntityFilters()
 
 const VIEW = 'entityList'
@@ -175,54 +175,60 @@ const errorMessage = computed(() => entityStore.error?.message ?? String(entityS
     class="entity"
     fluid
   >
-    <entity-toolbar
-      v-model:toggle-sidebar="toggleSidebar"
-      v-model:toggle-settings="toggleSettings"
-      class="entity__toolbar"
-      :query="route.query.q ?? ''"
-      :projects="userProjects"
-      @submit="searchEntities"
-    />
-    <empty-state
-      v-if="isErrored"
-      :image="searchError"
-      :image-dark="searchErrorDark"
-      :label="t('entity.errorStateLabel')"
-    >
-      <template #label>
-        {{ t('entity.errorStateLabel') }}
-        <span
-          v-if="errorMessage"
-          class="entity__error-message d-block small text-secondary-emphasis mt-2"
-        >{{ errorMessage }}</span>
-      </template>
-    </empty-state>
-    <empty-state
-      v-else-if="isEmpty"
-      :image="searchEmpty"
-      :image-dark="searchEmptyDark"
-      :label="t('entity.emptyStateLabel')"
-    />
-    <entity-entries-list
-      v-else
-      v-model:page="page"
-      class="entity__entries"
-      :entries="entries"
-      :total="entityStore.total"
-      :per-page="entityStore.perPage"
-      :loading="isLoading"
-      :display="entriesDisplay"
-      @update:enough-space="enoughFloatingSpace = $event"
-    >
-      <button-icon
-        v-if="isEndDisplay"
-        class="entity__back"
-        :icon-left="IPhCaretLeft"
-        :label="t('entity.backToList')"
-        :to="{ name: 'entity.list', query: route.query }"
-        variant="link"
-      />
-      <router-view />
-    </entity-entries-list>
+    <div class="entity__main d-flex gap-3">
+      <slot name="filters" />
+      <div class="entity__content flex-grow-1 flex-truncate">
+        <entity-toolbar
+          v-model:toggle-sidebar="toggleSidebar"
+          v-model:toggle-filters="toggleFilters"
+          v-model:toggle-settings="toggleSettings"
+          class="entity__toolbar"
+          :query="route.query.q ?? ''"
+          :projects="userProjects"
+          @submit="searchEntities"
+        />
+        <empty-state
+          v-if="isErrored"
+          :image="searchError"
+          :image-dark="searchErrorDark"
+          :label="t('entity.errorStateLabel')"
+        >
+          <template #label>
+            {{ t('entity.errorStateLabel') }}
+            <span
+              v-if="errorMessage"
+              class="entity__error-message d-block small text-secondary-emphasis mt-2"
+            >{{ errorMessage }}</span>
+          </template>
+        </empty-state>
+        <empty-state
+          v-else-if="isEmpty"
+          :image="searchEmpty"
+          :image-dark="searchEmptyDark"
+          :label="t('entity.emptyStateLabel')"
+        />
+        <entity-entries-list
+          v-else
+          v-model:page="page"
+          class="entity__entries"
+          :entries="entries"
+          :total="entityStore.total"
+          :per-page="entityStore.perPage"
+          :loading="isLoading"
+          :display="entriesDisplay"
+          @update:enough-space="enoughFloatingSpace = $event"
+        >
+          <button-icon
+            v-if="isEndDisplay"
+            class="entity__back"
+            :icon-left="IPhCaretLeft"
+            :label="t('entity.backToList')"
+            :to="{ name: 'entity.list', query: route.query }"
+            variant="link"
+          />
+          <router-view />
+        </entity-entries-list>
+      </div>
+    </div>
   </page-container>
 </template>

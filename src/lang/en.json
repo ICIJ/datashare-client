@@ -204,6 +204,35 @@
       "label": "Search entities",
       "placeholder": "Type entities"
     },
+    "filters": {
+      "all": "All",
+      "sections": {
+        "entityInfo": "Entity info",
+        "sourceDocument": "Source document",
+        "userData": "User(s) data"
+      },
+      "entityType": "Entity types",
+      "project": "Projects",
+      "search": "Search",
+      "unavailable": {
+        "entitySchema": "Entity schema",
+        "creationDate": "Creation date",
+        "creator": "Creator",
+        "path": "Path",
+        "fileTypes": "File types",
+        "language": "Language",
+        "indexingDate": "Indexing date",
+        "extractionLevel": "Extraction level",
+        "hasAttachments": "Has attachments",
+        "starred": "Starred",
+        "recommendedBy": "Recommended by",
+        "tags": "Tags",
+        "withNotes": "With note(s)",
+        "inFolders": "In folders",
+        "commentedBy": "Commented by",
+        "boardColumn": "Board column"
+      }
+    },
     "view": {
       "placeholder": "The details of this entity come with the next version."
     }
