@@ -20,6 +20,7 @@ import EmptyState from '@/components/EmptyState/EmptyState'
 import PageContainer from '@/components/PageContainer/PageContainer'
 import { hitProject } from '@/api/elasticsearch/entities'
 import { useCore } from '@/composables/useCore'
+import { ENTITY_FILTER_QUERY_KEYS, useEntityFilters } from '@/composables/useEntityFilters'
 import { useUrlPageParam } from '@/composables/useUrlPageParam'
 import { useUrlParam } from '@/composables/useUrlParam'
 import { useViews } from '@/composables/useViews'
@@ -35,11 +36,12 @@ const appStore = useAppStore()
 const entityStore = useEntityStore()
 const modelStore = useStructuredEntityModelStore()
 const { toggleSidebar, toggleSettings } = useViews()
+const { filters } = useEntityFilters()
 
 const VIEW = 'entityList'
 
 // The URL parameters this page owns: they describe the list, whichever entity is open.
-const LIST_QUERY_KEYS = Object.freeze(['q', 'page', 'perPage', 'sort', 'order'])
+const LIST_QUERY_KEYS = Object.freeze(['q', 'page', 'perPage', 'sort', 'order', ...ENTITY_FILTER_QUERY_KEYS])
 const ENTITY_LIST_ROUTE = Object.freeze({ name: 'entity.list' })
 
 // Each hit's project comes from its own `_index` (hitProject): the list is cross-project, so it
@@ -131,6 +133,7 @@ function refresh() {
   const perPage = currentPerPage()
   entityStore.projects = userProjects.value
   entityStore.query = route.query.q ?? ''
+  entityStore.filters = filters.value
   entityStore.perPage = perPage
   entityStore.sort = currentSort()
   entityStore.from = (Math.max(1, page.value) - 1) * perPage
