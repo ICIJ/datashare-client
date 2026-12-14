@@ -36,6 +36,40 @@ function entityQueryString(query) {
   return { query_string: { query: straightenQuotes(query.trim()), default_field: 'propertiesAll' } }
 }
 
+// The facets of the entities list: the filter name, and the field it filters and counts on.
+const ENTITY_FACET_FIELDS = Object.freeze({ entityType: 'entityType', project: '_index' })
+const ENTITY_FACET_NAMES = Object.keys(ENTITY_FACET_FIELDS)
+const MAX_ENTITY_TYPE_BUCKETS = 200
+
+function entityFilterClause(name, values) {
+  const field = ENTITY_FACET_FIELDS[name]
+  const terms = name === 'project' ? values.map(entitiesIndex) : values
+  return { terms: { [field]: terms } }
+}
+
+function entityFiltersQuery(filters, names) {
+  const selected = names.filter(name => filters[name]?.values?.length)
+  if (!selected.length) {
+    return null
+  }
+  const clauseOf = name => entityFilterClause(name, filters[name].values)
+  const included = selected.filter(name => !filters[name].exclude).map(clauseOf)
+  const excluded = selected.filter(name => filters[name].exclude).map(clauseOf)
+  return { bool: { filter: included, must_not: excluded } }
+}
+
+// Counted over the whole index unless contextualized. Then within the query and the selection of
+// the other facets, never its own: a selected value must not zero the other values of its filter.
+function entityFacetAggregation(name, filters, contextualized, size) {
+  const aggs = { buckets: { terms: { field: ENTITY_FACET_FIELDS[name], size } } }
+  if (!contextualized) {
+    return { global: {}, aggs }
+  }
+  const others = ENTITY_FACET_NAMES.filter(other => other !== name)
+  const filter = entityFiltersQuery(filters, others) ?? { match_all: {} }
+  return { filter, aggs }
+}
+
 // Elasticsearch's default index.max_result_window: a larger `size` is refused with a 400.
 const MAX_RESULT_WINDOW = 10000
 
@@ -64,9 +98,14 @@ export function entitiesPlugin(Client) {
    * @param {string[]} [options.linkProperties=[]] - The namespaced link properties, e.g. `ftm_owner`
    * @param {string[]} [options.edgeTypes=[]] - The edge schemata (Ownership), never a match through a
    * link: some share a link property name with an entity schema
-   * @returns {Promise<Object>} The raw elasticsearch response
+   * @param {Object} [options.filters={}] - The selection per facet (`entityType`, `project`):
+   * `{ values: string[], exclude: boolean }`. A project is a name, not an index
+   * @param {Object} [options.contextualize={}] - Per facet, whether its counts follow the query and
+   * the selection of the other facet instead of spanning the whole index
+   * @returns {Promise<Object>} The raw elasticsearch response, with the facet counts under
+   * `aggregations.<facet>.buckets.buckets`
    */
-  Client.prototype.searchEntities = function ({ indices = [], query = '', from = 0, perPage = 25, sort = null, linkedIds = [], linkProperties = [], edgeTypes = [] } = {}) {
+  Client.prototype.searchEntities = function ({ indices = [], query = '', from = 0, perPage = 25, sort = null, linkedIds = [], linkProperties = [], edgeTypes = [], filters = {}, contextualize = {} } = {}) {
     const body = bodybuilder().from(from).size(perPage)
     if (isBlankEntityQuery(query)) {
       body.query('match_all', {})
@@ -95,9 +134,19 @@ export function entitiesPlugin(Client) {
     // A preference pins the replica set: without it successive pages can be served by different
     // shard copies, and a tie-broken ordering that shifts between pages shows a user the same
     // entity twice or skips one entirely.
+    const built = body.build()
+    const postFilter = entityFiltersQuery(filters, ENTITY_FACET_NAMES)
+    if (postFilter) {
+      built.post_filter = postFilter
+    }
+    const sizes = { entityType: MAX_ENTITY_TYPE_BUCKETS, project: Math.max(indices.length, 1) }
+    built.aggs = {}
+    for (const name of ENTITY_FACET_NAMES) {
+      built.aggs[name] = entityFacetAggregation(name, filters, contextualize[name], sizes[name])
+    }
     return this._search({
       index: indices.map(entitiesIndex).join(','),
-      body: body.build(),
+      body: built,
       preference: PREFERENCE.ENTITIES,
       ...IGNORE_MISSING_INDEX
     })

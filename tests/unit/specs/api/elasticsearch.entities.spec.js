@@ -141,6 +141,71 @@ describe('searchEntities', () => {
   })
 })
 
+describe('searchEntities filters and facets', () => {
+  let spy
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    spy = vi.spyOn(elasticsearch, 'search').mockResolvedValue({ hits: { hits: [], total: { value: 0 } } })
+  })
+
+  afterEach(() => spy.mockRestore())
+
+  const lastBody = () => spy.mock.calls.at(-1)[0].body
+  const search = options => elasticsearch.searchEntities({ indices: ['banana-papers', 'flowera'], ...options })
+
+  it('post-filters on the selected entity types', async () => {
+    await search({ filters: { entityType: { values: ['Person'], exclude: false } } })
+    expect(lastBody().post_filter.bool.filter).toContainEqual({ terms: { entityType: ['Person'] } })
+  })
+
+  it('post-filters out the excluded entity types', async () => {
+    await search({ filters: { entityType: { values: ['Person'], exclude: true } } })
+    expect(lastBody().post_filter.bool.must_not).toContainEqual({ terms: { entityType: ['Person'] } })
+  })
+
+  it('post-filters on the entities index of the selected projects', async () => {
+    await search({ filters: { project: { values: ['banana-papers'], exclude: false } } })
+    expect(lastBody().post_filter.bool.filter).toContainEqual({ terms: { _index: ['banana-papers.entities'] } })
+  })
+
+  it('has no post filter without a selection', async () => {
+    await search({ filters: { entityType: { values: [], exclude: false } } })
+    expect(lastBody().post_filter).toBeUndefined()
+  })
+
+  it('keeps searching every visible project when a project is selected', async () => {
+    await search({ filters: { project: { values: ['banana-papers'], exclude: false } } })
+    expect(spy.mock.calls.at(-1)[0].index).toBe('banana-papers.entities,flowera.entities')
+  })
+
+  it('counts each facet over the whole index unless it is contextualized', async () => {
+    await search({})
+    expect(lastBody().aggs.entityType.global).toEqual({})
+    expect(lastBody().aggs.entityType.aggs.buckets.terms.field).toBe('entityType')
+    expect(lastBody().aggs.project.global).toEqual({})
+    expect(lastBody().aggs.project.aggs.buckets.terms.field).toBe('_index')
+  })
+
+  it('counts a contextualized facet within the query and the other filter', async () => {
+    const filters = { project: { values: ['banana-papers'], exclude: false } }
+    await search({ filters, contextualize: { entityType: true } })
+    expect(lastBody().aggs.entityType.filter.bool.filter).toContainEqual({ terms: { _index: ['banana-papers.entities'] } })
+    expect(lastBody().aggs.entityType.aggs.buckets.terms.field).toBe('entityType')
+  })
+
+  it('counts a contextualized facet within the query when the other filter is empty', async () => {
+    await search({ contextualize: { project: true } })
+    expect(lastBody().aggs.project.filter).toEqual({ match_all: {} })
+  })
+
+  it('leaves the selection of a facet out of its own counts', async () => {
+    const filters = { entityType: { values: ['Person'], exclude: false } }
+    await search({ filters, contextualize: { entityType: true } })
+    expect(lastBody().aggs.entityType.filter).toEqual({ match_all: {} })
+  })
+})
+
 describe('getEntitiesByIds', () => {
   let spy
 
