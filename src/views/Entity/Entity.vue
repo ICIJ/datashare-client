@@ -146,6 +146,8 @@ const isEntityRoute = computed(() => route.name === 'entity.view')
 // The route renders this view and this view asks the store: nothing else triggers the first load.
 onMounted(refresh)
 watch(watchedQuery, refresh)
+// Contextualize lives in the store, not the URL, so it changes the counts only if it asks for them.
+watch(() => entityStore.contextualize, refresh, { deep: true })
 
 // Updated by the results column, which gets it from its DocumentFloating: whether the list and
 // the open entity fit side by side.

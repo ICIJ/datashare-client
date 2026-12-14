@@ -57,6 +57,19 @@ describe('EntityFilters.vue', () => {
     expect(core.router.currentRoute.value.query['f[entityType]']).toBeUndefined()
   })
 
+  it('keeps Exclude on while nothing is ticked, so the next tick is excluded', async () => {
+    const { wrapper, core } = await mountFilters()
+    const list = wrapper.findAllComponents({ name: 'EntityFilterList' })[0]
+    list.vm.$emit('update:exclude', true)
+    await flushPromises()
+    expect(list.props('exclude')).toBe(true)
+    const row = wrapper.findAll('.filters-panel-section-filter-entry').find(entry => entry.text().startsWith('Person'))
+    await row.find('input[type="checkbox"]').setValue(true)
+    await settle()
+    expect(core.router.currentRoute.value.query['f[-entityType]']).toEqual(['Person'])
+    expect(core.router.currentRoute.value.query['f[entityType]']).toBeUndefined()
+  })
+
   it('keeps the contextualize flag in the store', async () => {
     const { wrapper, store } = await mountFilters()
     const list = wrapper.findAllComponents({ name: 'EntityFilterList' })[0]

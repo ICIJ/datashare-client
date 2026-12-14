@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import EntityFilterList from '@/components/Entity/EntityFilters/EntityFilterList'
@@ -33,25 +33,31 @@ const projectOptions = computed(() => {
   return entityStore.facets.project.map(({ value, count }) => ({ value, count, label: value }))
 })
 
-function selectedValues(name) {
-  return {
-    get: () => filters.value[name].values,
-    set: values => setFilter(name, { values, exclude: filters.value[name].exclude })
-  }
-}
-
-const typeSelected = computed(selectedValues('entityType'))
-const projectSelected = computed(selectedValues('project'))
+// The URL holds no exclude flag while nothing is ticked, so it is kept here until a value is.
+const pendingExclude = ref({ entityType: false, project: false })
 
 function excludeOf(name) {
   return computed({
-    get: () => filters.value[name].exclude,
-    set: exclude => setFilter(name, { values: filters.value[name].values, exclude })
+    get: () => (filters.value[name].values.length ? filters.value[name].exclude : pendingExclude.value[name]),
+    set: (exclude) => {
+      pendingExclude.value[name] = exclude
+      setFilter(name, { values: filters.value[name].values, exclude })
+    }
   })
 }
 
 const typeExclude = excludeOf('entityType')
 const projectExclude = excludeOf('project')
+
+function selectedOf(name, exclude) {
+  return computed({
+    get: () => filters.value[name].values,
+    set: values => setFilter(name, { values, exclude: exclude.value })
+  })
+}
+
+const typeSelected = selectedOf('entityType', typeExclude)
+const projectSelected = selectedOf('project', projectExclude)
 
 const unavailableLabel = key => t(`entity.filters.unavailable.${key}`)
 </script>
