@@ -12,21 +12,10 @@ import IPhCirclesThreePlus from '~icons/ph/circles-three-plus'
 import IPhTag from '~icons/ph/tag'
 
 import { useViewProperties } from '@/composables/useViewProperties'
+import { ENTITY_FIELD } from '@/enums/entityFields'
 import { ENTITY_MODELS, ENTITY_OTHER_FAMILY } from '@/enums/entityModels'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 import { SORT_TYPE_KEY, useViewSettings } from '@/composables/useViewSettings'
-
-/**
- * Fields the entity carries itself, as opposed to the model properties, which are namespaced
- * (`ftm_name`) and depend entirely on what a given project ingested.
- */
-export const ENTITY_FIELD = Object.freeze({
-  NAME: 'name',
-  ENTITY_TYPE: 'entityType',
-  SOURCE_DOCUMENT: 'sourceDocument',
-  MODEL: 'model',
-  PROJECT: 'project'
-})
 
 // The backend namespaces a property with an underscore rather than a colon, because a colon is
 // the field/value delimiter of elasticsearch's query_string and "properties.ftm:name:Jane" is a
@@ -70,7 +59,7 @@ export function entityPropertyValues(entity, key) {
 
 // Fields the entity carries at its root that a card may legitimately render. `properties` and
 // `propertiesAll` are containers, not values, so they are not here.
-const ROOT_KEYS = Object.freeze([...Object.values(ENTITY_FIELD), 'entityId', 'documentIds', 'modelVersions'])
+const ROOT_KEYS = Object.freeze([...Object.values(ENTITY_FIELD), 'documentIds', 'modelVersions'])
 
 function own(object, key) {
   return object !== null && typeof object === 'object' && Object.hasOwn(object, key)
