@@ -36,6 +36,6 @@ const icon = computed(() => props.icon ?? field.value.icon ?? props.property)
     :icon="icon"
     :hide-icon="hideIcon"
   >
-    <slot>{{ document[property] ?? '&#8212;' }}</slot>
+    <slot>{{ document[property] ?? '\u2014' }}</slot>
   </card-properties-entry>
 </template>
