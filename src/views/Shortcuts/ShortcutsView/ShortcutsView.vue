@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import castArray from 'lodash/castArray'
 import groupBy from 'lodash/groupBy'
+import isString from 'lodash/isString'
 import property from 'lodash/property'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -36,6 +37,15 @@ const hiddenRouteNames = computed(() => {
   }
   return new Set(router.getRoutes().filter(record => record.meta?.experimental).flatMap(namesUnder))
 })
+
+// A route that needs params (`entity.view`) cannot be resolved by its name alone, so
+// display-route gets the title of its record, else of the parent record nesting it.
+function sectionTitle(name) {
+  const records = router.getRoutes()
+  const record = records.find(record => record.name === name)
+  const titled = record?.meta?.title ? record : records.find(parent => parent.children?.some(child => child.name === name))
+  return isString(titled?.meta?.title) ? t(titled.meta.title) : undefined
+}
 
 const extendedShortcuts = computed(() => {
   return shortcuts.value
@@ -83,7 +93,10 @@ const groupedShortcuts = computed(() => {
         class="bg-body rounded p-4"
       >
         <template #title>
-          <display-route :value="route" />
+          <display-route
+            :value="route"
+            :title="sectionTitle(route)"
+          />
         </template>
         <keyboard-shortcuts-section-entry
           v-for="(shortcut, i) in sectionShortcuts"
