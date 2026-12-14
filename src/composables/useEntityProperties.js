@@ -132,7 +132,7 @@ function matchesSchema(match, schema) {
   return !!schema?.ancestors?.includes(match.ancestor)
 }
 
-// ponytail: the ontology store only fetches FtM, so another standard always lands on its own
+// The ontology store only fetches FtM, so another standard always lands on its own
 // fallback family. A second standard needs its own ontology fetch keyed by model.
 function standardSchema(model, entityType) {
   if (model !== 'ftm') {
