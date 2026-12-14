@@ -5,7 +5,8 @@ import keyBy from 'lodash/keyBy'
 import uniq from 'lodash/uniq'
 import uniqBy from 'lodash/uniqBy'
 
-import { elasticsearch, entitiesIndex, hitProject, isBlankEntityQuery } from '@/api/elasticsearch'
+import { elasticsearch } from '@/api/elasticsearch'
+import { entitiesIndex, hitProject, isBlankEntityQuery } from '@/api/elasticsearch/entities'
 import { edgeSchemata, linkedEntityIds, linkPropertyNames } from '@/composables/useEntityProperties'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 

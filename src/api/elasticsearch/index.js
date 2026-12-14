@@ -5,68 +5,24 @@ import bodybuilder from 'bodybuilder'
 import { getCookie } from 'tiny-cookie'
 
 import { Client, Transport } from '@/api/elasticsearchClient'
+import { DEFAULT_QUERY, IGNORE_MISSING_INDEX, handleSearchError, abortableSearchRequest, sharedPlugin } from '@/api/elasticsearch/shared'
+import { entitiesPlugin } from '@/api/elasticsearch/entities'
 
 import { getPairedDimension, getPairedDimensions } from '@/store/filters/pairedDimensions'
-import { EventBus } from '@/utils/eventBus'
 import { SEARCH_OPERATORS } from '@/enums/searchOperators'
 import { straightenQuotes } from '@/utils/luceneQuery'
 import settings from '@/utils/settings'
 
-/**
- * The entities index of a project. The projection `EntitiesIndexRebuilder` writes lives beside
- * the document index rather than inside it, so an entity search never touches documents.
- * @param {string} project - The project name
- * @returns {string} The entities index name
- */
-export function entitiesIndex(project) {
-  return `${project}.entities`
-}
-
-const ENTITIES_INDEX_SUFFIX = entitiesIndex('')
-
-/**
- * The project an entity hit belongs to, read from its own `_index`.
- * @param {Object} hit - An elasticsearch hit
- * @returns {string|null} The project name, or null when the hit is not from an entities index
- */
-export function hitProject({ _index: index = '' } = {}) {
-  return index.endsWith(ENTITIES_INDEX_SUFFIX) ? index.slice(0, -ENTITIES_INDEX_SUFFIX.length) : null
-}
-
-/** Whether an entity search matches everything: a blank query or the wildcard. */
-export function isBlankEntityQuery(query = '') {
-  const trimmed = query.trim()
-  return !trimmed || trimmed === DEFAULT_QUERY
-}
-
-// `propertiesAll` is the folding-analyzed copy of every property value, which is why the index
-// defines it: it is the only field a free-text entity search should target.
-function entityQueryString(query) {
-  return { query_string: { query: straightenQuotes(query.trim()), default_field: 'propertiesAll' } }
-}
-
-// Elasticsearch's default index.max_result_window: a larger `size` is refused with a 400.
-const MAX_RESULT_WINDOW = 10000
-
 // Content fields to exclude from search results (large text fields)
 const CONTENT_FIELDS = ['content', 'content_translated']
-
-// Default query when none is provided
-const DEFAULT_QUERY = '*'
 
 // Search preferences for caching
 const PREFERENCE = Object.freeze({
   DOCUMENTS_COUNT: 'project-documents-count',
   TAGS_COUNT: 'project-tags-count',
   COUNT_BY_PROJECT: 'count-by-project',
-  MAX_EXTRACTION_DATE: 'max-extraction-date-by-project',
-  ENTITIES: 'entities-search'
+  MAX_EXTRACTION_DATE: 'max-extraction-date-by-project'
 })
-
-// Project statistics span projects whose index may not exist yet: elasticsearch
-// rejects the whole request when any named index is missing, which would zero out
-// the figures of every other project (icij/datashare#2384).
-const IGNORE_MISSING_INDEX = Object.freeze({ ignore_unavailable: true })
 
 // Caps how far into long fields the highlighter analyzes, preventing shard
 // failures on docs whose content exceeds the index's
@@ -109,71 +65,6 @@ function normalizeQuery(query) {
   return [null, undefined, ''].includes(query) ? DEFAULT_QUERY : query
 }
 
-/**
- * Emits an error event and re-throws the error.
- * @param {Error} error - The error to handle
- */
-function handleSearchError(error) {
-  EventBus.emit('http::error', error)
-  throw error
-}
-
-/**
- * Forwards an AbortSignal to an in-flight transport request so a superseded or
- * cancelled search stops promptly instead of finishing its long-poll. Returns a
- * teardown that detaches the listener once the request has settled.
- * @param {Promise} request - The transport request promise (exposes `.abort`).
- * @param {AbortSignal} [signal]
- * @returns {Function} Detaches the abort listener.
- */
-function forwardAbortSignal(request, signal) {
-  const abortRequest = () => request.abort?.()
-  if (!signal) {
-    return () => {}
-  }
-  // Already cancelled: abort immediately, nothing left to listen for.
-  if (signal.aborted) {
-    abortRequest()
-    return () => {}
-  }
-  signal.addEventListener('abort', abortRequest)
-  return () => signal.removeEventListener('abort', abortRequest)
-}
-
-/**
- * Emits the global search error for genuine failures only. A request the caller
- * has already cancelled must not raise a user-facing error (e.g. the 401
- * "logged out" toast) for a result that will be discarded.
- * @param {Error} error
- * @param {AbortSignal} [signal]
- */
-function emitSearchErrorUnlessAborted(error, signal) {
-  if (!signal?.aborted) {
-    EventBus.emit('http::error', error)
-  }
-}
-
-/**
- * Awaits an async-search transport request with cancellation wired in: the
- * signal aborts the in-flight request, and only genuine failures surface.
- * @param {Promise} request - The transport request promise (exposes `.abort`).
- * @param {AbortSignal} [signal]
- * @returns {Promise<Object>} The response body.
- */
-async function abortableSearchRequest(request, signal) {
-  const stopForwardingAbort = forwardAbortSignal(request, signal)
-  try {
-    return await request
-  }
-  catch (error) {
-    emitSearchErrorUnlessAborted(error, signal)
-    throw error
-  }
-  finally {
-    stopForwardingAbort()
-  }
-}
-
 function isFilterIncludedWithValues(filter) {
   return filter.hasValues() && !filter.excluded && !filter.forceExclude
 }
@@ -187,6 +78,8 @@ function isFilterExcludedWithValues(filter) {
  * @see https://www.elastic.co/guide/en/elasticsearch/client/javascript-api/16.x/extending_core_components.html
  */
 export function datasharePlugin(Client) {
+  sharedPlugin(Client)
+
   /**
    * Retrieves a document by ID.
    * @param {string} index - The index name
@@ -243,16 +136,6 @@ export function datasharePlugin(Client) {
   }
 
   /**
-   * Internal search method with error handling.
-   * @private
-   * @param {Object} params - Search parameters
-   * @returns {Promise<Object>} Search results
-   */
-  Client.prototype._search = function (params) {
-    return this.search({ ...params }).then(data => data, handleSearchError)
-  }
-
-  /**
    * Builds the search body for a document search (filters, query, pagination,
    * highlighting). Exposed so async search can reuse the exact same body.
    * @param {Object} options - Same shape as searchDocs options.
@@ -297,197 +180,6 @@ export function datasharePlugin(Client) {
     const body = this.buildSearchDocsBody(options)
     const request = this.search({ index: options.index, body })
     return abortableSearchRequest(request, signal)
-  }
-
-  /**
-   * Searches structured entities across several projects at once.
-   *
-   * `indices` holds project names, not index names: the `.entities` suffix is applied here so no
-   * caller has to know how the projection is named. Missing indices are ignored, because a project
-   * that never ingested entities has no entities index and elasticsearch would otherwise fail the
-   * whole request and zero out every other project's results.
-   *
-   * @param {Object} options - Search options
-   * @param {string[]} options.indices - Project names to search
-   * @param {string} [options.query=''] - Free-text query, matched against `propertiesAll`
-   * @param {number} [options.from=0] - Starting offset
-   * @param {number} [options.perPage=25] - Page size
-   * @param {Object} [options.sort] - A single `{ field: order }` pair
-   * @param {string[]} [options.linkedIds=[]] - Ids of entities matching the query: an entity
-   * holding one of them in a link property matches too, below the direct matches
-   * @param {string[]} [options.linkProperties=[]] - The namespaced link properties, e.g. `ftm_owner`
-   * @param {string[]} [options.edgeTypes=[]] - The edge schemata (Ownership), never a match through a
-   * link: some share a link property name with an entity schema
-   * @returns {Promise<Object>} The raw elasticsearch response
-   */
-  Client.prototype.searchEntities = function ({ indices = [], query = '', from = 0, perPage = 25, sort = null, linkedIds = [], linkProperties = [], edgeTypes = [] } = {}) {
-    const body = bodybuilder().from(from).size(perPage)
-    if (isBlankEntityQuery(query)) {
-      body.query('match_all', {})
-    }
-    else if (linkedIds.length && linkProperties.length) {
-      // Zero boost: a terms clause scores a constant 1, more than a weak text match, so the
-      // entities matching only through a link would otherwise rank above the direct matches.
-      // The edges are left out: an Ownership holds an `owner` like an Asset does, so searching a
-      // company would otherwise list the edges it owns through.
-      const should = linkProperties.map(key => ({ terms: { [`properties.${key}`]: linkedIds } }))
-      const links = { bool: { should, minimum_should_match: 1, must_not: [{ terms: { entityType: edgeTypes } }], boost: 0 } }
-      body.query('bool', { should: [entityQueryString(query), links], minimum_should_match: 1 })
-    }
-    else {
-      body.query('query_string', entityQueryString(query).query_string)
-    }
-    // No `mode` on the sort clause: property values are multi-valued, and elasticsearch's default
-    // already picks the first value ascending and the last descending, which is alphabetical.
-    const [field, order] = sort ? Object.entries(sort)[0] : ['_score', 'desc']
-    body.sort(field, order)
-    // Every hit of a blank query scores the same: the entity id breaks the ties, so a page holds
-    // the same entities on every request.
-    if (field !== 'entityId') {
-      body.sort('entityId', 'asc')
-    }
-    // A preference pins the replica set: without it successive pages can be served by different
-    // shard copies, and a tie-broken ordering that shifts between pages shows a user the same
-    // entity twice or skips one entirely.
-    return this._search({
-      index: indices.map(entitiesIndex).join(','),
-      body: body.build(),
-      preference: PREFERENCE.ENTITIES,
-      ...IGNORE_MISSING_INDEX
-    })
-  }
-
-  /**
-   * The ids of the entities matching a free-text query, for the list to also find the entities
-   * linking to them.
-   * @param {Object} options
-   * @param {string[]} [options.indices=[]] - The project names
-   * @param {string} [options.query=''] - Free-text query, matched against `propertiesAll`
-   * @param {number} [options.size=0] - How many ids to return at most
-   * @returns {Promise<Object>} The raw elasticsearch response
-   */
-  Client.prototype.getEntityIdsMatching = function ({ indices = [], query = '', size = 0 } = {}) {
-    return this._search({
-      index: indices.map(entitiesIndex).join(','),
-      size,
-      body: { _source: ['entityId'], track_total_hits: false, query: entityQueryString(query) },
-      ...IGNORE_MISSING_INDEX
-    })
-  }
-
-  /**
-   * Retrieves the edge entities (an Employment, an Ownership) pointing at any of the given
-   * entities: an edge stores both of its ends, the entities it links store neither.
-   * @param {Object} options
-   * @param {string[]} [options.indices=[]] - The project names
-   * @param {string[]} [options.entityIds=[]] - The entity ids an end must hold
-   * @param {string[]} [options.types=[]] - The edge schema names
-   * @param {string[]} [options.properties=[]] - The namespaced end properties, e.g. `ftm_employee`
-   * @param {number} [options.sizePerRow=0] - How many edges to return at most for each project,
-   *   entity, end property and edge type
-   * @returns {Promise<Object>} The raw elasticsearch response: the edges sit in the `top_hits` of
-   *   one bucket per project (`projects`), then per end property, keyed by the property, then per
-   *   entity id, then per edge type (`types`)
-   */
-  Client.prototype.getEdgesTo = function ({ indices = [], entityIds = [], types = [], properties = [], sizePerRow = 0 } = {}) {
-    if (!indices.length || !entityIds.length || !types.length) {
-      return Promise.resolve({ aggregations: { projects: { buckets: [] } } })
-    }
-    const should = properties.map(key => ({ terms: { [`properties.${key}`]: entityIds } }))
-    const query = { bool: { filter: [{ terms: { entityType: types } }], should, minimum_should_match: 1 } }
-    // One bucket per row of a card rather than one capped list for the page: a very connected
-    // entity cannot take the edges of the others. Per project first, since FtM ids repeat across
-    // projects, and per edge type last, since edge schemata share end properties (`organization`
-    // for Directorship and Membership).
-    const byType = {
-      terms: { field: 'entityType', size: types.length },
-      aggs: { edges: { top_hits: { size: sizePerRow, sort: [{ entityId: 'asc' }] } } }
-    }
-    const byEnd = Object.fromEntries(properties.map(key => [key, {
-      terms: { field: `properties.${key}`, include: entityIds, size: entityIds.length },
-      aggs: { types: byType }
-    }]))
-    const aggs = { projects: { terms: { field: '_index', size: indices.length }, aggs: byEnd } }
-    return this._search({
-      index: indices.map(entitiesIndex).join(','),
-      size: 0,
-      body: { query, aggs },
-      ...IGNORE_MISSING_INDEX
-    })
-  }
-
-  /**
-   * Retrieves the entities with the given ids from the entities index of each project.
-   *
-   * Matches `entityId` rather than `_id`: a link property holds the bare entity id, and the
-   * elasticsearch `_id` adds a model prefix the client should not have to rebuild.
-   * @param {Object} options
-   * @param {string[]} [options.indices=[]] - The project names
-   * @param {string[]} [options.entityIds=[]] - The entity ids to retrieve
-   * @returns {Promise<Object>} The raw elasticsearch response
-   */
-  Client.prototype.getEntitiesByIds = function ({ indices = [], entityIds = [] } = {}) {
-    return this._search({
-      index: indices.map(entitiesIndex).join(','),
-      // One hit per id in every project: FtM ids are deterministic, so one dataset loaded into
-      // two projects holds each id twice, and a smaller size would drop a project's own match.
-      // Capped at elasticsearch's default max_result_window, past which the request is refused.
-      size: Math.min(entityIds.length * indices.length, MAX_RESULT_WINDOW),
-      body: { query: { terms: { entityId: entityIds } } },
-      ...IGNORE_MISSING_INDEX
-    })
-  }
-
-  /**
-   * Submits an async search. Returns the async envelope: either a completed
-   * result (is_running:false) or a running handle ({ id, is_running:true }).
-   * @param {Object} options
-   * @param {string} options.index - Comma-separated index list
-   * @param {Object} options.body - The search body (from buildSearchDocsBody)
-   * @param {string} options.waitForCompletionTimeout - ES duration, e.g. '1s'
-   * @param {string} options.keepAlive - ES duration, e.g. '5m'
-   * @param {AbortSignal} [options.signal] - Cancels the in-flight request.
-   * @returns {Promise<Object>} The async search envelope
-   */
-  Client.prototype.submitAsyncSearch = function ({ index, body, waitForCompletionTimeout, keepAlive, signal }) {
-    const request = this.transport.request({
-      method: 'POST',
-      path: `/${index}/_async_search`,
-      query: { wait_for_completion_timeout: waitForCompletionTimeout, keep_alive: keepAlive },
-      body
-    })
-    return abortableSearchRequest(request, signal)
-  }
-
-  /**
-   * Polls a running async search by id.
-   * @param {string} id - The async search id
-   * @param {Object} [options]
-   * @param {string} [options.waitForCompletionTimeout] - ES duration, e.g. '1s'
-   * @param {AbortSignal} [options.signal] - Cancels the in-flight request.
-   * @returns {Promise<Object>} The async search envelope
-   */
-  Client.prototype.getAsyncSearch = function (id, { waitForCompletionTimeout, signal } = {}) {
-    const request = this.transport.request({
-      method: 'GET',
-      path: `/_async_search/${encodeURIComponent(id)}`,
-      query: { wait_for_completion_timeout: waitForCompletionTimeout }
-    })
-    return abortableSearchRequest(request, signal)
-  }
-
-  /**
-   * Deletes a stored async search to free its server-side storage. Used for
-   * fire-and-forget cleanup, so it deliberately does NOT emit http::error;
-   * callers should swallow rejections.
-   * @param {string} id - The async search id
-   * @returns {Promise<Object>} The deletion acknowledgement
-   */
-  Client.prototype.deleteAsyncSearch = function (id) {
-    return this.transport.request({
-      method: 'DELETE',
-      path: `/_async_search/${encodeURIComponent(id)}`
-    })
   }
 
   /**
@@ -897,6 +589,8 @@ export function datasharePlugin(Client) {
     body.rawOption('highlight', highlightConfig())
     return body
   }
+
+  entitiesPlugin(Client)
 }
 
 /**

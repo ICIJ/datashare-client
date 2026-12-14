@@ -18,7 +18,7 @@ import EntityEntriesList from '@/components/Entity/EntityEntries/EntityEntriesLi
 import EntityToolbar from '@/components/Entity/EntityToolbar/EntityToolbar'
 import EmptyState from '@/components/EmptyState/EmptyState'
 import PageContainer from '@/components/PageContainer/PageContainer'
-import { hitProject } from '@/api/elasticsearch'
+import { hitProject } from '@/api/elasticsearch/entities'
 import { useCore } from '@/composables/useCore'
 import { useUrlPageParam } from '@/composables/useUrlPageParam'
 import { useUrlParam } from '@/composables/useUrlParam'
