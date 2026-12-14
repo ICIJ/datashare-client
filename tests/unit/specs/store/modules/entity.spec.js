@@ -442,6 +442,22 @@ describe('useEntityStore', () => {
       expect(store.error).toBeNull()
     })
 
+    it('forgets the edges of the previous search when the next edge request fails', async () => {
+      const store = await searched()
+      edges.mockRejectedValue(new Error('boom'))
+      await store.search()
+      expect(store.edgeHits).toEqual([])
+      expect(store.reverseLinks('banana-papers', 'NK-1')).toEqual([])
+    })
+
+    it('forgets the edges of the previous search when the next page has no entity id', async () => {
+      const store = await searched()
+      spy.mockResolvedValue(response([entityHit(undefined, 'Person')]))
+      await store.search()
+      expect(store.edgeHits).toEqual([])
+      expect(store.reverseLinks('banana-papers', 'NK-1')).toEqual([])
+    })
+
     it('asks for no edge without an edge schema in the ontology', async () => {
       const modelStore = useStructuredEntityModelStore()
       const withoutEdges = { types: { Person: ONTOLOGY.types.Person, Address: ONTOLOGY.types.Address } }
