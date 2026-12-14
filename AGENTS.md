@@ -129,7 +129,7 @@ core.registerWidget({
 ### API Layer
 
 - **Api class** (`src/api/index.js`): Axios-based HTTP client for backend communication
-- **Elasticsearch** (`src/api/elasticsearch.js`): Direct Elasticsearch queries for search
+- **Elasticsearch** (`src/api/elasticsearch/`): Direct Elasticsearch queries, split into `index.js`, `shared.js`, `documents.js` and `entities.js`
 - **Resources**: API resource classes in `src/api/resources/`
 
 ## Testing

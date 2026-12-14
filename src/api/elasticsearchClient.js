@@ -11,7 +11,7 @@ import omitBy from 'lodash/omitBy'
  *
  * Implements just enough of the classic client's shape (`Client.prototype`,
  * `components.Transport.prototype`) that `datasharePlugin`/`csrfPlugin` in
- * elasticsearch.js keep working unchanged, applied once at module scope
+ * elasticsearch/index.js keep working unchanged, applied once at module scope
  * there rather than per-instance (nothing here clones the prototype).
  */
 
