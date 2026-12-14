@@ -562,3 +562,81 @@ describe('useEntityStore', () => {
     })
   })
 })
+
+describe('useEntityStore filters', () => {
+  let spy
+
+  const facetResponse = () => ({
+    ...response(),
+    aggregations: {
+      entityType: { buckets: { buckets: [{ key: 'Person', doc_count: 12 }] } },
+      project: { buckets: { buckets: [{ key: 'banana-papers.entities', doc_count: 3 }] } }
+    }
+  })
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    spy = vi.spyOn(elasticsearch, 'searchEntities').mockResolvedValue(facetResponse())
+    vi.spyOn(useStructuredEntityModelStore(), 'fetchOnce').mockResolvedValue(null)
+    vi.spyOn(elasticsearch, 'getEdgesTo').mockResolvedValue(response())
+  })
+
+  afterEach(() => vi.restoreAllMocks())
+
+  it('starts with no selection and no contextualized facet', () => {
+    const store = useEntityStore()
+    expect(store.filters).toEqual({
+      entityType: { values: [], exclude: false },
+      project: { values: [], exclude: false }
+    })
+    expect(store.contextualize).toEqual({ entityType: false, project: false })
+    expect(store.facets).toEqual({ entityType: [], project: [] })
+  })
+
+  it('sends the selection and the contextualized facets with the search', async () => {
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    store.filters.entityType = { values: ['Person'], exclude: true }
+    store.contextualize.project = true
+    await store.search()
+    expect(spy.mock.calls[0][0].filters).toEqual(store.filters)
+    expect(spy.mock.calls[0][0].contextualize).toEqual({ entityType: false, project: true })
+  })
+
+  it('reads the facets from the aggregations, naming a project rather than its index', async () => {
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    await store.search()
+    expect(store.facets.entityType).toEqual([{ value: 'Person', count: 12 }])
+    expect(store.facets.project).toEqual([{ value: 'banana-papers', count: 3 }])
+  })
+
+  it('lists a selected value the buckets do not hold with a zero count', async () => {
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    store.filters.entityType = { values: ['Person', 'Vessel'], exclude: false }
+    await store.search()
+    expect(store.facets.entityType).toEqual([{ value: 'Person', count: 12 }, { value: 'Vessel', count: 0 }])
+  })
+
+  it('keeps the previous facets when the search fails', async () => {
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    await store.search()
+    spy.mockRejectedValue(new Error('boom'))
+    await store.search()
+    expect(store.facets.entityType).toEqual([{ value: 'Person', count: 12 }])
+  })
+
+  it('forgets the selection, the contextualized facets and the facets on reset', async () => {
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    store.filters.project = { values: ['banana-papers'], exclude: false }
+    store.contextualize.entityType = true
+    await store.search()
+    store.reset()
+    expect(store.filters.project).toEqual({ values: [], exclude: false })
+    expect(store.contextualize.entityType).toBe(false)
+    expect(store.facets).toEqual({ entityType: [], project: [] })
+  })
+})

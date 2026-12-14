@@ -41,6 +41,9 @@ export const useEntityStore = defineStore('entity', () => {
   const from = ref(0)
   const perPage = ref(25)
   const sort = ref(null)
+  const filters = ref(emptyFilters())
+  const contextualize = ref({ entityType: false, project: false })
+  const facets = ref({ entityType: [], project: [] })
   const response = ref(null)
   const error = ref(null)
   const isReady = ref(true)
@@ -67,6 +70,9 @@ export const useEntityStore = defineStore('entity', () => {
     query.value = ''
     from.value = 0
     sort.value = null
+    filters.value = emptyFilters()
+    contextualize.value = { entityType: false, project: false }
+    facets.value = { entityType: [], project: [] }
     response.value = null
     error.value = null
     isReady.value = true
@@ -96,10 +102,13 @@ export const useEntityStore = defineStore('entity', () => {
         from: from.value,
         perPage: perPage.value,
         sort: sort.value,
+        filters: filters.value,
+        contextualize: contextualize.value,
         ...links
       })
       if (request !== latestRequest) return
       response.value = result
+      facets.value = readFacets(result, filters.value)
     }
     catch (e) {
       if (request !== latestRequest) return
@@ -248,6 +257,9 @@ export const useEntityStore = defineStore('entity', () => {
     from,
     perPage,
     sort,
+    filters,
+    contextualize,
+    facets,
     response,
     error,
     isReady,
@@ -264,6 +276,34 @@ export const useEntityStore = defineStore('entity', () => {
     reverseLinks
   }
 })
+
+function emptyFilters() {
+  return {
+    entityType: { values: [], exclude: false },
+    project: { values: [], exclude: false }
+  }
+}
+
+function facetValue(name, key) {
+  return name === 'project' ? hitProject({ _index: key }) : key
+}
+
+// The buckets of a facet as `{ value, count }`. A selected value without a bucket is kept at zero,
+// so a value taken from the URL that no entity has can still be unticked.
+function readFacet(name, result, selected) {
+  const buckets = result?.aggregations?.[name]?.buckets?.buckets ?? []
+  const facet = buckets.map(bucket => ({ value: facetValue(name, bucket.key), count: bucket.doc_count }))
+  const known = facet.map(entry => entry.value)
+  const missing = selected.filter(value => !known.includes(value))
+  return [...facet, ...missing.map(value => ({ value, count: 0 }))]
+}
+
+function readFacets(result, filters) {
+  return {
+    entityType: readFacet('entityType', result, filters.entityType.values),
+    project: readFacet('project', result, filters.project.values)
+  }
+}
 
 function edgeTotalKey(index, property, entityId, edgeType) {
   return [index, property, entityId, edgeType].join('/')
