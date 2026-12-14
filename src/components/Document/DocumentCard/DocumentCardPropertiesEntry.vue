@@ -3,6 +3,7 @@ import { computed, toValue } from 'vue'
 
 import CardPropertiesEntry from '@/components/Card/CardPropertiesEntry'
 import { useSearchProperties } from '@/composables/useSearchProperties'
+import { EMPTY_VALUE } from '@/enums/placeholders'
 
 const { items } = useSearchProperties()
 
@@ -36,6 +37,6 @@ const icon = computed(() => props.icon ?? field.value.icon ?? props.property)
     :icon="icon"
     :hide-icon="hideIcon"
   >
-    <slot>{{ document[property] ?? '&#8212;' }}</slot>
+    <slot>{{ document[property] ?? EMPTY_VALUE }}</slot>
   </card-properties-entry>
 </template>

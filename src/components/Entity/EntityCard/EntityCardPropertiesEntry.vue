@@ -8,6 +8,7 @@ import {
   propertyLabel,
   MAX_VALUES
 } from '@/composables/useEntityProperties'
+import { EMPTY_VALUE } from '@/enums/placeholders'
 
 const props = defineProps({
   entity: {
@@ -61,7 +62,7 @@ const allValues = computed(() => (capped.value ? values.value.join(', ') : undef
         :class="{ 'above-stretched-link': allValues }"
         :title="allValues"
         :aria-hidden="allValues ? 'true' : undefined"
-      >{{ shown ?? '&#8212;' }}</span>
+      >{{ shown ?? EMPTY_VALUE }}</span>
       <!-- `title` is not reliably announced on a non-interactive element, so the hidden values
            are repeated for screen readers rather than left to the tooltip alone. -->
       <span
