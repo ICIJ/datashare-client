@@ -100,7 +100,9 @@ export const useEntityStore = defineStore('entity', () => {
     error.value = null
     try {
       const links = await linkedMatches(signal)
-      if (request !== latestRequest) return
+      if (request !== latestRequest) {
+        return
+      }
       const result = await elasticsearch.searchEntities({
         indices: projects.value,
         query: query.value,
@@ -110,16 +112,22 @@ export const useEntityStore = defineStore('entity', () => {
         ...links,
         signal
       })
-      if (request !== latestRequest) return
+      if (request !== latestRequest) {
+        return
+      }
       response.value = result
     }
     catch (e) {
-      if (request !== latestRequest) return
+      if (request !== latestRequest) {
+        return
+      }
       response.value = null
       error.value = e
     }
     finally {
-      if (request === latestRequest) isReady.value = true
+      if (request === latestRequest) {
+        isReady.value = true
+      }
     }
     // After the hits are shown, not before: a card renders its link rows once they arrive.
     await resolveLinks(request, signal)
@@ -131,10 +139,14 @@ export const useEntityStore = defineStore('entity', () => {
    * Address, not the city.
    */
   const linkedMatches = async (signal) => {
-    if (isBlankEntityQuery(query.value) || QUERY_OPERATOR.test(query.value)) return {}
+    if (isBlankEntityQuery(query.value) || QUERY_OPERATOR.test(query.value)) {
+      return {}
+    }
     await useStructuredEntityModelStore().fetchOnce()
     const linkProperties = linkPropertyNames().map(property => `ftm_${property}`)
-    if (!linkProperties.length) return {}
+    if (!linkProperties.length) {
+      return {}
+    }
     try {
       const result = await elasticsearch.getEntityIdsMatching({ indices: projects.value, query: query.value, size: MAX_LINKED_MATCHES, signal })
       const linkedIds = uniq((result?.hits?.hits ?? []).map(hit => hit._source?.entityId).filter(Boolean))
@@ -152,15 +164,21 @@ export const useEntityStore = defineStore('entity', () => {
    */
   const resolveLinks = async (request, signal) => {
     await useStructuredEntityModelStore().fetchOnce()
-    if (request !== latestRequest) return
+    if (request !== latestRequest) {
+      return
+    }
     const edges = await resolveEdges(request, signal)
     // Every end of every edge, the page's own included: a far end can be another hit of the page,
     // and resolving it here keeps one place to read every linked entity from.
     const entityIds = uniq([...hits.value.flatMap(hit => linkedEntityIds(hit._source)), ...edges.flatMap(edge => edgeEndIds(edge, edgeSchemaByType.value))])
-    if (request !== latestRequest || !entityIds.length) return
+    if (request !== latestRequest || !entityIds.length) {
+      return
+    }
     try {
       const result = await elasticsearch.getEntitiesByIds({ indices: hitProjects(hits.value), entityIds, signal })
-      if (request !== latestRequest) return
+      if (request !== latestRequest) {
+        return
+      }
       linkedHits.value = result?.hits?.hits ?? []
     }
     catch {
@@ -177,7 +195,9 @@ export const useEntityStore = defineStore('entity', () => {
   const resolveEdges = async (request, signal) => {
     const schemata = edgeSchemata()
     const entityIds = uniq(hits.value.map(hit => hit._source?.entityId).filter(Boolean))
-    if (!schemata.length || !entityIds.length) return []
+    if (!schemata.length || !entityIds.length) {
+      return clearEdges()
+    }
     const properties = uniq(schemata.flatMap(schema => [schema.source, schema.target])).map(end => `ftm_${end}`)
     try {
       const result = await elasticsearch.getEdgesTo({
@@ -188,7 +208,9 @@ export const useEntityStore = defineStore('entity', () => {
         sizePerRow: MAX_EDGES_PER_ROW,
         signal
       })
-      if (request !== latestRequest) return []
+      if (request !== latestRequest) {
+        return []
+      }
       const projects = result?.aggregations?.projects?.buckets ?? []
       const rowBuckets = projects.flatMap(project => properties.flatMap((property) => {
         return (project[property]?.buckets ?? []).flatMap(idBucket => idBucket.types.buckets.map(typeBucket => ({
@@ -205,8 +227,17 @@ export const useEntityStore = defineStore('entity', () => {
     }
     catch {
       // Deliberate fallback: no reverse row. The direct links do not depend on the edges.
-      return []
+      if (request !== latestRequest) {
+        return []
+      }
+      return clearEdges()
     }
+  }
+
+  const clearEdges = () => {
+    edgeHits.value = []
+    edgeTotals.value = {}
+    return edgeHits.value
   }
 
   /**
@@ -223,7 +254,9 @@ export const useEntityStore = defineStore('entity', () => {
     const rows = {}
     for (const edge of edgeHits.value.filter(hit => hit._index === index)) {
       const far = farEnd(edge, entityId, edgeSchemaByType.value)
-      if (!far) continue
+      if (!far) {
+        continue
+      }
       const edgeType = edge._source.entityType
       const key = `${edgeType}.${far.property}`
       rows[key] ??= { key, edgeType, property: far.property, linked: [], read: 0, total: rowTotal(index, entityId, edgeType, far.property) }
@@ -290,7 +323,9 @@ function hitProjects(hits) {
 // The two ends of an edge, as the ontology names them, with the ids each holds.
 function edgeEnds(edge, schemaByType) {
   const schema = schemaByType[edge._source?.entityType]
-  if (!schema) return []
+  if (!schema) {
+    return []
+  }
   const properties = edge._source.properties ?? {}
   return [schema.source, schema.target].map(property => ({ property, ids: [].concat(properties[`ftm_${property}`] ?? []) }))
 }

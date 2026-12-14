@@ -54,7 +54,9 @@ const documentTitle = computed(() => document.value?.title ?? firstId.value)
 
 async function fetchDocument() {
   document.value = null
-  if (!isLinkable.value || !firstId.value) return
+  if (!isLinkable.value || !firstId.value) {
+    return
+  }
   try {
     const { hits } = await api.elasticsearch.getDocumentsByIds(props.index, [firstId.value], DOCUMENT_TITLE_FIELDS)
     document.value = hits.hits[0] ? new Document(hits.hits[0]) : null
