@@ -222,6 +222,9 @@ export function entitiesPlugin(Client) {
    * @returns {Promise<Object>} The raw elasticsearch response
    */
   Client.prototype.getEntitiesByIds = function ({ indices = [], entityIds = [] } = {}) {
+    if (!indices.length) {
+      return Promise.resolve({ hits: { hits: [] } })
+    }
     return this._search({
       index: indices.map(entitiesIndex).join(','),
       // One hit per id in every project: FtM ids are deterministic, so one dataset loaded into

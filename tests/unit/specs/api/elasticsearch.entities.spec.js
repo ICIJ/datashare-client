@@ -218,6 +218,12 @@ describe('getEntitiesByIds', () => {
 
   const lastCall = () => spy.mock.calls.at(-1)[0]
 
+  it('sends no request without any index', async () => {
+    const result = await elasticsearch.getEntitiesByIds({ indices: [], entityIds: ['NK-1'] })
+    expect(spy).not.toHaveBeenCalled()
+    expect(result.hits.hits).toEqual([])
+  })
+
   it('looks the ids up in the entities index of every project', async () => {
     await elasticsearch.getEntitiesByIds({ indices: ['banana-papers', 'flowera'], entityIds: ['NK-1'] })
     expect(lastCall().index).toBe('banana-papers.entities,flowera.entities')
