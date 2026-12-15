@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed, shallowRef } from 'vue'
 
+import groupBy from 'lodash/groupBy'
 import keyBy from 'lodash/keyBy'
 import uniq from 'lodash/uniq'
 import uniqBy from 'lodash/uniqBy'
@@ -55,6 +56,10 @@ export const useEntityStore = defineStore('entity', () => {
   const edgeTotals = shallowRef({})
   // Read once per edge of every card: indexed here rather than searched through the ontology.
   const edgeSchemaByType = computed(() => keyBy(edgeSchemata(), 'type'))
+  // Read for every link of every card row: indexed once rather than scanned on each read.
+  const linkedHitByEntityId = computed(() => keyBy(linkedHits.value, hit => `${hit._index}/${hit._source?.entityId}`))
+  const linkedHitById = computed(() => keyBy(linkedHits.value, hit => `${hit._index}/${hit._id}`))
+  const edgeHitsByIndex = computed(() => groupBy(edgeHits.value, '_index'))
 
   // Monotonic: a search that is no longer the latest drops its response rather than overwriting a
   // newer one. Two are in flight whenever a user paginates and then changes the sort.
@@ -249,7 +254,7 @@ export const useEntityStore = defineStore('entity', () => {
   const reverseLinks = (project, entityId) => {
     const index = entitiesIndex(project)
     const rows = {}
-    for (const edge of edgeHits.value.filter(hit => hit._index === index)) {
+    for (const edge of edgeHitsByIndex.value[index] ?? []) {
       const far = farEnd(edge, entityId, edgeSchemaByType.value)
       if (!far) {
         continue
@@ -277,14 +282,14 @@ export const useEntityStore = defineStore('entity', () => {
   /** The entity `entityId` links to, searched in the entities index of `project` only. */
   const linkedHit = (project, entityId) => {
     const index = entitiesIndex(project)
-    return linkedHits.value.find(hit => hit._index === index && hit._source?.entityId === entityId)
+    return linkedHitByEntityId.value[`${index}/${entityId}`]
   }
 
   /** A hit of the page or a linked hit, by its elasticsearch `_id` within `project`. */
   const hitById = (project, id) => {
     const index = entitiesIndex(project)
     const isRouted = hit => hit._index === index && hit._id === id
-    return hits.value.find(isRouted) ?? linkedHits.value.find(isRouted)
+    return hits.value.find(isRouted) ?? linkedHitById.value[`${index}/${id}`]
   }
 
   return {
