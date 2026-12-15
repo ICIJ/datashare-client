@@ -91,6 +91,7 @@ export const useEntityStore = defineStore('entity', () => {
     // An empty index list means "every index in the cluster" to elasticsearch, which would read
     // projects the user was never granted. No projects means no request.
     if (!projects.value.length) {
+      ++latestRequest
       response.value = null
       error.value = null
       isReady.value = true

@@ -44,6 +44,22 @@ describe('useEntityStore', () => {
     expect(store.hits).toEqual([])
   })
 
+  it('drops a search still in flight once the user has no project', async () => {
+    let release
+    spy.mockImplementationOnce(() => new Promise((resolve) => {
+      release = resolve
+    }))
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    const stale = store.search()
+    await vi.waitFor(() => expect(spy).toHaveBeenCalled())
+    store.projects = []
+    await store.search()
+    release(response([hit('ftm_NK-1')]))
+    await stale
+    expect(store.hits).toEqual([])
+  })
+
   it('exposes the hits with their index', async () => {
     spy.mockResolvedValue(response([hit('ftm_NK-1')]))
     const store = useEntityStore()
