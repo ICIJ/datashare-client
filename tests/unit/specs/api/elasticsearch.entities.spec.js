@@ -33,6 +33,13 @@ describe('searchEntities', () => {
 
   const lastCall = () => spy.mock.calls.at(-1)[0]
 
+  it('sends no request without any index', async () => {
+    const result = await elasticsearch.searchEntities({ indices: [] })
+    expect(spy).not.toHaveBeenCalled()
+    expect(result.hits.hits).toEqual([])
+    expect(result.hits.total.value).toBe(0)
+  })
+
   it('suffixes every project with .entities', async () => {
     await elasticsearch.searchEntities({ indices: ['banana-papers', 'flowera'] })
     expect(lastCall().index).toBe('banana-papers.entities,flowera.entities')
@@ -154,6 +161,12 @@ describe('getEntitiesByIds', () => {
 
   const lastCall = () => spy.mock.calls.at(-1)[0]
 
+  it('sends no request without any index', async () => {
+    const result = await elasticsearch.getEntitiesByIds({ indices: [], entityIds: ['NK-1'] })
+    expect(spy).not.toHaveBeenCalled()
+    expect(result.hits.hits).toEqual([])
+  })
+
   it('looks the ids up in the entities index of every project', async () => {
     await elasticsearch.getEntitiesByIds({ indices: ['banana-papers', 'flowera'], entityIds: ['NK-1'] })
     expect(lastCall().index).toBe('banana-papers.entities,flowera.entities')
@@ -200,6 +213,12 @@ describe('getEntityIdsMatching', () => {
   afterEach(() => spy.mockRestore())
 
   const lastCall = () => spy.mock.calls.at(-1)[0]
+
+  it('sends no request without any index', async () => {
+    const result = await elasticsearch.getEntityIdsMatching({ indices: [], query: 'acme' })
+    expect(spy).not.toHaveBeenCalled()
+    expect(result.hits.hits).toEqual([])
+  })
 
   it('looks in the entities index of every project', async () => {
     await elasticsearch.getEntityIdsMatching({ indices: ['banana-papers', 'flowera'], query: 'Greenville', size: 1000 })
