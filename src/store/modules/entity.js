@@ -3,13 +3,20 @@ import { ref, computed, shallowRef } from 'vue'
 
 import groupBy from 'lodash/groupBy'
 import keyBy from 'lodash/keyBy'
+import omit from 'lodash/omit'
 import uniq from 'lodash/uniq'
+import orderBy from 'lodash/orderBy'
 import uniqBy from 'lodash/uniqBy'
+import without from 'lodash/without'
+import zipObject from 'lodash/zipObject'
 
 import { elasticsearch } from '@/api/elasticsearch'
 import { entitiesIndex, hitProject, isBlankEntityQuery } from '@/api/elasticsearch/entities'
 import { edgeSchemata, linkedEntityIds, linkPropertyNames } from '@/composables/useEntityProperties'
 import { PAGE_SIZE } from '@/enums/pageSizes'
+import { ENTITY_FILTER_TYPE } from '@/enums/filterTypes'
+import { ORDER_BY } from '@/enums/pathTree'
+import entityFilterDefs, * as entityFilterTypes from '@/store/filters/entities'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 
 // The edges read for each row of a card: per project, entity id, end property (an entity can sit
@@ -31,11 +38,24 @@ const MAX_LINKED_MATCHES = 100
 // (wildcards and quoted phrases included) is looked up through links.
 const QUERY_OPERATOR = /(^|[\s(])[-+!]|:|\b(AND|OR|NOT)\b|&&|\|\|/
 
+export class UnknownEntityFilterTypeError extends Error {
+  constructor(type, options) {
+    super(`Unknown entity filter type "${type}", expected a class of @/store/filters/entities`, options)
+    this.name = 'UnknownEntityFilterTypeError'
+    this.type = type
+  }
+}
+
+function isEntityFilterType(type) {
+  return typeof entityFilterTypes[type] === 'function'
+}
+
 /**
  * The entities list: a cross-project search over the `<project>.entities` indices.
  *
- * Deliberately not modelled on the search store, which carries filters, operators, breadcrumb and
- * async-search concerns this page does not have.
+ * Deliberately not modelled on the search store, which carries operators, breadcrumb and
+ * async-search concerns this page does not have. Its filters are the exception: they are declared,
+ * instantiated, added and removed the same way, so plugins register them alike.
  */
 export const useEntityStore = defineStore('entity', () => {
   const query = ref('')
@@ -43,9 +63,19 @@ export const useEntityStore = defineStore('entity', () => {
   const from = ref(0)
   const perPage = ref(PAGE_SIZE.DEFAULT)
   const sort = ref(null)
+  const filters = ref([...entityFilterDefs])
+  const values = ref({})
+  const excludeFilters = ref([])
+  const contextualizeFilters = ref([])
+  const instantiatedFilters = computed(() => {
+    const instances = filters.value.map(instantiateFilter)
+    return orderBy(instances, 'order', ORDER_BY.ASC)
+  })
+  const facets = ref(emptyFacets())
   const response = ref(null)
   const error = ref(null)
   const isReady = ref(true)
+  const isCountingFacets = ref(false)
   // The entities the hits of the page link to, resolved after the hits themselves. Shallow: up to
   // thousands of raw hits, always replaced whole, never mutated.
   const linkedHits = shallowRef([])
@@ -66,6 +96,14 @@ export const useEntityStore = defineStore('entity', () => {
   let latestRequest = 0
   // Aborts the requests of a search a newer one replaced: their responses would be dropped anyway.
   let controller = null
+  // The facets do not depend on the page: a page turn reuses them rather than count them again.
+  let countedFacetInputs = null
+  // The response holding the last counts, read again by each search: a value selected since then
+  // without a bucket still gets its zero row.
+  let facetResult = null
+  // Monotonic like latestRequest, for the counts alone: a facets count only lands if no newer
+  // count started, from countFacets or from a search.
+  let latestFacetCount = 0
 
   const hits = computed(() => response.value?.hits?.hits ?? [])
   const total = computed(() => response.value?.hits?.total?.value ?? 0)
@@ -81,6 +119,11 @@ export const useEntityStore = defineStore('entity', () => {
   // Also drops a search still in flight, so it cannot write into the cleared store.
   const clearResults = () => {
     supersede()
+    countedFacetInputs = null
+    facetResult = null
+    latestFacetCount++
+    isCountingFacets.value = false
+    facets.value = emptyFacets()
     response.value = null
     error.value = null
     isReady.value = true
@@ -92,6 +135,9 @@ export const useEntityStore = defineStore('entity', () => {
     query.value = ''
     from.value = 0
     sort.value = null
+    values.value = {}
+    excludeFilters.value = []
+    contextualizeFilters.value = []
     clearResults()
   }
 
@@ -105,6 +151,12 @@ export const useEntityStore = defineStore('entity', () => {
     }
     isReady.value = false
     error.value = null
+    const facetInputs = currentFacetInputs()
+    const countFacets = facetInputs !== countedFacetInputs
+    const facetCount = countFacets ? ++latestFacetCount : latestFacetCount
+    if (countFacets) {
+      isCountingFacets.value = true
+    }
     try {
       const links = await linkedMatches(signal)
       if (request !== latestRequest) {
@@ -116,6 +168,11 @@ export const useEntityStore = defineStore('entity', () => {
         from: from.value,
         perPage: perPage.value,
         sort: sort.value,
+        filters: instantiatedFilters.value,
+        values: values.value,
+        excludeFilters: excludeFilters.value,
+        contextualizeFilters: contextualizeFilters.value,
+        facets: countFacets,
         ...links,
         signal
       })
@@ -123,6 +180,11 @@ export const useEntityStore = defineStore('entity', () => {
         return
       }
       response.value = result
+      if (countFacets) {
+        facetResult = result
+        countedFacetInputs = facetInputs
+      }
+      facets.value = readFacets(facetResult)
     }
     catch (e) {
       if (request !== latestRequest) {
@@ -135,9 +197,134 @@ export const useEntityStore = defineStore('entity', () => {
       if (request === latestRequest) {
         isReady.value = true
       }
+      if (countFacets && facetCount === latestFacetCount) {
+        isCountingFacets.value = false
+      }
     }
     // After the hits are shown, not before: a card renders its link rows once they arrive.
     await resolveLinks(request, signal)
+  }
+
+  /**
+   * Counts the facets again without searching the hits, for a change that only touches the counts.
+   */
+  const countFacets = async () => {
+    const facetInputs = currentFacetInputs()
+    if (!projects.value.length || facetInputs === countedFacetInputs) {
+      return
+    }
+    const facetCount = ++latestFacetCount
+    isCountingFacets.value = true
+    try {
+      const links = await linkedMatches()
+      const result = await elasticsearch.searchEntities({
+        indices: projects.value,
+        query: query.value,
+        perPage: 0,
+        filters: instantiatedFilters.value,
+        values: values.value,
+        excludeFilters: excludeFilters.value,
+        contextualizeFilters: contextualizeFilters.value,
+        facets: true,
+        ...links
+      })
+      if (facetCount !== latestFacetCount) {
+        return
+      }
+      facetResult = result
+      countedFacetInputs = facetInputs
+      facets.value = readFacets(facetResult)
+    }
+    catch {
+      // The previous counts stay, like a failed search keeps them.
+    }
+    finally {
+      if (facetCount === latestFacetCount) {
+        isCountingFacets.value = false
+      }
+    }
+  }
+
+  // A facet that is not contextualized counts the whole index (a global aggregation): only a
+  // contextualized one depends on the query and the selection.
+  function currentFacetInputs() {
+    const scope = [projects.value, filterNames(), contextualizeFilters.value]
+    const isContextualized = contextualizeFilters.value.length > 0
+    const inputs = isContextualized ? [...scope, query.value, values.value, excludeFilters.value] : scope
+    return JSON.stringify(inputs)
+  }
+
+  function emptyFacets() {
+    const names = filterNames()
+    const empty = names.map(() => [])
+    return zipObject(names, empty)
+  }
+
+  function filterNames() {
+    return instantiatedFilters.value.map(filter => filter.name)
+  }
+
+  function readFacets(result) {
+    const names = filterNames()
+    const read = filter => filter.facet(result, values.value[filter.name])
+    const entries = instantiatedFilters.value.map(read)
+    return zipObject(names, entries)
+  }
+
+  /**
+   * Instantiate a filter from its declaration.
+   * @param {Object} params
+   * @param {string} [params.type='EntityFilterText'] - The class name, from `@/store/filters/entities`
+   * @param {Object} [params.options] - The options of its constructor
+   * @returns {EntityFilterText} The filter instance
+   */
+  function instantiateFilter({ type = ENTITY_FILTER_TYPE.TEXT, options } = {}) {
+    const Type = entityFilterTypes[type]
+    return new Type(options)
+  }
+
+  /**
+   * Add a filter declaration, unless a filter already has its name.
+   * @param {Object} params
+   * @param {string} [params.type='EntityFilterText'] - The class name, from `@/store/filters/entities`
+   * @param {Object} [params.options={}] - The options of its constructor
+   * @param {number|null} [params.position=null] - Where to insert it, at the end by default
+   * @throws {UnknownEntityFilterTypeError} When no entity filter class has that name
+   */
+  function addFilter({ type = ENTITY_FILTER_TYPE.TEXT, options = {}, position = null } = {}) {
+    if (!isEntityFilterType(type)) {
+      throw new UnknownEntityFilterTypeError(type)
+    }
+    const exists = filters.value.some(filter => filter.options.name === options.name)
+    if (exists) {
+      return
+    }
+    const index = position ?? filters.value.length
+    filters.value.splice(index, 0, { type, options })
+  }
+
+  /**
+   * Remove a filter by its name, with its selection, its exclusion, its contextualization and its
+   * facet.
+   * @param {string} name - The name of the filter to remove
+   * @param {Object} [options]
+   * @param {boolean} [options.preserveLocks=false] - The filter is only hidden for the searched
+   * projects: its contextualization stays for when it comes back
+   */
+  function removeFilter(name, { preserveLocks = false } = {}) {
+    const index = filters.value.findIndex(({ options }) => options.name === name)
+    if (index !== -1) {
+      filters.value.splice(index, 1)
+    }
+    values.value = omit(values.value, name)
+    facets.value = omit(facets.value, name)
+    // Only when the name is there: the list searches again whenever it holds another array.
+    if (excludeFilters.value.includes(name)) {
+      excludeFilters.value = without(excludeFilters.value, name)
+    }
+    if (!preserveLocks && contextualizeFilters.value.includes(name)) {
+      contextualizeFilters.value = without(contextualizeFilters.value, name)
+    }
   }
 
   /**
@@ -309,9 +496,16 @@ export const useEntityStore = defineStore('entity', () => {
     from,
     perPage,
     sort,
+    filters,
+    instantiatedFilters,
+    values,
+    excludeFilters,
+    contextualizeFilters,
+    facets,
     response,
     error,
     isReady,
+    isCountingFacets,
     hits,
     total,
     isEmpty,
@@ -319,7 +513,10 @@ export const useEntityStore = defineStore('entity', () => {
     edgeHits,
     edgeTotals,
     search,
+    countFacets,
     reset,
+    addFilter,
+    removeFilter,
     linkedHit,
     hitById,
     reverseLinks

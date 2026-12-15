@@ -1,6 +1,6 @@
 import { setActivePinia, createPinia } from 'pinia'
 
-import { useEntityStore } from '@/store/modules/entity'
+import { UnknownEntityFilterTypeError, useEntityStore } from '@/store/modules/entity'
 import { elasticsearch } from '@/api/elasticsearch'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 
@@ -60,8 +60,8 @@ describe('useEntityStore', () => {
     expect(store.hits).toEqual([])
   })
 
-  it('forgets the links of the previous search once the user has no project', async () => {
-    spy.mockResolvedValue(response([hit('ftm_NK-1')]))
+  it('forgets the facets and the links of the previous search once the user has no project', async () => {
+    spy.mockResolvedValue({ ...response([hit('ftm_NK-1')]), aggregations: { entityType: { buckets: { buckets: [{ key: 'Person', doc_count: 1 }] } } } })
     const store = useEntityStore()
     store.projects = ['banana-papers']
     await store.search()
@@ -70,24 +70,10 @@ describe('useEntityStore', () => {
     store.edgeTotals = { key: 1 }
     store.projects = []
     await store.search()
+    expect(store.facets).toEqual({ entityType: [], project: [] })
     expect(store.linkedHits).toEqual([])
     expect(store.edgeHits).toEqual([])
     expect(store.edgeTotals).toEqual({})
-  })
-
-  it('drops a search still in flight on reset', async () => {
-    let release
-    spy.mockImplementationOnce(() => new Promise((resolve) => {
-      release = resolve
-    }))
-    const store = useEntityStore()
-    store.projects = ['banana-papers']
-    const stale = store.search()
-    await vi.waitFor(() => expect(spy).toHaveBeenCalled())
-    store.reset()
-    release(response([hit('ftm_NK-1')]))
-    await stale
-    expect(store.response).toBeNull()
   })
 
   it('exposes the hits with their index', async () => {
@@ -695,5 +681,285 @@ describe('useEntityStore', () => {
       const store = await searched()
       expect(store.reverseLinks('banana-papers', 'NK-1')).toEqual([])
     })
+  })
+})
+
+describe('useEntityStore filters', () => {
+  let spy
+
+  const facetResponse = () => ({
+    ...response(),
+    aggregations: {
+      entityType: { buckets: { buckets: [{ key: 'Person', doc_count: 12 }] } },
+      project: { buckets: { buckets: [{ key: 'banana-papers.entities', doc_count: 3 }] } }
+    }
+  })
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    spy = vi.spyOn(elasticsearch, 'searchEntities').mockResolvedValue(facetResponse())
+    vi.spyOn(useStructuredEntityModelStore(), 'fetchOnce').mockResolvedValue(null)
+    vi.spyOn(elasticsearch, 'getEdgesTo').mockResolvedValue(response())
+  })
+
+  afterEach(() => vi.restoreAllMocks())
+
+  it('starts with no selection and no contextualized facet', () => {
+    const store = useEntityStore()
+    expect(store.values).toEqual({})
+    expect(store.excludeFilters).toEqual([])
+    expect(store.contextualizeFilters).toEqual([])
+    expect(store.facets).toEqual({ entityType: [], project: [] })
+  })
+
+  it('instantiates the project and entity type filters, in their order', () => {
+    const store = useEntityStore()
+    const names = store.instantiatedFilters.map(filter => filter.name)
+    expect(names).toEqual(['project', 'entityType'])
+  })
+
+  it('sends the selection and the contextualized facets with the search', async () => {
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    store.values = { entityType: ['Person'] }
+    store.excludeFilters = ['entityType']
+    store.contextualizeFilters = ['project']
+    await store.search()
+    expect(spy.mock.calls[0][0].filters).toEqual(store.instantiatedFilters)
+    expect(spy.mock.calls[0][0].values).toEqual({ entityType: ['Person'] })
+    expect(spy.mock.calls[0][0].excludeFilters).toEqual(['entityType'])
+    expect(spy.mock.calls[0][0].contextualizeFilters).toEqual(['project'])
+  })
+
+  it('reads the facets from the aggregations, naming a project rather than its index', async () => {
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    await store.search()
+    expect(store.facets.entityType).toEqual([{ value: 'Person', count: 12 }])
+    expect(store.facets.project).toEqual([{ value: 'banana-papers', count: 3 }])
+  })
+
+  it('lists a selected value the buckets do not hold with a zero count', async () => {
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    store.values = { entityType: ['Person', 'Vessel'] }
+    await store.search()
+    expect(store.facets.entityType).toEqual([{ value: 'Person', count: 12 }, { value: 'Vessel', count: 0 }])
+  })
+
+  it('counts a contextualized facet again for another query', async () => {
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    store.contextualizeFilters = ['entityType']
+    await store.search()
+    store.query = 'acme'
+    await store.search()
+    expect(spy.mock.calls.at(-1)[0].facets).toBe(true)
+  })
+
+  it('keeps the facets of another query when no facet is contextualized', async () => {
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    await store.search()
+    store.query = 'acme'
+    await store.search()
+    expect(spy.mock.calls.at(-1)[0].facets).toBe(false)
+  })
+
+  it('keeps the facets of another selection when no facet is contextualized', async () => {
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    await store.search()
+    store.values = { entityType: ['Person'] }
+    store.excludeFilters = ['entityType']
+    await store.search()
+    expect(spy.mock.calls.at(-1)[0].facets).toBe(false)
+  })
+
+  it('lists a newly selected value the buckets do not hold with a zero count, without counting again', async () => {
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    await store.search()
+    store.values = { entityType: ['Person', 'Vessel'] }
+    await store.search()
+    expect(spy.mock.calls.at(-1)[0].facets).toBe(false)
+    expect(store.facets.entityType).toEqual([{ value: 'Person', count: 12 }, { value: 'Vessel', count: 0 }])
+  })
+
+  it('counts only the facets, keeping the hits', async () => {
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    await store.search()
+    const previous = store.response
+    store.contextualizeFilters = ['entityType']
+    await store.countFacets()
+    expect(spy.mock.calls.at(-1)[0]).toMatchObject({ perPage: 0, facets: true, contextualizeFilters: ['entityType'] })
+    expect(store.response).toBe(previous)
+  })
+
+  it('flags the facets while it counts them', async () => {
+    let release
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    await store.search()
+    spy.mockImplementationOnce(() => new Promise((resolve) => {
+      release = resolve
+    }))
+    store.contextualizeFilters = ['entityType']
+    const counting = store.countFacets()
+    await vi.waitFor(() => expect(store.isCountingFacets).toBe(true))
+    release(facetResponse())
+    await counting
+    expect(store.isCountingFacets).toBe(false)
+  })
+
+  it('does not flag the facets on a page turn', async () => {
+    let release
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    await store.search()
+    spy.mockImplementationOnce(() => new Promise((resolve) => {
+      release = resolve
+    }))
+    store.from = 25
+    const turning = store.search()
+    await vi.waitFor(() => expect(store.isReady).toBe(false))
+    expect(store.isCountingFacets).toBe(false)
+    release(facetResponse())
+    await turning
+  })
+
+  it('keeps the facets of the previous page rather than count them again', async () => {
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    await store.search()
+    spy.mockResolvedValue({ hits: { hits: [], total: { value: 0 } } })
+    store.from = 25
+    await store.search()
+    expect(spy.mock.calls.at(-1)[0].facets).toBe(false)
+    expect(store.facets.entityType).toEqual([{ value: 'Person', count: 12 }])
+  })
+
+  it('keeps the previous facets when the search fails', async () => {
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    await store.search()
+    spy.mockRejectedValue(new Error('boom'))
+    await store.search()
+    expect(store.facets.entityType).toEqual([{ value: 'Person', count: 12 }])
+  })
+
+  it('forgets the selection, the contextualized facets and the facets on reset', async () => {
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    store.values = { project: ['banana-papers'] }
+    store.excludeFilters = ['project']
+    store.contextualizeFilters = ['entityType']
+    await store.search()
+    store.reset()
+    expect(store.values).toEqual({})
+    expect(store.excludeFilters).toEqual([])
+    expect(store.contextualizeFilters).toEqual([])
+    expect(store.facets).toEqual({ entityType: [], project: [] })
+  })
+
+  it('drops a search still in flight on reset', async () => {
+    let release
+    spy.mockImplementationOnce(() => new Promise((resolve) => {
+      release = resolve
+    }))
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    const stale = store.search()
+    await vi.waitFor(() => expect(spy).toHaveBeenCalled())
+    store.reset()
+    release(facetResponse())
+    await stale
+    expect(store.response).toBeNull()
+    expect(store.facets).toEqual({ entityType: [], project: [] })
+  })
+})
+
+describe('useEntityStore addFilter and removeFilter', () => {
+  let spy
+
+  const country = { type: 'EntityFilterText', options: { name: 'country', key: 'properties.ftm_country', order: 20 } }
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    spy = vi.spyOn(elasticsearch, 'searchEntities').mockResolvedValue({
+      ...response(),
+      aggregations: { country: { buckets: { buckets: [{ key: 'fr', doc_count: 4 }] } } }
+    })
+    vi.spyOn(useStructuredEntityModelStore(), 'fetchOnce').mockResolvedValue(null)
+    vi.spyOn(elasticsearch, 'getEdgesTo').mockResolvedValue(response())
+  })
+
+  afterEach(() => vi.restoreAllMocks())
+
+  it('throws on a type that is not an entity filter class, naming it', () => {
+    const store = useEntityStore()
+    const documentFilter = { ...country, type: 'FilterText' }
+    expect(() => store.addFilter(documentFilter)).toThrow(UnknownEntityFilterTypeError)
+    expect(() => store.addFilter(documentFilter)).toThrow('FilterText')
+    expect(store.filters.map(filter => filter.options.name)).not.toContain('country')
+  })
+
+  it('adds a filter declaration and its instance', () => {
+    const store = useEntityStore()
+    store.addFilter(country)
+    expect(store.filters).toContainEqual(country)
+    expect(store.instantiatedFilters.map(filter => filter.name)).toContain('country')
+  })
+
+  it('adds a filter with an existing name only once', () => {
+    const store = useEntityStore()
+    store.addFilter(country)
+    store.addFilter(country)
+    const names = store.filters.map(filter => filter.options.name)
+    expect(names.filter(name => name === 'country')).toHaveLength(1)
+  })
+
+  it('inserts a filter at the given position', () => {
+    const store = useEntityStore()
+    store.addFilter({ ...country, position: 0 })
+    expect(store.filters[0].options.name).toBe('country')
+  })
+
+  it('searches and counts an added filter', async () => {
+    const store = useEntityStore()
+    store.addFilter(country)
+    store.projects = ['banana-papers']
+    store.values = { country: ['fr'] }
+    await store.search()
+    const names = spy.mock.calls[0][0].filters.map(filter => filter.name)
+    expect(names).toContain('country')
+    expect(store.facets.country).toEqual([{ value: 'fr', count: 4 }])
+  })
+
+  it('replaces the selection rather than change it in place when removing a filter', () => {
+    const store = useEntityStore()
+    store.addFilter(country)
+    const selection = { country: ['fr'] }
+    store.values = selection
+    store.removeFilter('country')
+    expect(selection).toHaveProperty('country')
+    expect(store.values).not.toHaveProperty('country')
+  })
+
+  it('removes a filter with its selection, its exclusion, its contextualization and its facet', async () => {
+    const store = useEntityStore()
+    store.addFilter(country)
+    store.projects = ['banana-papers']
+    store.values = { country: ['fr'] }
+    store.excludeFilters = ['country']
+    store.contextualizeFilters = ['country']
+    await store.search()
+    store.removeFilter('country')
+    expect(store.filters.map(filter => filter.options.name)).not.toContain('country')
+    expect(store.values).not.toHaveProperty('country')
+    expect(store.excludeFilters).not.toContain('country')
+    expect(store.contextualizeFilters).not.toContain('country')
+    expect(store.facets).not.toHaveProperty('country')
   })
 })
