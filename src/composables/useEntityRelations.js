@@ -1,5 +1,6 @@
-import { computed, ref, shallowRef, toValue, watch } from 'vue'
+import { readonly, ref, shallowRef, toValue, watch } from 'vue'
 import keyBy from 'lodash/keyBy'
+import sumBy from 'lodash/sumBy'
 import uniq from 'lodash/uniq'
 
 import { elasticsearch } from '@/api/elasticsearch'
@@ -31,7 +32,9 @@ export function useEntityRelations(project, entity) {
   const edgeRows = shallowRef([])
   const isLoading = ref(false)
   const error = ref(null)
-  const count = computed(() => null)
+  // The links plus every edge, the ones past the cap included. Null until known.
+  const total = ref(null)
+  const count = readonly(total)
 
   const linkedHit = entityId => hits.value[entityId]
 
@@ -49,13 +52,22 @@ export function useEntityRelations(project, entity) {
   }
 
   // One row per edge and far end, then one "+ N more" item per bucket the cap cut.
-  function rowsOf(result, current) {
+  // A bucket per end property matches every edge type holding that property, as an end or not
+  // (Payment holds `contract`, an end of ContractAward): keep a type only under one of its own ends.
+  function typeBucketsOf(result, current) {
     const schemaByType = keyBy(edgeSchemata(), 'type')
-    const typeBuckets = (result?.aggregations?.projects?.buckets ?? []).flatMap((projectBucket) => {
-      return Object.values(projectBucket)
-        .filter(value => value?.buckets)
-        .flatMap(endBucket => endBucket.buckets.flatMap(idBucket => idBucket.types?.buckets ?? []))
+    const isEnd = (endKey, type) => [schemaByType[type]?.source, schemaByType[type]?.target].some(end => endKey === `${current.model}_${end}`)
+    return (result?.aggregations?.projects?.buckets ?? []).flatMap((projectBucket) => {
+      return Object.entries(projectBucket)
+        .filter(([, value]) => value?.buckets)
+        .flatMap(([endKey, endBucket]) => {
+          return endBucket.buckets.flatMap(idBucket => (idBucket.types?.buckets ?? []).filter(typeBucket => isEnd(endKey, typeBucket.key)))
+        })
     })
+  }
+
+  function rowsOf(typeBuckets, current) {
+    const schemaByType = keyBy(edgeSchemata(), 'type')
     return typeBuckets.flatMap(({ key: edgeType, doc_count: total, edges }) => {
       const read = edges?.hits?.hits ?? []
       const rows = read.flatMap((edge) => {
@@ -78,20 +90,24 @@ export function useEntityRelations(project, entity) {
     const indices = [projectName]
     hits.value = {}
     edgeRows.value = []
+    total.value = null
     error.value = null
     isLoading.value = !!current
     if (!current) return
     try {
       const linkIds = linkedEntityIds(current)
       // A failed edge request still leaves the links to resolve.
+      let edgesFailed = false
       const edgesOrNone = fetchEdges(indices, current, signal).catch((e) => {
         if (!signal.aborted) {
           error.value = e
         }
+        edgesFailed = true
         return { aggregations: null }
       })
       const [linked, edgesResult] = await Promise.all([fetchEntities(indices, linkIds, signal), edgesOrNone])
-      const rows = rowsOf(edgesResult, current)
+      const typeBuckets = typeBucketsOf(edgesResult, current)
+      const rows = rowsOf(typeBuckets, current)
       const farIds = uniq(rows.map(row => row.farId).filter(id => id && !linkIds.includes(id)))
       const far = await fetchEntities(indices, farIds, signal).catch((e) => {
         if (!signal.aborted) {
@@ -102,6 +118,7 @@ export function useEntityRelations(project, entity) {
       if (signal.aborted) return
       hits.value = keyBy([...linked, ...far], hit => hit._source?.entityId)
       edgeRows.value = rows
+      total.value = edgesFailed ? null : linkIds.length + sumBy(typeBuckets, 'doc_count')
     }
     catch (e) {
       if (!signal.aborted) error.value = e

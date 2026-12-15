@@ -1,3 +1,4 @@
+import { ref } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
 
 import CoreSetup from '~tests/unit/CoreSetup'
@@ -7,9 +8,13 @@ import ProjectButton from '@/components/Project/ProjectButton'
 import { elasticsearch } from '@/api/elasticsearch'
 import { useEntityStore } from '@/store/modules/entity'
 import { useAppStore } from '@/store/modules'
+import * as useEntityRelationsModule from '@/composables/useEntityRelations'
 import EntityProperties from '@/components/Entity/EntityProperties/EntityProperties'
 import ItemViewTabs from '@/components/Item/ItemViewTabs/ItemViewTabs'
 import TabGroupNavigationEntry from '@/components/TabGroup/TabGroupNavigation/TabGroupNavigationEntry'
+
+// What useEntityRelations returns, with refs, for a test that stubs it.
+const relationsOf = ({ count }) => ({ linkedHit: () => undefined, edgeRows: ref([]), count, isLoading: ref(false), error: ref(null) })
 
 const hit = (id, project, name, source = {}) => ({
   _id: id,
@@ -110,6 +115,21 @@ describe('EntityView.vue', () => {
     it('passes the relations of the open entity to the tab', async () => {
       const { wrapper } = await mountAt()
       expect(typeof wrapper.findComponent(EntityProperties).props('relations').linkedHit).toBe('function')
+    })
+
+    it('shows the relations count on the tab', async () => {
+      vi.spyOn(useEntityRelationsModule, 'useEntityRelations').mockReturnValue(relationsOf({ count: ref(61) }))
+      const { wrapper } = await mountAt()
+      expect(wrapper.findAllComponents(TabGroupNavigationEntry).at(0).props('count')).toBe(61)
+    })
+
+    it('shows no count while loading or at zero', async () => {
+      const spy = vi.spyOn(useEntityRelationsModule, 'useEntityRelations').mockReturnValue(relationsOf({ count: ref(null) }))
+      const loading = (await mountAt()).wrapper
+      expect(loading.findAllComponents(TabGroupNavigationEntry).at(0).props('count')).toBeNull()
+      spy.mockReturnValue(relationsOf({ count: ref(0) }))
+      const empty = (await mountAt()).wrapper
+      expect(empty.findAllComponents(TabGroupNavigationEntry).at(0).props('count')).toBeNull()
     })
 
     it('remembers the last tab', async () => {
