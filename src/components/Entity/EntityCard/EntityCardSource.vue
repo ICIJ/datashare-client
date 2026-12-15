@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onWatcherCleanup, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import uniq from 'lodash/uniq'
 import { AppIcon } from '@icij/murmur'
@@ -57,8 +57,15 @@ async function fetchDocument() {
   if (!isLinkable.value || !firstId.value) {
     return
   }
+  let isStale = false
+  onWatcherCleanup(() => {
+    isStale = true
+  })
   try {
     const { hits } = await api.elasticsearch.getDocumentsByIds(props.index, [firstId.value], DOCUMENT_TITLE_FIELDS)
+    if (isStale) {
+      return
+    }
     document.value = hits.hits[0] ? new Document(hits.hits[0]) : null
   }
   catch {
