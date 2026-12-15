@@ -1,6 +1,6 @@
 /**
- * Fields shared by the document filters: what names the filter and where
- * the filters panel shows it.
+ * Fields shared by the document and entity filters: what names the filter
+ * and where the filters panel shows it.
  */
 export default class FilterBase {
   /**

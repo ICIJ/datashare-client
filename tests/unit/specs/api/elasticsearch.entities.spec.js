@@ -2,6 +2,7 @@ import { setActivePinia, createPinia } from 'pinia'
 
 import { elasticsearch } from '@/api/elasticsearch'
 import { entitiesIndex, hitProject } from '@/api/elasticsearch/entities'
+import { EntityFilterProject, EntityFilterText } from '@/store/filters/entities'
 import { EventBus } from '@/utils/eventBus'
 
 describe('entitiesIndex', () => {
@@ -18,6 +19,35 @@ describe('hitProject', () => {
   it('yields null for a hit outside an entities index', () => {
     expect(hitProject({ _index: 'banana-papers' })).toBeNull()
     expect(hitProject({})).toBeNull()
+  })
+})
+
+describe('entity filter facets', () => {
+  const project = new EntityFilterProject({ name: 'project', key: '_index' })
+  const entityType = new EntityFilterText({ name: 'entityType', key: 'entityType' })
+  const result = {
+    aggregations: {
+      entityType: { buckets: { buckets: [{ key: 'Person', doc_count: 3 }] } },
+      project: { buckets: { buckets: [{ key: 'banana-papers.entities', doc_count: 2 }] } }
+    }
+  }
+
+  it('reads the buckets of a facet', () => {
+    expect(entityType.facet(result)).toEqual([{ value: 'Person', count: 3 }])
+  })
+
+  it('reads the index buckets as project names', () => {
+    expect(project.facet(result)).toContainEqual({ value: 'banana-papers', count: 2 })
+  })
+
+  it('keeps a selected value without a bucket at zero', () => {
+    expect(project.facet(result, ['flowera'])).toContainEqual({ value: 'flowera', count: 0 })
+  })
+
+  it('leaves out a bucket that is not an entities index', () => {
+    const buckets = [{ key: 'banana-papers.entities', doc_count: 2 }, { key: 'banana-papers', doc_count: 5 }]
+    const mixed = { aggregations: { project: { buckets: { buckets } } } }
+    expect(project.facet(mixed)).toEqual([{ value: 'banana-papers', count: 2 }])
   })
 })
 
@@ -146,6 +176,83 @@ describe('searchEntities', () => {
     const [clause] = lastCall().body.sort
     expect(clause).toEqual({ entityId: { order: 'asc' } })
     expect(clause.entityId.mode).toBeUndefined()
+  })
+})
+
+describe('searchEntities filters and facets', () => {
+  let spy
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    spy = vi.spyOn(elasticsearch, 'search').mockResolvedValue({ hits: { hits: [], total: { value: 0 } } })
+  })
+
+  afterEach(() => spy.mockRestore())
+
+  const lastBody = () => spy.mock.calls.at(-1)[0].body
+  const filters = [
+    new EntityFilterProject({ name: 'project', key: '_index' }),
+    new EntityFilterText({ name: 'entityType', key: 'entityType' })
+  ]
+  const search = options => elasticsearch.searchEntities({ indices: ['banana-papers', 'flowera'], filters, ...options })
+
+  it('post-filters on the selected entity types', async () => {
+    await search({ values: { entityType: ['Person'] } })
+    expect(lastBody().post_filter.bool.filter).toContainEqual({ terms: { entityType: ['Person'] } })
+  })
+
+  it('post-filters out the excluded entity types', async () => {
+    await search({ values: { entityType: ['Person'] }, excludeFilters: ['entityType'] })
+    expect(lastBody().post_filter.bool.must_not).toContainEqual({ terms: { entityType: ['Person'] } })
+  })
+
+  it('post-filters on the entities index of the selected projects', async () => {
+    await search({ values: { project: ['banana-papers'] } })
+    expect(lastBody().post_filter.bool.filter).toContainEqual({ terms: { _index: ['banana-papers.entities'] } })
+  })
+
+  it('has no post filter without a selection', async () => {
+    await search({ values: { entityType: [] } })
+    expect(lastBody().post_filter).toBeUndefined()
+  })
+
+  it('keeps searching every visible project when a project is selected', async () => {
+    await search({ values: { project: ['banana-papers'] } })
+    expect(spy.mock.calls.at(-1)[0].index).toBe('banana-papers.entities,flowera.entities')
+  })
+
+  it('counts each facet over the whole index unless it is contextualized', async () => {
+    await search({})
+    expect(lastBody().aggs.entityType.global).toEqual({})
+    expect(lastBody().aggs.entityType.aggs.buckets.terms.field).toBe('entityType')
+    expect(lastBody().aggs.project.global).toEqual({})
+    expect(lastBody().aggs.project.aggs.buckets.terms.field).toBe('_index')
+  })
+
+  it('counts no facet when asked not to', async () => {
+    await search({ facets: false })
+    expect(lastBody().aggs).toBeUndefined()
+  })
+
+  it('counts a project bucket per searched project at most', async () => {
+    await search({})
+    expect(lastBody().aggs.project.aggs.buckets.terms.size).toBe(2)
+  })
+
+  it('counts a contextualized facet within the query and the other filter', async () => {
+    await search({ values: { project: ['banana-papers'] }, contextualizeFilters: ['entityType'] })
+    expect(lastBody().aggs.entityType.filter.bool.filter).toContainEqual({ terms: { _index: ['banana-papers.entities'] } })
+    expect(lastBody().aggs.entityType.aggs.buckets.terms.field).toBe('entityType')
+  })
+
+  it('counts a contextualized facet within the query when the other filter is empty', async () => {
+    await search({ contextualizeFilters: ['project'] })
+    expect(lastBody().aggs.project.filter).toEqual({ match_all: {} })
+  })
+
+  it('leaves the selection of a facet out of its own counts', async () => {
+    await search({ values: { entityType: ['Person'] }, contextualizeFilters: ['entityType'] })
+    expect(lastBody().aggs.entityType.filter).toEqual({ match_all: {} })
   })
 })
 

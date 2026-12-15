@@ -17,3 +17,8 @@ export const DOCUMENT_FILTER_TYPE = Object.freeze({
   TEXT: 'DocumentFilterText',
   TYPE: 'DocumentFilterType'
 })
+
+export const ENTITY_FILTER_TYPE = Object.freeze({
+  PROJECT: 'EntityFilterProject',
+  TEXT: 'EntityFilterText'
+})

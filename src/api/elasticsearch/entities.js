@@ -39,6 +39,49 @@ function entityQueryString(query) {
   return { query_string: { query: straightenQuotes(query.trim()), default_field: 'propertiesAll' } }
 }
 
+const MATCH_ALL = Object.freeze({ match_all: {} })
+
+// The selection of `filters` as one query: the included values must match, the excluded must not.
+function filtersQuery(filters, values, excludeFilters) {
+  const selected = filters.filter(filter => values[filter.name]?.length)
+  if (!selected.length) {
+    return null
+  }
+  const isExcluded = filter => excludeFilters.includes(filter.name)
+  const clauseOf = filter => filter.clause(values[filter.name])
+  const includedFilters = selected.filter(filter => !isExcluded(filter))
+  const excludedFilters = selected.filter(isExcluded)
+  const included = includedFilters.map(clauseOf)
+  const excluded = excludedFilters.map(clauseOf)
+  return { bool: { filter: included, must_not: excluded } }
+}
+
+// A contextualized facet counts within the query and the selection of the other filters, never its
+// own: a selected value must not zero the other values of its filter.
+function facetContext(filter, filters, values, excludeFilters) {
+  const others = filters.filter(other => other !== filter)
+  return filtersQuery(others, values, excludeFilters) ?? MATCH_ALL
+}
+
+function facetAggregations({ indices, filters, values, excludeFilters, contextualizeFilters }) {
+  const aggregationOf = (filter) => {
+    const isContextualized = contextualizeFilters.includes(filter.name)
+    const context = isContextualized ? facetContext(filter, filters, values, excludeFilters) : null
+    return [filter.name, filter.aggregation(indices, context)]
+  }
+  const entries = filters.map(aggregationOf)
+  return Object.fromEntries(entries)
+}
+
+function withFilters(body, selection, facets) {
+  const aggs = facets ? facetAggregations(selection) : undefined
+  const postFilter = filtersQuery(selection.filters, selection.values, selection.excludeFilters)
+  if (!postFilter) {
+    return { ...body, aggs }
+  }
+  return { ...body, post_filter: postFilter, aggs }
+}
+
 // Elasticsearch's default index.max_result_window: a larger `size` is refused with a 400.
 const MAX_RESULT_WINDOW = 10000
 
@@ -74,10 +117,20 @@ export function entitiesPlugin(Client) {
    * @param {string[]} [options.linkProperties=[]] - The namespaced link properties, e.g. `ftm_owner`
    * @param {string[]} [options.edgeTypes=[]] - The edge schemata (Ownership), never a match through a
    * link: some share a link property name with an entity schema
+   * @param {EntityFilterText[]} [options.filters=[]] - The entity filter instances: each one adds
+   * its clause to the post filter and its facet to the aggregations
+   * @param {Object} [options.values={}] - The selected values per filter name. A project is a name,
+   * not an index
+   * @param {string[]} [options.excludeFilters=[]] - The filters whose values are excluded
+   * @param {string[]} [options.contextualizeFilters=[]] - The facets whose counts follow the query
+   * and the selection of the other filters instead of spanning the whole index
+   * @param {boolean} [options.facets=true] - Whether to count the facets. They do not depend on the
+   * page, so a page turn can skip them
    * @param {AbortSignal} [options.signal] - Aborts the request
-   * @returns {Promise<Object>} The raw elasticsearch response
+   * @returns {Promise<Object>} The raw elasticsearch response, with the facet counts under
+   * `aggregations.<facet>.buckets.buckets`
    */
-  Client.prototype.searchEntities = function ({ indices = [], query = '', from = 0, perPage = PAGE_SIZE.DEFAULT, sort = null, linkedIds = [], linkProperties = [], edgeTypes = [], signal } = {}) {
+  Client.prototype.searchEntities = function ({ indices = [], query = '', from = 0, perPage = PAGE_SIZE.DEFAULT, sort = null, linkedIds = [], linkProperties = [], edgeTypes = [], filters = [], values = {}, excludeFilters = [], contextualizeFilters = [], facets = true, signal } = {}) {
     if (!indices.length) {
       return noHits()
     }
@@ -110,9 +163,11 @@ export function entitiesPlugin(Client) {
     // A preference pins the replica set: without it successive pages can be served by different
     // shard copies, and a tie-broken ordering that shifts between pages shows a user the same
     // entity twice or skips one entirely.
+    const selection = { indices, filters, values, excludeFilters, contextualizeFilters }
+    const built = body.build()
     return this._search({
       index: indices.map(entitiesIndex).join(','),
-      body: body.build(),
+      body: withFilters(built, selection, facets),
       preference: PREFERENCE.ENTITIES,
       signal,
       ...IGNORE_MISSING_INDEX
