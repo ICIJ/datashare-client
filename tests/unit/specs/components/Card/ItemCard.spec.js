@@ -14,6 +14,18 @@ describe('ItemCard.vue', () => {
     expect(classes).toContain('item-card--select-mode')
   })
 
+  it('adds the modifiers of the given block next to its own', async () => {
+    const wrapper = mount(ItemCard, { props: { block: 'document-card', active: true, selectMode: true, selected: true } })
+    await wrapper.trigger('mouseenter')
+    const expected = ['item-card--active', 'document-card--active', 'document-card--select-mode', 'document-card--selected', 'document-card--hover']
+    expect(wrapper.classes()).toEqual(expect.arrayContaining(expected))
+  })
+
+  it('marks the given block selected only in select mode', () => {
+    const wrapper = mount(ItemCard, { props: { block: 'document-card', selected: true } })
+    expect(wrapper.classes()).not.toContain('document-card--selected')
+  })
+
   it('renders the start and actions columns only when their slot is given', () => {
     const bare = mount(ItemCard)
     expect(bare.find('.item-card__start').exists()).toBe(false)

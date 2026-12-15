@@ -27,6 +27,22 @@ describe('DocumentCard.vue', () => {
     expect(wrapper.classes()).toContain('item-card')
   })
 
+  it('keeps the document-card modifiers for plugin stylesheets', () => {
+    const wrapper = mountCard({ props: { active: true, selectMode: true, selected: true } })
+    expect(wrapper.classes()).toEqual(expect.arrayContaining(['document-card--active', 'document-card--select-mode', 'document-card--selected']))
+  })
+
+  it('drops the selected modifier outside select mode', () => {
+    const wrapper = mountCard({ props: { selected: true } })
+    expect(wrapper.classes()).not.toContain('document-card--selected')
+  })
+
+  it('keeps the hover modifier', async () => {
+    const wrapper = mountCard()
+    await wrapper.trigger('mouseenter')
+    expect(wrapper.classes()).toContain('document-card--hover')
+  })
+
   it('activates the thumbnail on hover', async () => {
     const wrapper = mountCard({ props: { properties: ['title', 'thumbnail'] } })
     expect(wrapper.findComponent(DocumentThumbnail).props('active')).toBe(false)

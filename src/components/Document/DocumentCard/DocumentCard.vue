@@ -58,6 +58,7 @@ const showTitle = computed(() => props.properties?.includes('title'))
 <template>
   <item-card
     class="document-card"
+    block="document-card"
     :active="active"
     :select-mode="selectMode"
     :selected="selected"
