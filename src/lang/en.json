@@ -230,7 +230,8 @@
       },
       "previous": "Previous entity",
       "next": "Next entity",
-      "navigationError": "The page of that entity could not be loaded."
+      "navigationError": "The page of that entity could not be loaded.",
+      "relationsError": "The relations of this entity could not be loaded."
     }
   },
   "entityCard": {

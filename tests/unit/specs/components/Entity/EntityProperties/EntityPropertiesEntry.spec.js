@@ -25,6 +25,12 @@ describe('EntityPropertiesEntry.vue', () => {
     expect(links[0].props('to')).toEqual(to)
   })
 
+  it('shows a placeholder for a loading value', () => {
+    const wrapper = mountEntry({ values: [{ text: 'a' }, { text: 'addr-1', loading: true }] })
+    expect(wrapper.findAll('.entity-properties-entry__loading')).toHaveLength(1)
+    expect(wrapper.find('.entity-properties-entry__values').text()).toBe('a,')
+  })
+
   it('renders its slot under the row', () => {
     const wrapper = mountEntry({ values: [{ text: 'a' }] }, { default: '<p class="nested">detail</p>' })
     expect(wrapper.find('.nested').exists()).toBe(true)

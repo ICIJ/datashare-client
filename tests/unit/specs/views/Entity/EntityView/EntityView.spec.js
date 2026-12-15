@@ -107,6 +107,11 @@ describe('EntityView.vue', () => {
       expect(backRoute.query).toEqual({ 'q': 'jane', 'f[type]': 'Person' })
     })
 
+    it('passes the relations of the open entity to the tab', async () => {
+      const { wrapper } = await mountAt()
+      expect(typeof wrapper.findComponent(EntityProperties).props('relations').linkedHit).toBe('function')
+    })
+
     it('remembers the last tab', async () => {
       const { wrapper } = await mountAt()
       await wrapper.findAllComponents(TabGroupNavigationEntry).at(1).find('a').trigger('click')

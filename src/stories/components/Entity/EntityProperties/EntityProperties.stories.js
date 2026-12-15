@@ -54,3 +54,31 @@ export const NoOntology = {
     template: `<entity-properties v-bind="args" />`
   })
 }
+
+const greenville = {
+  _id: 'ftm_addr-1',
+  _index: 'banana-papers.entities',
+  _source: { entityId: 'addr-1', model: 'ftm', entityType: 'Address', properties: { ftm_full: ['Greenville'] } }
+}
+
+// The shape useEntityRelations returns, as plain values.
+const relations = (hits = [], extra = {}) => ({
+  linkedHit: entityId => hits.find(hit => hit._source.entityId === entityId),
+  edgeRows: [],
+  count: null,
+  isLoading: false,
+  error: null,
+  ...extra
+})
+
+const withAddresses = { ...entity, properties: { ...entity.properties, ftm_addressEntity: ['addr-1', 'addr-404'] } }
+
+// The address the project holds is a link to it; the one it does not hold keeps its raw id.
+export const WithLinks = {
+  args: { entity: withAddresses, relations: relations([greenville]) }
+}
+
+// The relations could not be loaded: the properties still show, links keep their raw ids.
+export const RelationsError = {
+  args: { entity: withAddresses, relations: relations([], { error: new Error('Bad gateway') }) }
+}

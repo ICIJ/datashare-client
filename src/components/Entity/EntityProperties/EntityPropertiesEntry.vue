@@ -1,4 +1,5 @@
 <script setup>
+import AppPlaceholder from '@/components/AppPlaceholder/AppPlaceholder'
 import CardPropertiesEntry from '@/components/Card/CardPropertiesEntry'
 
 defineProps({
@@ -17,7 +18,8 @@ defineProps({
     default: null
   },
   /**
-   * Every value of the row, `{ text, to? }`: a value with a route is a link, one without is text.
+   * Every value of the row, `{ text, to?, loading? }`: a value with a route is a link, one without is
+   * text, a loading one is a placeholder until its text is known.
    */
   values: {
     type: Array,
@@ -41,8 +43,12 @@ defineProps({
           :key="position"
         >
           <template v-if="position">, </template>
+          <span
+            v-if="value.loading"
+            class="entity-properties-entry__loading"
+          ><app-placeholder width="6em" /></span>
           <router-link
-            v-if="value.to"
+            v-else-if="value.to"
             :to="value.to"
             class="entity-properties-entry__link"
           >{{ value.text }}</router-link>

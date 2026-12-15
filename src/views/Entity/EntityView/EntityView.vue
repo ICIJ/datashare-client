@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import omit from 'lodash/omit'
@@ -20,6 +20,7 @@ import ItemViewTabs from '@/components/Item/ItemViewTabs/ItemViewTabs'
 import ProjectButton from '@/components/Project/ProjectButton'
 import { elasticsearch } from '@/api/elasticsearch'
 import { entityCaption, entityModelLabel, entityTypeLabel } from '@/composables/useEntityProperties'
+import { useEntityRelations } from '@/composables/useEntityRelations'
 import { useUrlParamWithStore } from '@/composables/useUrlParamWithStore'
 import { ENTITY_VIEW_QUERY_KEYS } from '@/enums/entityList'
 import { EMPTY_VALUE } from '@/enums/placeholders'
@@ -104,6 +105,9 @@ async function load(value, previous, onCleanup) {
 
 watch(() => [props.project, props.id], load, { immediate: true })
 
+// Here rather than in the tab: the relations count shows on the tab bar, whichever tab is open.
+const relations = reactive(useEntityRelations(() => props.project, entity))
+
 const errorMessage = computed(() => error.value?.message ?? String(error.value ?? ''))
 
 const metadata = computed(() => [
@@ -175,6 +179,7 @@ const metadata = computed(() => [
         class="py-3"
         :entity="entity"
         :project="project"
+        :relations="relations"
       />
       <div
         v-else

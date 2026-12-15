@@ -36,6 +36,11 @@ export const UnresolvedId = {
   args: { label: 'Address', values: [{ text: 'Greenville', to: to('ftm_addr-1') }, { text: 'addr-404' }] }
 }
 
+// A link still resolving: a placeholder until its caption is known.
+export const LoadingValue = {
+  args: { label: 'Address', values: [{ text: 'Greenville', to: to('ftm_addr-1') }, { text: 'addr-2', loading: true }] }
+}
+
 // A long value wraps instead of overflowing the panel.
 export const LongValue = {
   args: { label: 'Notes', values: [{ text: 'Registered agent of record for a chain of holding companies incorporated between 1999 and 2004, according to the leaked registry extract.' }] }
