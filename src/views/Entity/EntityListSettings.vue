@@ -13,6 +13,7 @@ import { useViewSettings, INPUT_RADIO } from '@/composables/useViewSettings'
 import { ENTITY_LIST_ROUTE, ENTITY_LIST_VIEW as VIEW } from '@/enums/entityList'
 import { PAGE_SIZE_OPTIONS } from '@/enums/pageSizes'
 import { useAppStore } from '@/store/modules'
+import { parsePageSize } from '@/utils/pageSize'
 
 const { t } = useI18n()
 const appStore = useAppStore()
@@ -24,7 +25,7 @@ const { perPageLabel } = useViewSettings()
 // hides on any other route) stays open. They must all share that one target: batchQueryParamUpdate
 // keys its pending batch on the target route name, and mixing targets makes one call cancel the
 // other's queued update.
-const page = useUrlPageParam(Infinity, { to: ENTITY_LIST_ROUTE })
+const page = useUrlPageParam({ to: ENTITY_LIST_ROUTE })
 
 // Bound to the sections' own events rather than to the model setters: those setters also run
 // during the initial URL-to-store sync, which would throw away the page a deep link asked for.
@@ -51,7 +52,10 @@ const perPage = ref({
   open: true,
   modelValue: useUrlParamWithStore('perPage', {
     to: ENTITY_LIST_ROUTE,
-    transform: value => Math.max(10, parseInt(value)),
+    transform: (value) => {
+      const stored = appStore.getSettings(VIEW, 'perPage')
+      return parsePageSize(value, stored)
+    },
     get: () => appStore.getSettings(VIEW, 'perPage'),
     set: perPage => appStore.setSettings(VIEW, { perPage })
   }),

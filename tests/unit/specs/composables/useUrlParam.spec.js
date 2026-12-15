@@ -12,6 +12,7 @@ import { useUrlParamWithStore } from '@/composables/useUrlParamWithStore'
 import { useUrlParamsWithStore } from '@/composables/useUrlParamsWithStore'
 import { useUrlParams } from '@/composables/useUrlParams'
 import { useUrlPageFrom } from '@/composables/useUrlPageFrom'
+import { useUrlPageParam } from '@/composables/useUrlPageParam'
 import { replaceUrlParam } from '@/composables/replaceUrlParam'
 import { batchQueryParamUpdate } from '@/composables/useUrlParam'
 
@@ -225,6 +226,14 @@ describe('useUrlPageFrom', () => {
     await flushPromises()
 
     expect(result.value).toBe(3)
+  })
+})
+
+describe('useUrlPageParam', () => {
+  it('falls back to the first page for a page below one', async () => {
+    const [result, router] = withSetup({ composable: () => useUrlPageParam() })
+    await router.push({ query: { page: '0' } })
+    expect(result.value).toBe(1)
   })
 })
 
