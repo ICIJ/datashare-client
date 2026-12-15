@@ -22,8 +22,9 @@ import EmptyState from '@/components/EmptyState/EmptyState'
 import PageContainer from '@/components/PageContainer/PageContainer'
 import { hitProject } from '@/api/elasticsearch/entities'
 import { useCore } from '@/composables/useCore'
+import { useEntityFilters } from '@/composables/useEntityFilters'
 import { useToast } from '@/composables/useToast'
-import { useUrlPageParam } from '@/composables/useUrlPageParam'
+import { PAGE_QUERY_KEY, useUrlPageParam } from '@/composables/useUrlPageParam'
 import { useUrlParam } from '@/composables/useUrlParam'
 import { useViews } from '@/composables/useViews'
 import { DISPLAY as ENTRIES_DISPLAY } from '@/enums/documentFloating'
@@ -43,9 +44,11 @@ const appStore = useAppStore()
 const entityStore = useEntityStore()
 const modelStore = useStructuredEntityModelStore()
 const { toggleSidebar, toggleSettings } = useViews()
+const { values: filterValues, excludeFilters, queryKeys } = useEntityFilters()
 
 // The URL parameters this page owns: they describe the list, whichever entity is open.
-const LIST_QUERY_KEYS = Object.freeze(['q', 'page', 'perPage', 'sort', 'order'])
+// The filter keys follow the filters of the entity store, a plugin's included.
+const ownedQueryKeys = computed(() => ['q', PAGE_QUERY_KEY, 'perPage', 'sort', 'order', ...queryKeys.value])
 
 // Each hit's project comes from its own `_index` (hitProject): the list is cross-project, so it
 // cannot come from a page-level selection. A hit outside an entities index yields null and is
@@ -56,14 +59,14 @@ const LIST_QUERY_KEYS = Object.freeze(['q', 'page', 'perPage', 'sort', 'order'])
 // Only the parameters this page owns, and joined into a string rather than collected into an
 // array: a getter returning a fresh array is a new identity on every route change, so watch fires
 // even when every value is unchanged.
-const listQueryKey = query => JSON.stringify(LIST_QUERY_KEYS.map(key => query[key]))
+const listQueryKey = query => JSON.stringify(ownedQueryKeys.value.map(key => query[key]))
 const watchedQuery = computed(() => listQueryKey(route.query))
 
 // Derived from the string above, so it keeps its identity while only the open entity changes:
 // every card link built from it stays the same object and no card re-renders for nothing.
 const listQuery = computed(() => {
   const values = JSON.parse(watchedQuery.value)
-  const query = zipObject(LIST_QUERY_KEYS, values)
+  const query = zipObject(ownedQueryKeys.value, values)
   return omitBy(query, isNil)
 })
 
@@ -141,6 +144,8 @@ function refresh() {
   const perPage = currentPerPage()
   entityStore.projects = userProjects.value
   entityStore.query = route.query.q ?? ''
+  entityStore.values = filterValues.value
+  entityStore.excludeFilters = excludeFilters.value
   entityStore.perPage = perPage
   entityStore.sort = currentSort()
   entityStore.from = (page.value - 1) * perPage

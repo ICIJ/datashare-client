@@ -1,6 +1,7 @@
 import { useUrlParam } from '@/composables/useUrlParam'
 
 const FIRST_PAGE = 1
+export const PAGE_QUERY_KEY = 'page'
 
 /**
  * Creates a reactive page number synchronized with the 'page' URL query parameter.
@@ -12,7 +13,7 @@ const FIRST_PAGE = 1
  */
 
 export function useUrlPageParam({ to = null } = {}) {
-  return useUrlParam('page', {
+  return useUrlParam(PAGE_QUERY_KEY, {
     transform: (value) => {
       const parsed = parseInt(value)
       const page = Number.isNaN(parsed) ? FIRST_PAGE : parsed
