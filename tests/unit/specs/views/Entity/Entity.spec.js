@@ -155,6 +155,12 @@ describe('Entity.vue', () => {
     expect(search.mock.calls.at(-1)[0].perPage).toBe(10)
   })
 
+  it('falls back to the first page and the default page size for a malformed URL', async () => {
+    const { search } = await mountView({ hits: [], query: { page: 'abc', perPage: 'abc' } })
+    expect(search.mock.calls.at(-1)[0].from).toBe(0)
+    expect(search.mock.calls.at(-1)[0].perPage).toBe(25)
+  })
+
   it('reads the sort from the URL without depending on the settings panel being mounted', async () => {
     const { search } = await mountView({ query: { sort: 'entityId', order: 'asc' } })
     expect(search.mock.calls.at(-1)[0].sort).toEqual({ entityId: 'asc' })

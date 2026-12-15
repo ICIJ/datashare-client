@@ -114,6 +114,14 @@ describe('EntityListSettings.vue', () => {
     expect(useAppStore().getSettings('entityList', 'perPage')).toBe(50)
   })
 
+  it('falls back to the stored page size for a malformed URL', async () => {
+    const wrapper = mountSettings()
+    await wrapper.vm.$router.push({ name: 'entity.list', query: { perPage: 'abc' } })
+    await flushPromises()
+    const perPage = wrapper.findAllComponents(PageSettingsSection).at(1)
+    expect(toValue(perPage.props('modelValue'))).toBe(25)
+  }, 30000)
+
   // Like search: a new page size makes a new list, which closes the open entity in one navigation
   // and keeps the panel open.
   it('returns to the list, panel open, when the page size changes with an entity open', async () => {

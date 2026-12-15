@@ -32,6 +32,7 @@ import { ORDER_BY } from '@/enums/pathTree'
 import { useEntityStore } from '@/store/modules/entity'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 import { useAppStore } from '@/store/modules'
+import { parsePageSize } from '@/utils/pageSize'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -87,7 +88,7 @@ const userProjects = computed(() => core.config.get('projects', []).map(iteratee
 // must open the page it names. `useUrlPageParam` is what every other paginated list here uses.
 // A new page is a new list, so it goes back to `entity.list` and closes the open entity, in the
 // same single navigation, as document search does with `{ name: 'search' }`.
-const page = useUrlPageParam(Infinity, { to: ENTITY_LIST_ROUTE })
+const page = useUrlPageParam({ to: ENTITY_LIST_ROUTE })
 // An empty query is undefined, never '' or null: the router omits undefined from the URL, while ''
 // leaves `q=` and null leaves a bare `q`. useUrlParam echoes its value back on every URL change,
 // so the empty case must go through `transform` rather than be handled only when submitting.
@@ -117,8 +118,8 @@ function isUnchangedList(query) {
  * having mounted and synced them, and that panel is a separate lazy chunk which may not be open.
  */
 function currentPerPage() {
-  const stored = appStore.getSettings(VIEW, 'perPage') ?? 25
-  return Math.max(10, parseInt(route.query.perPage ?? stored))
+  const stored = appStore.getSettings(VIEW, 'perPage')
+  return parsePageSize(route.query.perPage, stored)
 }
 
 function currentSort() {
@@ -138,7 +139,7 @@ function refresh() {
   entityStore.query = route.query.q ?? ''
   entityStore.perPage = perPage
   entityStore.sort = currentSort()
-  entityStore.from = (Math.max(1, page.value) - 1) * perPage
+  entityStore.from = (page.value - 1) * perPage
   return entityStore.search()
 }
 
