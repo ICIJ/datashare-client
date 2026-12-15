@@ -66,6 +66,13 @@ describe('useKeyboardShortcuts', () => {
     expect(labels).not.toContain(documentLabels[1])
   })
 
+  it('names the entity tab shortcuts', async () => {
+    const { result, router } = withSetup({ composable: useKeyboardShortcuts })
+    await router.push({ name: 'entity.view', params: { project: 'banana-papers', id: 'NK-1' } })
+    const labels = result.routeShortcuts.value.map(shortcut => shortcut.label)
+    expect(labels).toEqual(expect.arrayContaining(['shortkeys.goToPreviousEntityTab', 'shortkeys.goToNextEntityTab', 'shortkeys.backToEntities']))
+  })
+
   it('names the previous and next actions after neither documents nor entities', () => {
     const actions = allShortcuts.filter(({ component }) => component === 'ItemSearchNav').map(({ action }) => action)
     expect(new Set(actions)).toEqual(new Set(['goToPrevious', 'goToNext']))

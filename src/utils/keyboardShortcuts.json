@@ -42,6 +42,36 @@
     "route": "entity.view"
   },
   {
+    "component": "ItemViewTabs",
+    "action": "back",
+    "keys": {
+      "mac": ["escape"],
+      "default": ["escape"]
+    },
+    "label": "shortkeys.backToEntities",
+    "route": "entity.view"
+  },
+  {
+    "component": "ItemViewTabs",
+    "action": "goToPreviousTab",
+    "keys": {
+      "mac": ["t", "arrowleft"],
+      "default": ["t", "arrowleft"]
+    },
+    "label": "shortkeys.goToPreviousEntityTab",
+    "route": "entity.view"
+  },
+  {
+    "component": "ItemViewTabs",
+    "action": "goToNextTab",
+    "keys": {
+      "mac": ["t", "arrowright"],
+      "default": ["t", "arrowright"]
+    },
+    "label": "shortkeys.goToNextEntityTab",
+    "route": "entity.view"
+  },
+  {
     "component": "DocumentView",
     "action": "back",
     "keys": {

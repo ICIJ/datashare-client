@@ -1,8 +1,11 @@
 <script setup>
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
+import omit from 'lodash/omit'
 
 import IPhInfo from '~icons/ph/info'
+import IPhListBullets from '~icons/ph/list-bullets'
 
 import searchEmpty from '@/assets/images/illustrations/search-empty-light.svg'
 import searchEmptyDark from '@/assets/images/illustrations/search-empty-dark.svg'
@@ -11,13 +14,16 @@ import searchErrorDark from '@/assets/images/illustrations/app-modal-alert-namin
 import AppPlaceholder from '@/components/AppPlaceholder/AppPlaceholder'
 import CardPropertiesEntry from '@/components/Card/CardPropertiesEntry'
 import EmptyState from '@/components/EmptyState/EmptyState'
+import EntityProperties from '@/components/Entity/EntityProperties/EntityProperties'
 import EntityTypeBadge from '@/components/Entity/EntityTypeBadge/EntityTypeBadge'
+import ItemViewTabs from '@/components/Item/ItemViewTabs/ItemViewTabs'
 import ProjectButton from '@/components/Project/ProjectButton'
-import TabGroupNavigation from '@/components/TabGroup/TabGroupNavigation/TabGroupNavigation'
-import TabGroupNavigationEntry from '@/components/TabGroup/TabGroupNavigation/TabGroupNavigationEntry'
 import { elasticsearch } from '@/api/elasticsearch'
 import { entityCaption, entityModelLabel, entityTypeLabel } from '@/composables/useEntityProperties'
+import { useUrlParamWithStore } from '@/composables/useUrlParamWithStore'
+import { ENTITY_VIEW_QUERY_KEYS } from '@/enums/entityList'
 import { EMPTY_VALUE } from '@/enums/placeholders'
+import { useAppStore } from '@/store/modules'
 import { useEntityStore } from '@/store/modules/entity'
 
 const props = defineProps({
@@ -38,7 +44,28 @@ const props = defineProps({
 })
 
 const { t } = useI18n()
+const route = useRoute()
+const appStore = useAppStore()
 const entityStore = useEntityStore()
+
+const tabs = computed(() => [
+  { tab: 'properties', title: t('entity.view.tabs.properties'), icon: IPhListBullets },
+  { tab: 'metadata', title: t('entity.view.tabs.metadata'), icon: IPhInfo }
+])
+
+const isTab = value => tabs.value.some(entry => entry.tab === value)
+
+// The tab is in the URL and remembered in the settings, so the next entity opens on it.
+const tab = useUrlParamWithStore('tab', {
+  get: () => appStore.getSettings('entityView', 'tab'),
+  set: tab => appStore.setSettings('entityView', { tab })
+})
+// A tab the panel does not have, from the URL or the settings, falls back to the first one.
+const activeTab = computed(() => (isTab(tab.value) ? tab.value : 'properties'))
+
+// Keeps the rest of the query: it is the list's, and wiping it would reload the list.
+const tabRoute = ({ tab }) => ({ query: { ...route.query, tab } })
+const backRoute = computed(() => ({ name: 'entity.list', query: omit(route.query, ENTITY_VIEW_QUERY_KEYS) }))
 
 // The list already holds every entity of its page and every entity they link to: reading it costs
 // no request. Only a deep link, or an entity the list does not show, is fetched.
@@ -137,19 +164,22 @@ const metadata = computed(() => [
           <project-button :project="project" />
         </span>
       </div>
-      <tab-group-navigation
-        class="pb-0"
-        nowrap
+      <item-view-tabs
+        :tab="activeTab"
+        :tabs="tabs"
+        :tab-route="tabRoute"
+        :back-route="backRoute"
+      />
+      <entity-properties
+        v-if="activeTab === 'properties'"
+        class="py-3"
+        :entity="entity"
+        :project="project"
+      />
+      <div
+        v-else
+        class="entity-view__metadata py-3"
       >
-        <tab-group-navigation-entry
-          :icon="IPhInfo"
-          active
-          manual
-        >
-          {{ t('entity.view.tabs.metadata') }}
-        </tab-group-navigation-entry>
-      </tab-group-navigation>
-      <div class="entity-view__metadata py-3">
         <card-properties-entry
           v-for="{ key, value } in metadata"
           :key="key"
