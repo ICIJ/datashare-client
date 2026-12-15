@@ -235,6 +235,36 @@ export function edgeSchemata() {
     .map(({ name, edge }) => ({ type: name, source: edge.source, target: edge.target }))
 }
 
+/**
+ * The namespaced keys of the details an edge row shows under its far end: the featured properties
+ * of the edge schema holding a value, minus its two ends. Unlike `featuredProperties`, the
+ * property the caption used is kept: Employment, Directorship and Membership caption on `role`,
+ * the main detail.
+ */
+export function edgeDetails(edge) {
+  const type = useStructuredEntityModelStore().type(edge?.entityType)
+  const ends = [type?.edge?.source, type?.edge?.target]
+  return (type?.featured ?? [])
+    .filter(property => !ends.includes(property))
+    .map(property => namespaced(edge, property))
+    .filter(key => entityPropertyValues(edge, key).length)
+}
+
+/**
+ * The label of the rows of `entity` reached through edges of `edgeType`, ending on `farProperty`.
+ * The ontology names that relation on the entity's own schema with a stub (Person `employers`),
+ * but has no `reverse` field to tell two stubs on one edge apart (Family: "Family members",
+ * "Relatives"): the stub when it is the only one, else the far end, then the edge schema.
+ */
+export function edgeRowLabel(entity, edgeType, farProperty) {
+  const properties = useStructuredEntityModelStore().type(entity?.entityType)?.properties ?? {}
+  const stubs = Object.values(properties).filter(property => property.stub && property.range === edgeType)
+  if (stubs.length === 1) {
+    return stubs[0].label
+  }
+  return `${propertyLabel(edgeType, namespaced(entity, farProperty))} (${entityTypeLabel(edgeType)})`
+}
+
 // The ontology payload carries no property type, so a property is a link when its range is
 // itself a schema the ontology knows.
 function isLinkProperty(type, property) {
