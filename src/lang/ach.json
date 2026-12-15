@@ -205,7 +205,20 @@
       "placeholder": "crwdns10911:0crwdne10911:0"
     },
     "view": {
-      "placeholder": "crwdns10913:0crwdne10913:0"
+      "notFound": "crwdns10945:0crwdne10945:0",
+      "error": "crwdns10947:0crwdne10947:0",
+      "tabs": {
+        "metadata": "crwdns10949:0crwdne10949:0"
+      },
+      "metadata": {
+        "entityId": "crwdns10951:0crwdne10951:0",
+        "model": "crwdns10953:0crwdne10953:0",
+        "modelVersions": "crwdns10955:0crwdne10955:0",
+        "entityType": "crwdns10957:0crwdne10957:0"
+      },
+      "previous": "crwdns10959:0crwdne10959:0",
+      "next": "crwdns10961:0crwdne10961:0",
+      "navigationError": "crwdns10963:0crwdne10963:0"
     }
   },
   "entityCard": {
@@ -1683,6 +1696,8 @@
   "shortkeys": {
     "goToPreviousDocument": "crwdns9322:0crwdne9322:0",
     "goToNextDocument": "crwdns9324:0crwdne9324:0",
+    "goToPreviousEntity": "crwdns10965:0crwdne10965:0",
+    "goToNextEntity": "crwdns10967:0crwdne10967:0",
     "backToSearchResults": "crwdns9326:0crwdne9326:0",
     "goToPreviousTab": "crwdns9328:0crwdne9328:0",
     "goToNextTab": "crwdns9330:0crwdne9330:0",
