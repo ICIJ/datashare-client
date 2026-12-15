@@ -25,7 +25,9 @@ describe('DocumentViewTabs.vue', () => {
     const wrapper = shallowMount(DocumentViewTabs, {
       global: {
         plugins: core.plugins,
-        renderStubDefaultSlot: true
+        renderStubDefaultSlot: true,
+        // The entries are rendered by the shared tab bar, which a shallow mount would stub.
+        stubs: { ItemViewTabs: false }
       },
       props: {
         tabs: [

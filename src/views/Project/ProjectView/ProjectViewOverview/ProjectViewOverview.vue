@@ -39,7 +39,7 @@ const core = useCore()
 
 // Insights sits on the bare project URL, so vue-router resolves its link through
 // the record shared by all five tabs and reports it active on every one of them.
-// Driving the state by route name is the same opt-out DocumentViewTabs.vue uses.
+// Driving the state by route name is the same opt-out ItemViewTabs.vue uses.
 const isInsights = computed(() => route.name === 'project.view.overview.insights')
 const { waitFor, loaderId } = useWait()
 
