@@ -109,6 +109,14 @@ describe('Entity.vue', () => {
     expect(search.mock.calls[1][0].values.entityType).toEqual(['Company'])
   })
 
+  it('counts only the facets again when a facet is contextualized', async () => {
+    const { search, store } = await mountView()
+    store.contextualizeFilters = ['entityType']
+    await settle()
+    expect(search).toHaveBeenCalledTimes(2)
+    expect(search.mock.calls[1][0]).toMatchObject({ perPage: 0, facets: true, contextualizeFilters: ['entityType'] })
+  })
+
   it('renders one card per hit', async () => {
     const { wrapper } = await mountView({ hits: [hit('ftm_NK-1'), hit('ftm_NK-2')] })
     expect(wrapper.findAllComponents(EntityCard)).toHaveLength(2)

@@ -1,5 +1,8 @@
 import { Core } from '@/core'
-import { useSearchStore, useLockedFiltersStore } from '@/store/modules'
+import { UnknownFilterScopeError } from '@/core/FiltersMixin'
+import { nextTick } from 'vue'
+
+import { useEntityStore, useSearchStore, useLockedFiltersStore } from '@/store/modules'
 
 vi.mock('@/api/apiInstance', () => {
   return {
@@ -113,5 +116,72 @@ describe('FiltersMixin', () => {
 
     expect(searchStore.getFilter({ name: 'namedEntityEmail' })).toBeUndefined()
     expect(lockedFiltersStore.isLocked({ name: 'namedEntityEmail', value: 'foo@bar.com' })).toBe(true)
+  })
+
+  it('forwards a registration without scope to the search store unchanged', () => {
+    const addFilter = vi.spyOn(searchStore, 'addFilter')
+    const filter = { type: 'FilterText', options: { name: 'country', key: 'country' }, position: 2 }
+    core.registerFilter(filter)
+    expect(addFilter).toHaveBeenCalledWith(filter)
+  })
+
+  it('throws on an unknown scope rather than falling back to the document filters', () => {
+    const filter = { type: 'FilterText', options: { name: 'country', key: 'country' } }
+    expect(() => core.registerFilter({ ...filter, scope: 'entity' })).toThrow(UnknownFilterScopeError)
+    expect(() => core.registerFilter({ ...filter, scope: 'entity' })).toThrow('entity')
+    expect(() => core.unregisterFilter('country', { scope: 'entity' })).toThrow('entity')
+    expect(() => core.registerFilterForProject('flowera', { ...filter, scope: 'entity' })).toThrow('entity')
+    expect(searchStore.getFilter({ name: 'country' })).toBeUndefined()
+  })
+
+  describe('with the entities scope', () => {
+    const country = { type: 'EntityFilterText', options: { name: 'country', key: 'properties.ftm_country' } }
+    const entityFilterNames = () => useEntityStore().filters.map(filter => filter.options.name)
+
+    it('registers an entity filter, not a document filter', () => {
+      core.registerFilter({ ...country, scope: 'entities' })
+      expect(entityFilterNames()).toContain('country')
+      expect(searchStore.getFilter({ name: 'country' })).toBeUndefined()
+    })
+
+    it('unregisters an entity filter', () => {
+      core.registerFilter({ ...country, scope: 'entities' })
+      expect(entityFilterNames()).toContain('country')
+      core.unregisterFilter('country', { scope: 'entities' })
+      expect(entityFilterNames()).not.toContain('country')
+    })
+
+    it('registers an entity filter while its project is among the searched projects', async () => {
+      const entityStore = useEntityStore()
+      entityStore.projects = ['banana-papers']
+      core.registerFilterForProject('flowera', { ...country, scope: 'entities' })
+      expect(entityFilterNames()).not.toContain('country')
+      entityStore.projects = ['banana-papers', 'flowera']
+      await nextTick()
+      expect(entityFilterNames()).toContain('country')
+      entityStore.projects = []
+      await nextTick()
+      expect(entityFilterNames()).not.toContain('country')
+    })
+
+    it('unregisters an entity filter while its project is searched, then restores it in place', async () => {
+      const entityStore = useEntityStore()
+      entityStore.projects = ['flowera']
+      core.unregisterFilterForProject('flowera', 'entityType', { scope: 'entities' })
+      expect(entityFilterNames()).not.toContain('entityType')
+      entityStore.projects = ['banana-papers']
+      await nextTick()
+      expect(entityFilterNames()).toEqual(['project', 'entityType'])
+    })
+
+    it('keeps the contextualized facet of an entity filter hidden for a project', async () => {
+      const entityStore = useEntityStore()
+      entityStore.projects = ['banana-papers']
+      core.registerFilterForProject('banana-papers', { ...country, scope: 'entities' })
+      entityStore.contextualizeFilters = ['country']
+      entityStore.projects = ['flowera']
+      await nextTick()
+      expect(entityStore.contextualizeFilters).toEqual(['country'])
+    })
   })
 })

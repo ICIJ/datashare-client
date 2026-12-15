@@ -135,6 +135,7 @@ export const routes = [
         },
         components: {
           default: () => import('@/views/Entity/Entity'),
+          filters: () => import('@/views/Entity/EntityFilters'),
           settings: () => import('@/views/Entity/EntityListSettings')
         },
         children: [

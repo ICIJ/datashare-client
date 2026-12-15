@@ -66,9 +66,15 @@ describe('EntityToolbar.vue', () => {
     expect(input(mountToolbar()).attributes('placeholder')).toBe('Type entities')
   })
 
-  it('disables filters, search breadcrumb and projects', () => {
+  it('toggles the filters', async () => {
+    const wrapper = mountToolbar()
+    expect(wrapper.find('.button-toggle-filters').attributes()).not.toHaveProperty('disabled')
+    await wrapper.find('.button-toggle-filters').trigger('click')
+    expect(wrapper.emitted('update:toggleFilters')).toEqual([[true]])
+  })
+
+  it('disables search breadcrumb and projects', () => {
     const wrapper = mountToolbar({ projects: ['banana-papers'] })
-    expect(wrapper.find('.button-toggle-filters').attributes()).toHaveProperty('disabled')
     expect(wrapper.find('.button-toggle-search-breadcrumb').attributes()).toHaveProperty('disabled')
     expect(wrapper.findComponent(SearchBarInputDropdownForProjects).find('button').attributes()).toHaveProperty('disabled')
   })

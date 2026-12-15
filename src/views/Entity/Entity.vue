@@ -43,7 +43,7 @@ const { core } = useCore()
 const appStore = useAppStore()
 const entityStore = useEntityStore()
 const modelStore = useStructuredEntityModelStore()
-const { toggleSidebar, toggleSettings } = useViews()
+const { toggleSidebar, toggleSettings, toggleFilters } = useViews()
 const { values: filterValues, excludeFilters, queryKeys } = useEntityFilters()
 
 // The URL parameters this page owns: they describe the list, whichever entity is open.
@@ -169,6 +169,8 @@ watch(watchedQuery, (value) => {
     refresh()
   }
 })
+// Contextualize lives in the store, not the URL, and only changes the counts: the hits stay.
+watch(() => entityStore.contextualizeFilters, entityStore.countFacets)
 
 // Where the open entity sits in the page, then in the whole result list. -1 when it is not on the
 // page (deep link, linked entity, list still loading): there is nothing to step from then.
@@ -272,76 +274,82 @@ const errorMessage = computed(() => entityStore.error?.message ?? String(entityS
     class="entity"
     fluid
   >
-    <entity-toolbar
-      v-model:toggle-sidebar="toggleSidebar"
-      v-model:toggle-settings="toggleSettings"
-      class="entity__toolbar"
-      :query="route.query.q ?? ''"
-      :projects="userProjects"
-      @submit="searchEntities"
-    />
-    <empty-state
-      v-if="isPageErrored"
-      :image="searchError"
-      :image-dark="searchErrorDark"
-      :label="t('entity.errorStateLabel')"
-    >
-      <template #label>
-        {{ t('entity.errorStateLabel') }}
-        <span
-          v-if="errorMessage"
-          class="entity__error-message d-block small text-secondary-emphasis mt-2"
-        >{{ errorMessage }}</span>
-      </template>
-    </empty-state>
-    <empty-state
-      v-else-if="isEmpty"
-      :image="searchEmpty"
-      :image-dark="searchEmptyDark"
-      :label="t('entity.emptyStateLabel')"
-    />
-    <entity-entries-list
-      v-else
-      v-model:page="page"
-      class="entity__entries"
-      :entries="entries"
-      :total="entityStore.total"
-      :per-page="entityStore.perPage"
-      :loading="isLoading"
-      :error="isErrored ? errorMessage : null"
-      :display="entriesDisplay"
-      @update:enough-space="enoughFloatingSpace = $event"
-    >
-      <router-view v-slot="{ Component }">
-        <component :is="Component">
-          <template
-            v-if="isEndDisplay"
-            #header-start
-          >
-            <button-icon
-              class="entity__back ps-0"
-              :icon-left="IPhCaretLeft"
-              :label="t('entity.backToList')"
-              :to="{ ...ENTITY_LIST_ROUTE, query: listQuery }"
-              variant="link"
-            />
+    <div class="entity__main d-flex gap-3">
+      <slot name="filters" />
+      <div class="entity__content flex-grow-1 flex-truncate">
+        <entity-toolbar
+          v-model:toggle-sidebar="toggleSidebar"
+          v-model:toggle-filters="toggleFilters"
+          v-model:toggle-settings="toggleSettings"
+          class="entity__toolbar"
+          :query="route.query.q ?? ''"
+          :projects="userProjects"
+          @submit="searchEntities"
+        />
+        <empty-state
+          v-if="isPageErrored"
+          :image="searchError"
+          :image-dark="searchErrorDark"
+          :label="t('entity.errorStateLabel')"
+        >
+          <template #label>
+            {{ t('entity.errorStateLabel') }}
+            <span
+              v-if="errorMessage"
+              class="entity__error-message d-block small text-secondary-emphasis mt-2"
+            >{{ errorMessage }}</span>
           </template>
-          <template
-            v-if="openPosition > -1 || isCrossing"
-            #nav
-          >
-            <item-search-nav
-              :disabled-previous="isCrossing || openPosition === 0"
-              :disabled-next="isCrossing || openPosition === entityStore.total - 1"
-              :previous-label="t('entity.view.previous')"
-              :next-label="t('entity.view.next')"
-              tooltip-placement="bottom"
-              @previous="goToPosition(openPosition - 1)"
-              @next="goToPosition(openPosition + 1)"
-            />
-          </template>
-        </component>
-      </router-view>
-    </entity-entries-list>
+        </empty-state>
+        <empty-state
+          v-else-if="isEmpty"
+          :image="searchEmpty"
+          :image-dark="searchEmptyDark"
+          :label="t('entity.emptyStateLabel')"
+        />
+        <entity-entries-list
+          v-else
+          v-model:page="page"
+          class="entity__entries"
+          :entries="entries"
+          :total="entityStore.total"
+          :per-page="entityStore.perPage"
+          :loading="isLoading"
+          :error="isErrored ? errorMessage : null"
+          :display="entriesDisplay"
+          @update:enough-space="enoughFloatingSpace = $event"
+        >
+          <router-view v-slot="{ Component }">
+            <component :is="Component">
+              <template
+                v-if="isEndDisplay"
+                #header-start
+              >
+                <button-icon
+                  class="entity__back ps-0"
+                  :icon-left="IPhCaretLeft"
+                  :label="t('entity.backToList')"
+                  :to="{ ...ENTITY_LIST_ROUTE, query: listQuery }"
+                  variant="link"
+                />
+              </template>
+              <template
+                v-if="openPosition > -1 || isCrossing"
+                #nav
+              >
+                <item-search-nav
+                  :disabled-previous="isCrossing || openPosition === 0"
+                  :disabled-next="isCrossing || openPosition === entityStore.total - 1"
+                  :previous-label="t('entity.view.previous')"
+                  :next-label="t('entity.view.next')"
+                  tooltip-placement="bottom"
+                  @previous="goToPosition(openPosition - 1)"
+                  @next="goToPosition(openPosition + 1)"
+                />
+              </template>
+            </component>
+          </router-view>
+        </entity-entries-list>
+      </div>
+    </div>
   </page-container>
 </template>
