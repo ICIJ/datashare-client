@@ -82,3 +82,33 @@ export const WithLinks = {
 export const RelationsError = {
   args: { entity: withAddresses, relations: relations([], { error: new Error('Bad gateway') }) }
 }
+
+const acme = {
+  _id: 'ftm_co-1',
+  _index: 'banana-papers.entities',
+  _source: { entityId: 'co-1', model: 'ftm', entityType: 'Company', properties: { ftm_name: ['Acme Holdings'] } }
+}
+
+const employment = {
+  _id: 'ftm_emp-1',
+  _index: 'banana-papers.entities',
+  _source: {
+    entityId: 'emp-1',
+    model: 'ftm',
+    entityType: 'Employment',
+    properties: { ftm_employee: ['NK-7f3a2c91'], ftm_employer: ['co-1'], ftm_role: ['Director'], ftm_startDate: ['2019-03'] }
+  }
+}
+
+// One employer through an Employment edge, its role and start date under it, and the edges the cap
+// left out counted after the row.
+export const WithEdges = {
+  args: {
+    relations: relations([acme], {
+      edgeRows: [
+        { key: 'ftm_emp-1/co-1', edgeType: 'Employment', property: 'employer', edge: employment, farId: 'co-1' },
+        { key: 'Employment/employer/more', edgeType: 'Employment', property: 'employer', leftOut: 12 }
+      ]
+    })
+  }
+}

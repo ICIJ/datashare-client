@@ -281,5 +281,10 @@ $search-results-list-width: 600px;
 // The label column of an entity properties row, wide enough for labels like "Source document" or
 // "Beneficial owners" to read whole.
 $entity-properties-label-width: 220px;
+// Where the value column of that row starts: the icon (CardPropertiesEntry draws it at 1.25em),
+// the gap after it, the label column and the gap after it.
+$entity-properties-value-offset: calc(1.25em + #{$spacer-xs * 2} + #{$entity-properties-label-width});
+// The label column of a relation's details, narrower: they already start under the value column.
+$entity-properties-detail-label-width: 120px;
 
 

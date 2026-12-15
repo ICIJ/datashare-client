@@ -4,9 +4,19 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import omit from 'lodash/omit'
 
+import EntityPropertiesEdge from './EntityPropertiesEdge'
 import EntityPropertiesEntry from './EntityPropertiesEntry'
 
-import { entityCaption, entityPropertyValues, linkProperties, panelProperties, propertyLabel, useEntityProperties } from '@/composables/useEntityProperties'
+import {
+  edgeDetails,
+  edgeRowLabel,
+  entityCaption,
+  entityPropertyValues,
+  linkProperties,
+  panelProperties,
+  propertyLabel,
+  useEntityProperties
+} from '@/composables/useEntityProperties'
 import { ENTITY_VIEW_QUERY_KEYS } from '@/enums/entityList'
 
 const props = defineProps({
@@ -51,9 +61,28 @@ function linkValue(entityId) {
 
 const links = computed(() => linkProperties(props.entity))
 
+const textValues = (source, key) => entityPropertyValues(source, key).map(text => ({ text }))
+
+function edgeRow(row) {
+  const label = edgeRowLabel(props.entity, row.edgeType, row.property)
+  if (row.leftOut) {
+    return { key: row.key, label, leftOut: row.leftOut }
+  }
+  const edge = row.edge._source
+  const details = edgeDetails(edge).map(key => ({ label: propertyLabel(edge.entityType, key), values: textValues(edge, key) }))
+  return { key: row.key, label, far: linkValue(row.farId), details }
+}
+
+// After the properties, by label; a "+ N more" line closes the rows of its label.
+const edgeRows = computed(() => {
+  return (props.relations?.edgeRows ?? [])
+    .map(edgeRow)
+    .sort((a, b) => a.label.localeCompare(b.label) || Number(!!a.leftOut) - Number(!!b.leftOut))
+})
+
 function values(key) {
   const raw = entityPropertyValues(props.entity, key)
-  return links.value.includes(key) ? raw.map(linkValue) : raw.map(text => ({ text }))
+  return links.value.includes(key) ? raw.map(linkValue) : textValues(props.entity, key)
 }
 
 const rows = computed(() => {
@@ -82,6 +111,23 @@ const rows = computed(() => {
       :icon="row.icon"
       :values="row.values"
     />
+    <template
+      v-for="row in edgeRows"
+      :key="row.key"
+    >
+      <p
+        v-if="row.leftOut"
+        class="entity-properties__left-out text-secondary-emphasis"
+      >
+        {{ t('entityCard.moreLinks', { n: row.leftOut }) }}
+      </p>
+      <entity-properties-edge
+        v-else
+        :label="row.label"
+        :far="row.far"
+        :details="row.details"
+      />
+    </template>
   </div>
 </template>
 
@@ -103,5 +149,10 @@ const rows = computed(() => {
   &:focus-visible {
     background: $table-hover-bg;
   }
+}
+
+// Under the values it adds to, past the start padding of the rows.
+.entity-properties__left-out {
+  margin-inline-start: calc(#{$spacer-xxs} + #{$entity-properties-value-offset});
 }
 </style>

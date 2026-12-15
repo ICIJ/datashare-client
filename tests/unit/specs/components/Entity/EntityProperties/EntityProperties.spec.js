@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 
 import CoreSetup from '~tests/unit/CoreSetup'
 import EntityProperties from '@/components/Entity/EntityProperties/EntityProperties'
+import EntityPropertiesEdge from '@/components/Entity/EntityProperties/EntityPropertiesEdge'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 
 const ONTOLOGY = {
@@ -13,7 +14,22 @@ const ONTOLOGY = {
       properties: {
         name: { label: 'Name', range: null, stub: false },
         birthDate: { label: 'Birth date', range: null, stub: false },
-        addressEntity: { label: 'Address', range: 'Address', stub: false }
+        addressEntity: { label: 'Address', range: 'Address', stub: false },
+        employers: { label: 'Employers', range: 'Employment', stub: true }
+      }
+    },
+    Company: { name: 'Company', label: 'Company', caption: ['name'], properties: { name: { label: 'Name', range: null, stub: false } } },
+    Employment: {
+      name: 'Employment',
+      label: 'Employment',
+      caption: ['role'],
+      featured: ['employer', 'employee', 'role', 'startDate'],
+      edge: { source: 'employee', target: 'employer' },
+      properties: {
+        employee: { label: 'Employee', range: 'Person', stub: false },
+        employer: { label: 'Employer', range: 'Company', stub: false },
+        role: { label: 'Role', range: null, stub: false },
+        startDate: { label: 'Start date', range: null, stub: false }
       }
     },
     Address: { name: 'Address', label: 'Address', caption: ['city'], properties: { city: { label: 'City', range: null, stub: false } } }
@@ -99,6 +115,33 @@ describe('EntityProperties.vue', () => {
       const wrapper = mountProperties({ entity: linked, relations: relations([], { error: new Error('Bad gateway') }) })
       expect(wrapper.find('.entity-properties__error').text()).toBe('The relations of this entity could not be loaded.')
       expect(wrapper.findAll('.card-properties-entry__label').map(label => label.text())).toContain('Name')
+    })
+  })
+
+  describe('with edges', () => {
+    const acme = { _id: 'ftm_co-1', _index: 'banana-papers.entities', _source: { entityId: 'co-1', model: 'ftm', entityType: 'Company', properties: { ftm_name: ['Acme Holdings'] } } }
+    const employment = {
+      _id: 'ftm_emp-1',
+      _index: 'banana-papers.entities',
+      _source: { entityId: 'emp-1', model: 'ftm', entityType: 'Employment', properties: { ftm_employee: ['NK-1'], ftm_employer: ['co-1'], ftm_role: ['Director'], ftm_startDate: ['2019-03'] } }
+    }
+    const edgeRows = [
+      { key: 'ftm_emp-1/co-1', edgeType: 'Employment', property: 'employer', edge: employment, farId: 'co-1' },
+      { key: 'Employment/employer/more', edgeType: 'Employment', property: 'employer', leftOut: 10 }
+    ]
+
+    it('shows the role under the employer', () => {
+      const edge = mountProperties({ relations: relations([acme], { edgeRows }) }).findComponent(EntityPropertiesEdge)
+      expect(edge.props('label')).toBe('Employers')
+      expect(edge.props('far').text).toBe('Acme Holdings')
+      expect(edge.props('details')).toEqual([
+        { label: 'Role', values: [{ text: 'Director' }] },
+        { label: 'Start date', values: [{ text: '2019-03' }] }
+      ])
+    })
+
+    it('says how many edges were left out', () => {
+      expect(mountProperties({ relations: relations([acme], { edgeRows }) }).find('.entity-properties__left-out').text()).toBe('+ 10 more')
     })
   })
 })

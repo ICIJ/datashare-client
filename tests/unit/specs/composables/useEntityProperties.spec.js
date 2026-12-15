@@ -12,6 +12,8 @@ import {
   humanizePropertyKey,
   entityTypeFamily,
   panelProperties,
+  edgeDetails,
+  edgeRowLabel,
   entityTypeLabel,
   hiddenPropertyCount,
   linkProperties,
@@ -386,6 +388,64 @@ describe('the ontology-backed helpers', () => {
     it('lists no link property without the ontology', () => {
       withOntology(null)
       expect(linkPropertyNames()).toEqual([])
+    })
+  })
+
+  describe('edges in the panel', () => {
+    // Employment captions on its role, like the live ontology; Family has two stubs on Person.
+    const EDGES = {
+      ...ONTOLOGY,
+      types: {
+        ...ONTOLOGY.types,
+        Person: {
+          ...ONTOLOGY.types.Person,
+          properties: {
+            ...ONTOLOGY.types.Person.properties,
+            employers: { label: 'Employers', range: 'Employment', stub: true },
+            familyPerson: { label: 'Family members', range: 'Family', stub: true },
+            familyRelative: { label: 'Relatives', range: 'Family', stub: true }
+          }
+        },
+        Employment: {
+          ...ONTOLOGY.types.Employment,
+          caption: ['role'],
+          featured: ['employer', 'employee', 'role', 'startDate'],
+          properties: {
+            ...ONTOLOGY.types.Employment.properties,
+            role: { label: 'Role', range: null, stub: false },
+            startDate: { label: 'Start date', range: null, stub: false }
+          }
+        },
+        Family: {
+          name: 'Family',
+          label: 'Family',
+          caption: [],
+          featured: ['person', 'relative', 'relationship'],
+          edge: { source: 'person', target: 'relative' },
+          properties: {
+            person: { label: 'Person', range: 'Person', stub: false },
+            relative: { label: 'Relative', range: 'Person', stub: false },
+            relationship: { label: 'Relationship', range: null, stub: false }
+          }
+        }
+      }
+    }
+
+    const employment = { entityId: 'emp-1', model: 'ftm', entityType: 'Employment', properties: { ftm_employee: ['NK-1'], ftm_employer: ['co-1'], ftm_role: ['Director'], ftm_startDate: ['2019-03'] } }
+
+    it('keeps the role of an employment', () => {
+      withOntology(EDGES)
+      expect(edgeDetails(employment)).toEqual(['ftm_role', 'ftm_startDate'])
+    })
+
+    it('names an edge row after the one stub pointing at it', () => {
+      withOntology(EDGES)
+      expect(edgeRowLabel(person(), 'Employment', 'employer')).toBe('Employers')
+    })
+
+    it('names an edge row after its far end when two stubs point at it', () => {
+      withOntology(EDGES)
+      expect(edgeRowLabel(person(), 'Family', 'relative')).toBe('Relative (Family)')
     })
   })
 

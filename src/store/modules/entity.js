@@ -561,7 +561,7 @@ function edgeEndIds(edge, schemaByType) {
 
 // The end of `edge` opposite `entityId`. None when the entity is on neither end, or on both: a
 // self-relation would only list the card itself.
-function farEnd(edge, entityId, schemaByType) {
+export function farEnd(edge, entityId, schemaByType) {
   const ends = edgeEnds(edge, schemaByType)
   const near = ends.filter(end => end.ids.includes(entityId))
   return near.length === 1 ? ends.find(end => end !== near[0]) : null
