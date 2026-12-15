@@ -6,6 +6,10 @@ import EntityTypeBadge from '@/components/Entity/EntityTypeBadge/EntityTypeBadge
 import ProjectButton from '@/components/Project/ProjectButton'
 import { elasticsearch } from '@/api/elasticsearch'
 import { useEntityStore } from '@/store/modules/entity'
+import { useAppStore } from '@/store/modules'
+import EntityProperties from '@/components/Entity/EntityProperties/EntityProperties'
+import ItemViewTabs from '@/components/Item/ItemViewTabs/ItemViewTabs'
+import TabGroupNavigationEntry from '@/components/TabGroup/TabGroupNavigation/TabGroupNavigationEntry'
 
 const hit = (id, project, name, source = {}) => ({
   _id: id,
@@ -31,8 +35,11 @@ const deferred = () => {
 describe('EntityView.vue', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  const mountView = async ({ hits = [], linkedHits = [], project = 'flowera', id = 'ftm_NK-1', fetched = response() } = {}) => {
+  const mountView = async ({ hits = [], linkedHits = [], project = 'flowera', id = 'ftm_NK-1', fetched = response(), tab } = {}) => {
     const core = CoreSetup.init().createPinia().useAll().useRouterWithoutGuards()
+    if (tab) {
+      useAppStore().setSettings('entityView', { tab })
+    }
     const store = useEntityStore()
     store.response = response(hits)
     store.linkedHits = linkedHits
@@ -49,6 +56,64 @@ describe('EntityView.vue', () => {
   }
 
   const caption = wrapper => wrapper.find('.entity-view__caption').text()
+
+  describe('tabs', () => {
+    const jane = () => hit('ftm_NK-1', 'flowera', 'Jane Doe', { properties: { ftm_name: ['Jane Doe'], ftm_birthDate: ['1970-01-01'] } })
+
+    // Only the two routes the panel moves between: the real ones load the whole entities view.
+    const routes = [
+      { path: '/', name: 'entity.list' },
+      { path: '/:project/:id', name: 'entity.view' },
+      { path: '/projects/:name', name: 'project.view.overview.insights' }
+    ]
+
+    const mountAt = async (query = {}) => {
+      const core = CoreSetup.init().createPinia().useAll().useRouter(routes)
+      useEntityStore().response = response([jane()])
+      vi.spyOn(elasticsearch, 'getEntityById').mockResolvedValue(response())
+      await core.router.push({ name: 'entity.view', params: { project: 'flowera', id: 'ftm_NK-1' }, query })
+      const wrapper = mount(EntityView, { global: { plugins: core.plugins }, props: { project: 'flowera', id: 'ftm_NK-1' } })
+      await flushPromises()
+      return { wrapper, router: core.router }
+    }
+
+    it('opens on the properties tab', async () => {
+      const { wrapper } = await mountAt()
+      expect(wrapper.findComponent(EntityProperties).props('entity').entityId).toBe('NK-1')
+      expect(wrapper.find('.entity-view__metadata').exists()).toBe(false)
+    })
+
+    it('opens the metadata tab from the URL', async () => {
+      const { wrapper } = await mountAt({ tab: 'metadata' })
+      expect(wrapper.find('.entity-view__metadata').exists()).toBe(true)
+      expect(wrapper.findComponent(EntityProperties).exists()).toBe(false)
+    })
+
+    it('falls back to the properties tab on an unknown tab', async () => {
+      const { wrapper } = await mountAt({ tab: 'foo' })
+      expect(wrapper.findComponent(EntityProperties).exists()).toBe(true)
+    })
+
+    it('keeps the list query when switching tab', async () => {
+      const { wrapper, router } = await mountAt({ q: 'jane' })
+      await wrapper.findAllComponents(TabGroupNavigationEntry).at(1).find('a').trigger('click')
+      await flushPromises()
+      expect(router.currentRoute.value.query).toEqual({ q: 'jane', tab: 'metadata' })
+    })
+
+    it('goes back to the list with its filters, not the tab', async () => {
+      const { wrapper } = await mountAt({ 'q': 'jane', 'f[type]': 'Person', 'tab': 'metadata' })
+      const backRoute = wrapper.findComponent(ItemViewTabs).props('backRoute')
+      expect(backRoute.query).toEqual({ 'q': 'jane', 'f[type]': 'Person' })
+    })
+
+    it('remembers the last tab', async () => {
+      const { wrapper } = await mountAt()
+      await wrapper.findAllComponents(TabGroupNavigationEntry).at(1).find('a').trigger('click')
+      await flushPromises()
+      expect(useAppStore().getSettings('entityView', 'tab')).toBe('metadata')
+    })
+  })
 
   it('does not fetch an entity the list holds', async () => {
     const { wrapper, fetch } = await mountView({ hits: [hit('ftm_NK-1', 'flowera', 'Jane Doe')] })
@@ -107,7 +172,7 @@ describe('EntityView.vue', () => {
   })
 
   it('lets a long metadata value wrap', async () => {
-    const { wrapper } = await mountView({ hits: [hit('ftm_NK-1', 'flowera', 'Jane Doe')] })
+    const { wrapper } = await mountView({ hits: [hit('ftm_NK-1', 'flowera', 'Jane Doe')], tab: 'metadata' })
     expect(wrapper.find('.entity-view__metadata .text-break').text()).toBe('NK-1')
   })
 
@@ -139,7 +204,7 @@ describe('EntityView.vue', () => {
 
   it('lists the entity id, model, model versions and type', async () => {
     const source = { modelVersions: ['4.10.2'] }
-    const { wrapper } = await mountView({ hits: [hit('ftm_NK-1', 'flowera', 'Jane Doe', source)] })
+    const { wrapper } = await mountView({ hits: [hit('ftm_NK-1', 'flowera', 'Jane Doe', source)], tab: 'metadata' })
     const metadata = wrapper.find('.entity-view__metadata').text()
     expect(metadata).toContain('NK-1')
     expect(metadata).toContain('FollowTheMoney')
@@ -149,7 +214,7 @@ describe('EntityView.vue', () => {
 
   it('accepts a single model version string', async () => {
     const source = { modelVersions: '4.10.2' }
-    const { wrapper } = await mountView({ hits: [hit('ftm_NK-1', 'flowera', 'Jane Doe', source)] })
+    const { wrapper } = await mountView({ hits: [hit('ftm_NK-1', 'flowera', 'Jane Doe', source)], tab: 'metadata' })
     expect(wrapper.find('.entity-view__metadata').text()).toContain('4.10.2')
   })
 

@@ -219,7 +219,8 @@
       "notFound": "This entity cannot be found.",
       "error": "The entity could not be loaded.",
       "tabs": {
-        "metadata": "Metadata"
+        "properties": "Properties and relations",
+        "metadata": "Creation details"
       },
       "metadata": {
         "entityId": "Entity id",
@@ -1715,7 +1716,10 @@
     "activateSearchBar": "Search in document",
     "deactivateSearchBar": "Close search in document",
     "findPreviousOccurrence": "Previous mention in the document",
-    "findNextOccurrence": "Next mention in the document"
+    "findNextOccurrence": "Next mention in the document",
+    "goToPreviousEntityTab": "Go to previous entity tab",
+    "goToNextEntityTab": "Go to next entity tab",
+    "backToEntities": "Go back to the entities"
   },
   "settings": {
     "layout": {

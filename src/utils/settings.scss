@@ -278,4 +278,8 @@ $app-sidebar-compact-width: 80px;
 $filters-panel-width: 320px;
 $search-results-list-width: 600px;
 
+// The label column of an entity properties row, wide enough for labels like "Source document" or
+// "Beneficial owners" to read whole.
+$entity-properties-label-width: 220px;
+
 

@@ -178,6 +178,21 @@ export function featuredProperties(entity) {
 }
 
 /**
+ * Every namespaced key of the entity holding a value, in the order the panel lists them: the
+ * property the caption used, then the schema's properties in ontology order, then the keys the
+ * ontology does not know. Stubs are inferred from a relation rather than written: never a row.
+ */
+export function panelProperties(entity) {
+  const type = useStructuredEntityModelStore().type(entity?.entityType)
+  const properties = type?.properties ?? {}
+  const known = Object.keys(properties).filter(property => !properties[property].stub)
+  const stubs = Object.keys(properties).filter(property => properties[property].stub).map(property => namespaced(entity, property))
+  const ordered = uniq([captionProperty(entity, type), ...known].filter(Boolean).map(property => namespaced(entity, property)))
+  const unknown = Object.keys(entity?.properties ?? {}).filter(key => !ordered.includes(key) && !stubs.includes(key))
+  return [...ordered, ...unknown].filter(key => entityPropertyValues(entity, key).length)
+}
+
+/**
  * The namespaced keys of the properties holding the id of another entity, in the ontology's
  * order: their `range` names a schema rather than a value type. Stubs are inferred from a
  * relation rather than written, so they are left out, like on the featured rows.

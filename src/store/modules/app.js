@@ -112,6 +112,9 @@ export const useAppStore = defineStore(
         documentView: {
           tab: 'text'
         },
+        entityView: {
+          tab: 'properties'
+        },
         documentViewMetadata: {
           pinned: {}
         }

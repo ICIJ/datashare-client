@@ -11,6 +11,7 @@ import {
   entityCaption,
   humanizePropertyKey,
   entityTypeFamily,
+  panelProperties,
   entityTypeLabel,
   hiddenPropertyCount,
   linkProperties,
@@ -315,6 +316,24 @@ describe('the ontology-backed helpers', () => {
     it('returns no rows when the ontology failed to load', () => {
       withOntology(null)
       expect(featuredProperties(person())).toEqual([])
+    })
+  })
+
+  describe('panelProperties', () => {
+    it('puts the caption first, then the ontology order, then the keys it does not know', () => {
+      withOntology()
+      const entity = person({ ftm_birthDate: ['1970-01-01'], ftm_name: ['Jane Doe'], ftm_custom: ['x'], ftm_addressEntity: ['addr-1'] })
+      expect(panelProperties(entity)).toEqual(['ftm_name', 'ftm_birthDate', 'ftm_addressEntity', 'ftm_custom'])
+    })
+
+    it('leaves out a property holding no value', () => {
+      withOntology()
+      expect(panelProperties(person({ ftm_name: ['Jane Doe'], ftm_alias: [''] }))).toEqual(['ftm_name'])
+    })
+
+    it('keeps every key, humanized later, when the ontology is absent', () => {
+      withOntology(null)
+      expect(panelProperties(person({ ftm_name: ['Jane Doe'], ftm_birthDate: ['1970-01-01'] }))).toEqual(['ftm_name', 'ftm_birthDate'])
     })
   })
 
