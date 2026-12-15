@@ -60,6 +60,36 @@ describe('useEntityStore', () => {
     expect(store.hits).toEqual([])
   })
 
+  it('forgets the links of the previous search once the user has no project', async () => {
+    spy.mockResolvedValue(response([hit('ftm_NK-1')]))
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    await store.search()
+    store.linkedHits = [hit('ftm_addr-1')]
+    store.edgeHits = [hit('ftm_emp-1')]
+    store.edgeTotals = { key: 1 }
+    store.projects = []
+    await store.search()
+    expect(store.linkedHits).toEqual([])
+    expect(store.edgeHits).toEqual([])
+    expect(store.edgeTotals).toEqual({})
+  })
+
+  it('drops a search still in flight on reset', async () => {
+    let release
+    spy.mockImplementationOnce(() => new Promise((resolve) => {
+      release = resolve
+    }))
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    const stale = store.search()
+    await vi.waitFor(() => expect(spy).toHaveBeenCalled())
+    store.reset()
+    release(response([hit('ftm_NK-1')]))
+    await stale
+    expect(store.response).toBeNull()
+  })
+
   it('exposes the hits with their index', async () => {
     spy.mockResolvedValue(response([hit('ftm_NK-1')]))
     const store = useEntityStore()
@@ -267,6 +297,14 @@ describe('useEntityStore', () => {
       releaseStale()
       await stale
       expect(store.linkedHits.map(({ _id }) => _id)).toEqual(['ftm_addr-fresh'])
+    })
+
+    it('forgets the links of the previous search when the next page links to nothing', async () => {
+      lookup.mockResolvedValue(response([address('addr-1')]))
+      const store = await searched([person('ftm_NK-1', ['addr-1'])])
+      spy.mockResolvedValue(response([person('ftm_NK-2', [])]))
+      await store.search()
+      expect(store.linkedHits).toEqual([])
     })
 
     it('keeps the list and reports no error when the lookup fails', async () => {

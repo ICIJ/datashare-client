@@ -78,17 +78,21 @@ export const useEntityStore = defineStore('entity', () => {
     return { request: ++latestRequest, signal: controller.signal }
   }
 
-  const reset = () => {
+  // Also drops a search still in flight, so it cannot write into the cleared store.
+  const clearResults = () => {
     supersede()
-    query.value = ''
-    from.value = 0
-    sort.value = null
     response.value = null
     error.value = null
     isReady.value = true
     linkedHits.value = []
-    edgeHits.value = []
-    edgeTotals.value = {}
+    clearEdges()
+  }
+
+  const reset = () => {
+    query.value = ''
+    from.value = 0
+    sort.value = null
+    clearResults()
   }
 
   const search = async () => {
@@ -96,10 +100,7 @@ export const useEntityStore = defineStore('entity', () => {
     // An empty index list means "every index in the cluster" to elasticsearch, which would read
     // projects the user was never granted. No projects means no request.
     if (!projects.value.length) {
-      ++latestRequest
-      response.value = null
-      error.value = null
-      isReady.value = true
+      clearResults()
       return
     }
     isReady.value = false
@@ -182,7 +183,11 @@ export const useEntityStore = defineStore('entity', () => {
     const directIds = hits.value.flatMap(hit => linkedEntityIds(hit._source))
     const edgeIds = edges.flatMap(edge => edgeEndIds(edge, edgeSchemaByType.value))
     const entityIds = uniq([...directIds, ...edgeIds])
-    if (request !== latestRequest || !entityIds.length) {
+    if (request !== latestRequest) {
+      return
+    }
+    if (!entityIds.length) {
+      linkedHits.value = []
       return
     }
     try {
