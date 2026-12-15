@@ -67,6 +67,19 @@ describe('EntityCardLinkEntry.vue', () => {
     })
   })
 
+  // The panel puts its tab in the query: a card link copying the whole query would carry it.
+  it('keeps the list query, filters included, not the tab, in its links', async () => {
+    const routes = [{ path: '/', name: 'entity.list' }, { path: '/:project/:id', name: 'entity.view' }]
+    const core = CoreSetup.init().useAll().useRouter(routes)
+    useStructuredEntityModelStore().model = ONTOLOGY
+    await core.router.push({ name: 'entity.list', query: { 'q': 'jane', 'page': '2', 'f[type]': 'Person', 'tab': 'metadata' } })
+    const wrapper = mount(EntityCardLinkEntry, {
+      global: { plugins: core.plugins },
+      props: { entity, property: 'ftm_addressEntity', linked: [address('addr-1', 'Springfield')], project: 'banana-papers' }
+    })
+    expect(wrapper.findComponent({ name: 'RouterLink' }).props('to').query).toEqual({ 'q': 'jane', 'page': '2', 'f[type]': 'Person' })
+  })
+
   it('shows no ellipsis when every linked entity fits', () => {
     expect(mountEntry().find('.entity-card-link-entry__more').exists()).toBe(false)
   })
