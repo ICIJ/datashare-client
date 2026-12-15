@@ -61,7 +61,11 @@ const watchedQuery = computed(() => listQueryKey(route.query))
 
 // Derived from the string above, so it keeps its identity while only the open entity changes:
 // every card link built from it stays the same object and no card re-renders for nothing.
-const listQuery = computed(() => omitBy(zipObject(LIST_QUERY_KEYS, JSON.parse(watchedQuery.value)), isNil))
+const listQuery = computed(() => {
+  const values = JSON.parse(watchedQuery.value)
+  const query = zipObject(LIST_QUERY_KEYS, values)
+  return omitBy(query, isNil)
+})
 
 /**
  * The route a card opens. It carries the list query so opening an entity neither refreshes nor

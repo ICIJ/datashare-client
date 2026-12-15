@@ -155,8 +155,11 @@ export const useEntityStore = defineStore('entity', () => {
     }
     try {
       const result = await elasticsearch.getEntityIdsMatching({ indices: projects.value, query: query.value, size: MAX_LINKED_MATCHES, signal })
-      const linkedIds = uniq((result?.hits?.hits ?? []).map(hit => hit._source?.entityId).filter(Boolean))
-      return { linkedIds, linkProperties, edgeTypes: edgeSchemata().map(schema => schema.type) }
+      const matches = result?.hits?.hits ?? []
+      const matchIds = matches.map(hit => hit._source?.entityId).filter(Boolean)
+      const linkedIds = uniq(matchIds)
+      const edgeTypes = edgeSchemata().map(schema => schema.type)
+      return { linkedIds, linkProperties, edgeTypes }
     }
     catch {
       // Deliberate fallback: the direct matches only, so the list still loads.
@@ -220,11 +223,14 @@ export const useEntityStore = defineStore('entity', () => {
         return []
       }
       const projects = result?.aggregations?.projects?.buckets ?? []
-      const rowBuckets = projects.flatMap(project => properties.flatMap(property => projectRowBuckets(project, property)))
-      edgeTotals.value = Object.fromEntries(rowBuckets.map(bucket => [bucket.key, bucket.total]))
+      const projectBuckets = project => properties.flatMap(property => projectRowBuckets(project, property))
+      const rowBuckets = projects.flatMap(projectBuckets)
+      const totals = rowBuckets.map(bucket => [bucket.key, bucket.total])
+      edgeTotals.value = Object.fromEntries(totals)
       // An edge between two cards of the page sits in a bucket of each. The index is part of the
       // key: FtM ids are deterministic, so one dataset loaded into two projects repeats them.
-      edgeHits.value = uniqBy(rowBuckets.flatMap(bucket => bucket.hits), hit => `${hit._index}/${hit._id}`)
+      const edges = rowBuckets.flatMap(bucket => bucket.hits)
+      edgeHits.value = uniqBy(edges, hit => `${hit._index}/${hit._id}`)
       return edgeHits.value
     }
     catch {
@@ -318,11 +324,14 @@ export const useEntityStore = defineStore('entity', () => {
 // The rows of one project bucket for one end property: one per entity id and edge type.
 function projectRowBuckets(project, property) {
   const idBuckets = project[property]?.buckets ?? []
-  return idBuckets.flatMap(idBucket => idBucket.types.buckets.map(typeBucket => ({
-    key: edgeTotalKey(project.key, property, idBucket.key, typeBucket.key),
-    total: typeBucket.doc_count,
-    hits: typeBucket.edges.hits.hits
-  })))
+  return idBuckets.flatMap((idBucket) => {
+    const typeBuckets = idBucket.types.buckets
+    return typeBuckets.map(typeBucket => ({
+      key: edgeTotalKey(project.key, property, idBucket.key, typeBucket.key),
+      total: typeBucket.doc_count,
+      hits: typeBucket.edges.hits.hits
+    }))
+  })
 }
 
 function edgeTotalKey(index, property, entityId, edgeType) {
