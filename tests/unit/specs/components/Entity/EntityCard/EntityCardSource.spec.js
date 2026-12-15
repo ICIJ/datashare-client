@@ -63,6 +63,20 @@ describe('EntityCardSource.vue', () => {
     expect(mountSource().find('.entity-card-source__link').text()).toBe('doc-1')
   })
 
+  it('drops the document of a previous source id that lands after the current one', async () => {
+    let releaseStale
+    getDocumentsByIds.mockImplementationOnce(() => new Promise((resolve) => {
+      releaseStale = resolve
+    }))
+    getDocumentsByIds.mockResolvedValueOnce({ hits: { hits: [{ _id: 'doc-9', _routing: 'root-9' }] } })
+    const wrapper = mountSource()
+    await wrapper.setProps({ entity: { ...entity, documentIds: ['doc-9'] } })
+    await flushPromises()
+    releaseStale({ hits: { hits: [{ _id: 'doc-1', _routing: 'root-1' }] } })
+    await flushPromises()
+    expect(wrapper.findComponent(RouterLinkDocument).props('routing')).toBe('root-9')
+  })
+
   it('keeps the document id as the link name when the lookup fails', async () => {
     getDocumentsByIds.mockRejectedValue(new Error('index unavailable'))
     const wrapper = mountSource()
