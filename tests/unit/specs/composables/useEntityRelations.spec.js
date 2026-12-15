@@ -160,6 +160,67 @@ describe('useEntityRelations', () => {
       expect(linkedHit('co-2')._source.entityId).toBe('co-2')
     })
 
+    it('counts the links and every edge, capped or not', async () => {
+      const read = Array.from({ length: 50 }, (_, position) => employment(`emp-${position}`, 'co-1'))
+      fetchEdges.mockResolvedValue(edges(read, 60))
+      const { count } = useEntityRelations(ref('flowera'), ref(person('NK-1', 'addr-1')))
+      expect(count.value).toBeNull()
+      await flushPromises()
+      expect(count.value).toBe(61)
+    })
+
+    it('shows no count when the edges fail', async () => {
+      fetchEdges.mockRejectedValue(new Error('Bad gateway'))
+      const { count } = useEntityRelations(ref('flowera'), ref(person('NK-1', 'addr-1')))
+      await flushPromises()
+      expect(count.value).toBeNull()
+    })
+
+    it('ignores an edge holding the entity in a property that is not one of its ends', async () => {
+      useStructuredEntityModelStore().model = {
+        ...ONTOLOGY,
+        types: {
+          ...ONTOLOGY.types,
+          // Payment holds `employee` without it being one of its ends, as the live Payment holds `contract`.
+          Payment: {
+            name: 'Payment',
+            caption: [],
+            edge: { source: 'payer', target: 'beneficiary' },
+            properties: {
+              payer: { label: 'Payer', range: 'Person', stub: false },
+              beneficiary: { label: 'Beneficiary', range: 'Company', stub: false },
+              employee: { label: 'Employee', range: 'Person', stub: false }
+            }
+          }
+        }
+      }
+      const payment = { _id: 'ftm_pay-1', _index: 'flowera.entities', _source: { entityId: 'pay-1', model: 'ftm', entityType: 'Payment', properties: { ftm_employee: ['NK-1'], ftm_payer: ['p-9'], ftm_beneficiary: ['co-9'] } } }
+      fetchEdges.mockResolvedValue({
+        aggregations: {
+          projects: {
+            buckets: [{
+              key: 'flowera.entities',
+              ftm_employee: {
+                buckets: [{
+                  key: 'NK-1',
+                  types: {
+                    buckets: [
+                      { key: 'Employment', doc_count: 1, edges: { hits: { hits: [employment('emp-1', 'co-1')] } } },
+                      { key: 'Payment', doc_count: 40, edges: { hits: { hits: [payment] } } }
+                    ]
+                  }
+                }]
+              }
+            }]
+          }
+        }
+      })
+      const { edgeRows, count } = useEntityRelations(ref('flowera'), ref(person('NK-1', 'addr-1')))
+      await flushPromises()
+      expect(edgeRows.value.map(row => row.edgeType)).toEqual(['Employment'])
+      expect(count.value).toBe(2)
+    })
+
     it('counts the edges past the cap', async () => {
       const read = Array.from({ length: 50 }, (_, position) => employment(`emp-${position}`, 'co-1'))
       fetchEdges.mockResolvedValue(edges(read, 60))

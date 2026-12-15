@@ -50,7 +50,8 @@ const appStore = useAppStore()
 const entityStore = useEntityStore()
 
 const tabs = computed(() => [
-  { tab: 'properties', title: t('entity.view.tabs.properties'), icon: IPhListBullets },
+  // No count while it loads and none at zero: a "0" would read as a fact before it is one.
+  { tab: 'properties', title: t('entity.view.tabs.properties'), icon: IPhListBullets, count: relations.count || null },
   { tab: 'metadata', title: t('entity.view.tabs.metadata'), icon: IPhInfo }
 ])
 
@@ -78,6 +79,8 @@ const isLoading = ref(false)
 
 const hit = computed(() => listed.value ?? fetched.value)
 const entity = computed(() => hit.value?._source ?? null)
+// Here rather than in the tab: the relations count shows on the tab bar, whichever tab is open.
+const relations = reactive(useEntityRelations(() => props.project, entity))
 const isNotFound = computed(() => !hit.value && !isLoading.value && !error.value)
 
 async function load(value, previous, onCleanup) {
@@ -104,9 +107,6 @@ async function load(value, previous, onCleanup) {
 }
 
 watch(() => [props.project, props.id], load, { immediate: true })
-
-// Here rather than in the tab: the relations count shows on the tab bar, whichever tab is open.
-const relations = reactive(useEntityRelations(() => props.project, entity))
 
 const errorMessage = computed(() => error.value?.message ?? String(error.value ?? ''))
 
