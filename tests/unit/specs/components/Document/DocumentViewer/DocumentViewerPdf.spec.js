@@ -155,14 +155,14 @@ describe('DocumentViewerPdf.vue', () => {
     expect(usePDFSrc.value).toBe('http://preview/api/v1/pdf/foo/doc-id?routing=root-id')
   })
 
-  it('sends no session header for the document URL', () => {
+  it('sends no credentials for the document URL', () => {
     mountViewer()
-    expect(usePDFOptions.httpHeaders.value).toBeNull()
+    expect(usePDFOptions.withCredentials.value).toBe(false)
   })
 
-  it('sends the session header with the given src', () => {
+  it('sends the session cookie with the given src', () => {
     mountViewer({}, { src: 'http://preview/api/v1/pdf/foo/doc-id?routing=root-id' })
-    expect(Object.keys(usePDFOptions.httpHeaders.value)[0]).toMatch(/^X-/)
+    expect(usePDFOptions.withCredentials.value).toBe(true)
   })
 
   it('emits error when the PDF fails to load', async () => {

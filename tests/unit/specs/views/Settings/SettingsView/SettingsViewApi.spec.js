@@ -1,5 +1,4 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { removeCookie, setCookie } from 'tiny-cookie'
 
 import CoreSetup from '~tests/unit/CoreSetup'
 import SettingsViewApi from '@/views/Settings/SettingsView/SettingsViewApi'
@@ -13,6 +12,7 @@ vi.mock('@/api/apiInstance', () => {
   return {
     apiInstance: {
       getApiKeys: vi.fn(),
+      getUser: vi.fn(),
       addApiKey: vi.fn(),
       removeApiKeyByHash: vi.fn()
     }
@@ -50,17 +50,16 @@ describe('SettingsViewApi', () => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
     vi.setSystemTime(new Date('2026-11-25T12:00:00Z'))
     api.getApiKeys.mockResolvedValue([])
+    api.getUser.mockResolvedValue({ uid: 'doe' })
     const core = CoreSetup.init().useAll()
     plugins = core.plugins
     core.config.set('projects', [{ name: 'banana-papers', label: 'Banana Papers' }])
 
-    setCookie(process.env.VITE_DS_COOKIE_NAME, { login: 'doe' }, JSON.stringify)
     core.config.merge({ mode: MODE_NAME.SERVER })
   })
 
   afterEach(async () => {
     vi.useRealTimers()
-    removeCookie(process.env.VITE_DS_COOKIE_NAME)
     await flushPromises()
     vi.clearAllMocks()
   })

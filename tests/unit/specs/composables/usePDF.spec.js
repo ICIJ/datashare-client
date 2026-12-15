@@ -97,9 +97,9 @@ describe('usePDF', () => {
     expect(pdfDoc.value).toBeNull()
   })
 
-  it('sends the given HTTP headers', async () => {
+  it('sends credentials when asked', async () => {
     getDocument.mockReturnValue({ promise: new Promise(() => {}), destroy: vi.fn() })
-    withUsePDF('http://preview/a', { httpHeaders: { 'X-Session': 'abc' } })
-    expect(getDocument).toHaveBeenCalledWith(expect.objectContaining({ httpHeaders: { 'X-Session': 'abc' } }))
+    withUsePDF('http://preview/a', { withCredentials: true })
+    expect(getDocument).toHaveBeenCalledWith(expect.objectContaining({ withCredentials: true }))
   })
 })
