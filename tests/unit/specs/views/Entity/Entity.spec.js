@@ -95,6 +95,20 @@ describe('Entity.vue', () => {
     expect(store.projects).toEqual(['banana-papers', 'flowera'])
   })
 
+  it('searches with the selection held by the url', async () => {
+    const { store } = await mountView({ query: { 'f[entityType]': 'Person', 'f[-project]': 'flowera' } })
+    expect(store.values).toEqual({ entityType: ['Person'], project: ['flowera'] })
+    expect(store.excludeFilters).toEqual(['project'])
+  })
+
+  it('searches again when the url selection changes', async () => {
+    const { search, core } = await mountView()
+    await core.router.push({ name: 'entity.list', query: { 'f[entityType]': 'Company' } })
+    await settle()
+    expect(search).toHaveBeenCalledTimes(2)
+    expect(search.mock.calls[1][0].values.entityType).toEqual(['Company'])
+  })
+
   it('renders one card per hit', async () => {
     const { wrapper } = await mountView({ hits: [hit('ftm_NK-1'), hit('ftm_NK-2')] })
     expect(wrapper.findAllComponents(EntityCard)).toHaveLength(2)
