@@ -95,7 +95,8 @@ export function entitiesPlugin(Client) {
       body.query('bool', { should: [entityQueryString(query), links], minimum_should_match: 1 })
     }
     else {
-      body.query('query_string', entityQueryString(query).query_string)
+      const { query_string: queryString } = entityQueryString(query)
+      body.query('query_string', queryString)
     }
     // No `mode` on the sort clause: property values are multi-valued, and elasticsearch's default
     // already picks the first value ascending and the last descending, which is alphabetical.
@@ -188,10 +189,11 @@ export function entitiesPlugin(Client) {
       terms: { field: ENTITY_FIELD.ENTITY_TYPE, size: types.length },
       aggs: { edges: { top_hits: { size: sizePerRow, sort: [{ [ENTITY_FIELD.ENTITY_ID]: ORDER_BY.ASC }] } } }
     }
-    const byEnd = Object.fromEntries(properties.map(key => [key, {
+    const endEntries = properties.map(key => [key, {
       terms: { field: propertyField(key), include: entityIds, size: entityIds.length },
       aggs: { types: byType }
-    }]))
+    }])
+    const byEnd = Object.fromEntries(endEntries)
     const aggs = { projects: { terms: { field: '_index', size: indices.length }, aggs: byEnd } }
     return this._search({
       index: indices.map(entitiesIndex).join(','),

@@ -37,7 +37,8 @@ export const MAX_VALUES = 3
 export function humanizePropertyKey(key) {
   const [, ...rest] = (key ?? '').split(NAMESPACE_SEPARATOR)
   const bare = rest.length ? rest.join(NAMESPACE_SEPARATOR) : (key ?? '')
-  return upperFirst(startCase(bare).toLowerCase())
+  const words = startCase(bare).toLowerCase()
+  return upperFirst(words)
 }
 
 /**
