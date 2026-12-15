@@ -2,9 +2,11 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
+import omit from 'lodash/omit'
 
 import CardPropertiesEntry from '@/components/Card/CardPropertiesEntry'
 import { entityCaption, entityTypeFamily, propertyLabel, MAX_VALUES } from '@/composables/useEntityProperties'
+import { ENTITY_VIEW_QUERY_KEYS } from '@/enums/entityList'
 
 const props = defineProps({
   entity: {
@@ -63,9 +65,10 @@ const icon = computed(() => {
   return entityTypeFamily(first.model, first.entityType).icon
 })
 
-// Keeps the list query, so following a link neither refreshes nor resets the list.
+// Keeps the list query, so following a link neither refreshes nor resets the list, and only it:
+// the panel's tab is not the list's.
 function linkedRoute(hit) {
-  return { name: 'entity.view', params: { project: props.project, id: hit._id }, query: route.query }
+  return { name: 'entity.view', params: { project: props.project, id: hit._id }, query: omit(route.query, ENTITY_VIEW_QUERY_KEYS) }
 }
 
 // Capped like a value row: links clipped by the truncation would stay focusable and clickable
