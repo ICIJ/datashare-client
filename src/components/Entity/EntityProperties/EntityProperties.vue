@@ -1,9 +1,13 @@
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
+import omit from 'lodash/omit'
 
 import EntityPropertiesEntry from './EntityPropertiesEntry'
 
-import { entityPropertyValues, panelProperties, propertyLabel, useEntityProperties } from '@/composables/useEntityProperties'
+import { entityCaption, entityPropertyValues, linkProperties, panelProperties, propertyLabel, useEntityProperties } from '@/composables/useEntityProperties'
+import { ENTITY_VIEW_QUERY_KEYS } from '@/enums/entityList'
 
 const props = defineProps({
   /**
@@ -19,23 +23,58 @@ const props = defineProps({
   project: {
     type: String,
     required: true
+  },
+  /**
+   * The relations of the entity, as `useEntityRelations` returns them. Without them, a link shows
+   * the raw id it holds.
+   */
+  relations: {
+    type: Object,
+    default: null
   }
 })
 
+const { t } = useI18n()
+const route = useRoute()
 const { item } = useEntityProperties()
+
+// Keeps the list query, so following a link neither reloads nor resets the list.
+const linkRoute = hit => ({ name: 'entity.view', params: { project: props.project, id: hit._id }, query: omit(route.query, ENTITY_VIEW_QUERY_KEYS) })
+
+// A link resolved in the project is named after its target; one that is not keeps its raw id, shown
+// only once the relations are loaded so it does not flash before its caption.
+function linkValue(entityId) {
+  const hit = props.relations?.linkedHit(entityId)
+  if (hit) return { text: entityCaption(hit._source), to: linkRoute(hit) }
+  return props.relations?.isLoading ? { text: entityId, loading: true } : { text: entityId }
+}
+
+const links = computed(() => linkProperties(props.entity))
+
+function values(key) {
+  const raw = entityPropertyValues(props.entity, key)
+  return links.value.includes(key) ? raw.map(linkValue) : raw.map(text => ({ text }))
+}
 
 const rows = computed(() => {
   return panelProperties(props.entity).map(key => ({
     key,
     label: propertyLabel(props.entity.entityType, key),
     icon: item(key).icon,
-    values: entityPropertyValues(props.entity, key).map(text => ({ text }))
+    values: values(key)
   }))
 })
 </script>
 
 <template>
   <div class="entity-properties">
+    <p
+      v-if="relations?.error"
+      class="entity-properties__error text-danger-emphasis"
+      role="alert"
+    >
+      {{ t('entity.view.relationsError') }}
+    </p>
     <entity-properties-entry
       v-for="row in rows"
       :key="row.key"
