@@ -168,7 +168,9 @@ export const useEntityStore = defineStore('entity', () => {
     const edges = await resolveEdges(request)
     // Every end of every edge, the page's own included: a far end can be another hit of the page,
     // and resolving it here keeps one place to read every linked entity from.
-    const entityIds = uniq([...hits.value.flatMap(hit => linkedEntityIds(hit._source)), ...edges.flatMap(edge => edgeEndIds(edge, edgeSchemaByType.value))])
+    const directIds = hits.value.flatMap(hit => linkedEntityIds(hit._source))
+    const edgeIds = edges.flatMap(edge => edgeEndIds(edge, edgeSchemaByType.value))
+    const entityIds = uniq([...directIds, ...edgeIds])
     if (request !== latestRequest || !entityIds.length) {
       return
     }
@@ -209,13 +211,7 @@ export const useEntityStore = defineStore('entity', () => {
         return []
       }
       const projects = result?.aggregations?.projects?.buckets ?? []
-      const rowBuckets = projects.flatMap(project => properties.flatMap((property) => {
-        return (project[property]?.buckets ?? []).flatMap(idBucket => idBucket.types.buckets.map(typeBucket => ({
-          key: edgeTotalKey(project.key, property, idBucket.key, typeBucket.key),
-          total: typeBucket.doc_count,
-          hits: typeBucket.edges.hits.hits
-        })))
-      }))
+      const rowBuckets = projects.flatMap(project => properties.flatMap(property => projectRowBuckets(project, property)))
       edgeTotals.value = Object.fromEntries(rowBuckets.map(bucket => [bucket.key, bucket.total]))
       // An edge between two cards of the page sits in a bucket of each. The index is part of the
       // key: FtM ids are deterministic, so one dataset loaded into two projects repeats them.
@@ -258,7 +254,9 @@ export const useEntityStore = defineStore('entity', () => {
       const key = `${edgeType}.${far.property}`
       rows[key] ??= { key, edgeType, property: far.property, linked: [], read: 0, total: rowTotal(index, entityId, edgeType, far.property) }
       rows[key].read++
-      rows[key].linked.push(...far.ids.map(id => linkedHit(project, id)).filter(Boolean))
+      const linked = far.ids.map(id => linkedHit(project, id))
+      const resolved = linked.filter(Boolean)
+      rows[key].linked.push(...resolved)
     }
     return Object.values(rows)
       .map(({ read, total, ...row }) => ({ ...row, linked: uniq(row.linked), leftOut: Math.max(0, total - read) }))
@@ -337,6 +335,16 @@ function readFacets(result, filters) {
     entityType: readFacet('entityType', result, filters.entityType.values),
     project: readFacet('project', result, filters.project.values)
   }
+}
+
+// The rows of one project bucket for one end property: one per entity id and edge type.
+function projectRowBuckets(project, property) {
+  const idBuckets = project[property]?.buckets ?? []
+  return idBuckets.flatMap(idBucket => idBucket.types.buckets.map(typeBucket => ({
+    key: edgeTotalKey(project.key, property, idBucket.key, typeBucket.key),
+    total: typeBucket.doc_count,
+    hits: typeBucket.edges.hits.hits
+  })))
 }
 
 function edgeTotalKey(index, property, entityId, edgeType) {
