@@ -1,5 +1,5 @@
-// Each value is the name a filter class is exported under: the search store resolves a filter
-// type through that export.
+// Each value is the name a filter class is exported under: the search and entity stores resolve
+// a filter type through that export.
 export const DOCUMENT_FILTER_TYPE = Object.freeze({
   CONTENT_TYPE: 'DocumentFilterContentType',
   CONTENT_TYPE_CATEGORY: 'DocumentFilterContentTypeCategory',
