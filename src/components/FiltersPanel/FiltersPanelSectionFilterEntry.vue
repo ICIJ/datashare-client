@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, useTemplateRef } from 'vue'
-import { EllipsisTooltip as vEllipsisTooltip } from '@icij/murmur'
+import { AppIcon, EllipsisTooltip as vEllipsisTooltip } from '@icij/murmur'
 
 import ButtonToggleLock from '@/components/Button/ButtonToggleLock'
 import DisplayNumber from '@/components/Display/DisplayNumber'
@@ -12,6 +12,9 @@ const props = defineProps({
   },
   label: {
     type: String
+  },
+  icon: {
+    type: [String, Object, Array]
   },
   count: {
     type: Number,
@@ -59,7 +62,8 @@ const onUpdateModelValue = async (value) => {
 
 const classList = computed(() => {
   return {
-    'filters-panel-section-filter-entry--checked': props.modelValue
+    'filters-panel-section-filter-entry--checked': props.modelValue,
+    'filters-panel-section-filter-entry--with-icon': !!props.icon
   }
 })
 
@@ -86,6 +90,11 @@ const showCount = computed(() => !props.hideCount && !isNaN(props.count))
       @update:model-value="onUpdateModelValue"
     >
       <slot v-bind="{ label }">
+        <app-icon
+          v-if="icon"
+          :name="icon"
+          class="me-2"
+        />
         <span
           v-ellipsis-tooltip="{ title: label, placement: 'right', offset: 8, teleportTo: 'body' }"
           class="filters-panel-section-filter-entry__label text-truncate"
@@ -142,6 +151,19 @@ const showCount = computed(() => !props.hideCount && !isNaN(props.count))
         display: block;
         width: 100%;
       }
+    }
+  }
+
+  &--with-icon:deep(.form-check-label) {
+    display: flex;
+    align-items: center;
+
+    .app-icon {
+      flex-shrink: 0;
+    }
+
+    .text-truncate {
+      min-width: 0;
     }
   }
 

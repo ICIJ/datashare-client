@@ -94,14 +94,15 @@ describe('router routes', () => {
     expect(isDynamicImport(findRoute(routes, 'entity.view').component)).toBe(true)
   })
 
-  it('gives the entity list a settings named view', () => {
+  it('gives the entity list a filters and a settings named view', () => {
     const entity = findRoute(routes, 'entity.list')
-    expect(Object.keys(entity.components)).toEqual(['default', 'settings'])
+    expect(Object.keys(entity.components)).toEqual(['default', 'filters', 'settings'])
   })
 
   it('lazy-loads the entity route views', () => {
     const entity = findRoute(routes, 'entity.list')
     expect(isDynamicImport(entity.components.default)).toBe(true)
+    expect(isDynamicImport(entity.components.filters)).toBe(true)
     expect(isDynamicImport(entity.components.settings)).toBe(true)
   })
 })

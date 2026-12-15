@@ -13,11 +13,12 @@ import { useCompact } from '@/composables/useCompact'
 /**
  * The entities page toolbar, laid out like the document search one. It owns no URL or store
  * state: it shows the submitted query and emits what the user submits, and the page navigates.
- * Filters, search breadcrumb and projects are shown disabled until entities support them.
+ * Search breadcrumb and projects are shown disabled until entities support them.
  */
 defineOptions({ name: 'EntityToolbar' })
 
 const toggleSidebar = defineModel('toggleSidebar', { type: Boolean })
+const toggleFilters = defineModel('toggleFilters', { type: Boolean })
 const toggleSettings = defineModel('toggleSettings', { type: Boolean })
 
 const props = defineProps({
@@ -89,8 +90,8 @@ function clear() {
     />
     <div class="entity-toolbar__filters">
       <button-toggle-filters
+        v-model:active="toggleFilters"
         class="entity-toolbar__filters__toggle-filters"
-        disabled
       />
       <button-toggle-search-breadcrumb
         class="entity-toolbar__filters__toggle-search-breadcrumb"
