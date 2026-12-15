@@ -44,6 +44,11 @@ const MAX_RESULT_WINDOW = 10000
 
 const propertyField = key => `properties.${key}`
 
+// An empty index list would search every index of the cluster, so no request is sent for it.
+function noHits() {
+  return Promise.resolve({ hits: { hits: [], total: { value: 0 } } })
+}
+
 // Search preferences for caching
 const PREFERENCE = Object.freeze({
   ENTITIES: 'entities-search'
@@ -73,6 +78,9 @@ export function entitiesPlugin(Client) {
    * @returns {Promise<Object>} The raw elasticsearch response
    */
   Client.prototype.searchEntities = function ({ indices = [], query = '', from = 0, perPage = PAGE_SIZE.DEFAULT, sort = null, linkedIds = [], linkProperties = [], edgeTypes = [], signal } = {}) {
+    if (!indices.length) {
+      return noHits()
+    }
     const body = bodybuilder().from(from).size(perPage)
     if (isBlankEntityQuery(query)) {
       body.query('match_all', {})
@@ -139,6 +147,9 @@ export function entitiesPlugin(Client) {
    * @returns {Promise<Object>} The raw elasticsearch response
    */
   Client.prototype.getEntityIdsMatching = function ({ indices = [], query = '', size = 0, signal } = {}) {
+    if (!indices.length) {
+      return noHits()
+    }
     return this._search({
       index: indices.map(entitiesIndex).join(','),
       size,
@@ -203,6 +214,9 @@ export function entitiesPlugin(Client) {
    * @returns {Promise<Object>} The raw elasticsearch response
    */
   Client.prototype.getEntitiesByIds = function ({ indices = [], entityIds = [], signal } = {}) {
+    if (!indices.length) {
+      return noHits()
+    }
     return this._search({
       index: indices.map(entitiesIndex).join(','),
       // One hit per id in every project: FtM ids are deterministic, so one dataset loaded into
