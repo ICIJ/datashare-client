@@ -20,17 +20,29 @@ const props = defineProps({
    */
   selected: {
     type: Boolean
+  },
+  /**
+   * Another block whose modifiers are added next to the `item-card` ones, for stylesheets that
+   * target it (e.g. `document-card` gives `document-card--hover`).
+   */
+  block: {
+    type: String,
+    default: 'item-card'
   }
 })
 
 const hover = ref(false)
 
-const classList = computed(() => ({
-  'item-card--active': props.active,
-  'item-card--select-mode': props.selectMode,
-  'item-card--selected': props.selectMode && props.selected,
-  'item-card--hover': hover.value
-}))
+function modifiersOf(block) {
+  return {
+    [`${block}--active`]: props.active,
+    [`${block}--select-mode`]: props.selectMode,
+    [`${block}--selected`]: props.selectMode && props.selected,
+    [`${block}--hover`]: hover.value
+  }
+}
+
+const classList = computed(() => ({ ...modifiersOf('item-card'), ...modifiersOf(props.block) }))
 </script>
 
 <template>
