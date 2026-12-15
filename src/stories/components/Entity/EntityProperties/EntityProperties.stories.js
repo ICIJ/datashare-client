@@ -112,3 +112,13 @@ export const WithEdges = {
     })
   }
 }
+
+// The filter keeps the rows whose label, values, far end or edge details match.
+export const Filtered = {
+  args: { ...WithEdges.args, filter: 'director' }
+}
+
+// Nothing matches: one line in place of the rows.
+export const NoMatch = {
+  args: { filter: 'zzz' }
+}

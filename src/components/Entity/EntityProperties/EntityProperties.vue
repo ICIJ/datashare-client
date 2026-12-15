@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import omit from 'lodash/omit'
@@ -17,6 +17,7 @@ import {
   propertyLabel,
   useEntityProperties
 } from '@/composables/useEntityProperties'
+import FormControlSearch from '@/components/Form/FormControl/FormControlSearch'
 import { ENTITY_VIEW_QUERY_KEYS } from '@/enums/entityList'
 
 const props = defineProps({
@@ -41,6 +42,13 @@ const props = defineProps({
   relations: {
     type: Object,
     default: null
+  },
+  /**
+   * The initial filter. The filter then lives here, not in the URL, and clears when another entity opens.
+   */
+  filter: {
+    type: String,
+    default: ''
   }
 })
 
@@ -73,12 +81,38 @@ function edgeRow(row) {
   return { key: row.key, label, far: linkValue(row.farId), details }
 }
 
+const term = ref(props.filter)
+// Another entity starts unfiltered: a filter kept from the previous one would hide its rows.
+watch(() => props.entity.entityId, () => (term.value = ''))
+const needle = computed(() => term.value.trim().toLowerCase())
+
+const valuesText = values => values.map(value => value.text)
+
+// Everything a row shows: its label and values, and for an edge row its far end and details.
+function rowText(row) {
+  const details = (row.details ?? []).flatMap(detail => [detail.label, ...valuesText(detail.values)])
+  return [row.label, ...valuesText(row.values ?? []), row.far?.text, ...details].join(' ').toLowerCase()
+}
+
+const matches = row => !needle.value || rowText(row).includes(needle.value)
+
 // After the properties, by label; a "+ N more" line closes the rows of its label.
 const edgeRows = computed(() => {
   return (props.relations?.edgeRows ?? [])
     .map(edgeRow)
     .sort((a, b) => a.label.localeCompare(b.label) || Number(!!a.leftOut) - Number(!!b.leftOut))
 })
+
+const visibleRows = computed(() => rows.value.filter(matches))
+
+// A "+ N more" line shows with the rows of its label.
+const visibleEdgeRows = computed(() => {
+  const shown = edgeRows.value.filter(row => !row.leftOut && matches(row))
+  const labels = shown.map(row => row.label)
+  return edgeRows.value.filter(row => (row.leftOut ? labels.includes(row.label) : shown.includes(row)))
+})
+
+const hasNoMatch = computed(() => !!needle.value && !visibleRows.value.length && !visibleEdgeRows.value.length)
 
 function values(key) {
   const raw = entityPropertyValues(props.entity, key)
@@ -104,15 +138,33 @@ const rows = computed(() => {
     >
       {{ t('entity.view.relationsError') }}
     </p>
+    <!-- Typed keys stay here: the panel shortcuts (Escape, "t" then an arrow) listen on the window. -->
+    <div
+      class="entity-properties__filter mb-3"
+      @keydown.stop
+    >
+      <form-control-search
+        v-model="term"
+        clear-text
+        :label="t('entity.view.filter')"
+        :placeholder="t('entity.view.filter')"
+      />
+    </div>
+    <p
+      v-if="hasNoMatch"
+      class="entity-properties__no-match text-secondary-emphasis"
+    >
+      {{ t('entity.view.noMatch') }}
+    </p>
     <entity-properties-entry
-      v-for="row in rows"
+      v-for="row in visibleRows"
       :key="row.key"
       :label="row.label"
       :icon="row.icon"
       :values="row.values"
     />
     <template
-      v-for="row in edgeRows"
+      v-for="row in visibleEdgeRows"
       :key="row.key"
     >
       <p

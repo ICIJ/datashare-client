@@ -144,4 +144,59 @@ describe('EntityProperties.vue', () => {
       expect(mountProperties({ relations: relations([acme], { edgeRows }) }).find('.entity-properties__left-out').text()).toBe('+ 10 more')
     })
   })
+
+  describe('filter', () => {
+    const acme = { _id: 'ftm_co-1', _index: 'banana-papers.entities', _source: { entityId: 'co-1', model: 'ftm', entityType: 'Company', properties: { ftm_name: ['Acme Holdings'] } } }
+    const employment = {
+      _id: 'ftm_emp-1',
+      _index: 'banana-papers.entities',
+      _source: { entityId: 'emp-1', model: 'ftm', entityType: 'Employment', properties: { ftm_employee: ['NK-1'], ftm_employer: ['co-1'], ftm_role: ['Director'], ftm_startDate: ['2019-03'] } }
+    }
+    const edgeRows = [{ key: 'ftm_emp-1/co-1', edgeType: 'Employment', property: 'employer', edge: employment, farId: 'co-1' }]
+    const filtered = filter => mountProperties({ relations: relations([acme], { edgeRows }), filter })
+    const labels = wrapper => wrapper.findAll('.card-properties-entry__label').map(label => label.text())
+
+    it('hides the rows that do not match', () => {
+      expect(labels(filtered('birth'))).toEqual(['Birth date'])
+    })
+
+    it('finds a relation by the caption of its target', () => {
+      expect(labels(filtered('acme'))).toEqual(['Employers', 'Role', 'Start date'])
+    })
+
+    it('keeps every detail of a matching edge', () => {
+      expect(labels(filtered('director'))).toEqual(['Employers', 'Role', 'Start date'])
+    })
+
+    it('says when nothing matches', () => {
+      const wrapper = filtered('zzz')
+      expect(labels(wrapper)).toEqual([])
+      expect(wrapper.find('.entity-properties__no-match').text()).toBe('No property or relation matches your filter')
+    })
+
+    it('names the filter for screen readers', () => {
+      expect(filtered('').find('input').attributes('aria-label')).toBe('Filter properties and relations')
+    })
+
+    it('clears the filter when another entity opens', async () => {
+      const wrapper = filtered('birth')
+      await wrapper.setProps({ entity: { ...entity, entityId: 'NK-2' } })
+      expect(wrapper.find('input').element.value).toBe('')
+      expect(labels(wrapper)).toContain('Employers')
+    })
+
+    it('keeps typed keys away from the shortcuts', async () => {
+      const onKeydown = vi.fn()
+      window.addEventListener('keydown', onKeydown)
+      const wrapper = mount(EntityProperties, {
+        attachTo: document.body,
+        global: { plugins: CoreSetup.init().useAll().useRouter([{ path: '/', name: 'entity.list' }]).plugins },
+        props: { entity, project: 'banana-papers' }
+      })
+      await wrapper.find('input').trigger('keydown', { key: 'Escape' })
+      window.removeEventListener('keydown', onKeydown)
+      wrapper.unmount()
+      expect(onKeydown).not.toHaveBeenCalled()
+    })
+  })
 })
