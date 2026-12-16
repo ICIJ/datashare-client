@@ -27,6 +27,8 @@ import { useUrlPageParam } from '@/composables/useUrlPageParam'
 import { useUrlParam } from '@/composables/useUrlParam'
 import { useViews } from '@/composables/useViews'
 import { DISPLAY as ENTRIES_DISPLAY } from '@/enums/documentFloating'
+import { ENTITY_LIST_ROUTE, ENTITY_LIST_VIEW as VIEW } from '@/enums/entityList'
+import { ORDER_BY } from '@/enums/pathTree'
 import { useEntityStore } from '@/store/modules/entity'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 import { useAppStore } from '@/store/modules'
@@ -41,11 +43,8 @@ const entityStore = useEntityStore()
 const modelStore = useStructuredEntityModelStore()
 const { toggleSidebar, toggleSettings } = useViews()
 
-const VIEW = 'entityList'
-
 // The URL parameters this page owns: they describe the list, whichever entity is open.
 const LIST_QUERY_KEYS = Object.freeze(['q', 'page', 'perPage', 'sort', 'order'])
-const ENTITY_LIST_ROUTE = Object.freeze({ name: 'entity.list' })
 
 // Each hit's project comes from its own `_index` (hitProject): the list is cross-project, so it
 // cannot come from a page-level selection. A hit outside an entities index yields null and is
@@ -123,7 +122,7 @@ function currentPerPage() {
 }
 
 function currentSort() {
-  const [storedSort, storedOrder] = appStore.getSettings(VIEW, 'orderBy') ?? ['_score', 'desc']
+  const [storedSort, storedOrder] = appStore.getSettings(VIEW, 'orderBy') ?? ['_score', ORDER_BY.DESC]
   const sort = route.query.sort ?? storedSort
   const order = route.query.order ?? storedOrder
   return { [sort]: order }
