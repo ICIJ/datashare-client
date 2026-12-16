@@ -4,7 +4,7 @@ import { createSingletonPromise } from '@vueuse/shared'
 
 import { apiInstance as api } from '@/api/apiInstance'
 import { useWait } from '@/composables/useWait'
-import { CONTENT_TYPE_CATEGORY_FILTER_NAME } from '@/store/filters/FilterContentTypeCategory'
+import { CONTENT_TYPE_CATEGORY_FILTER_NAME } from '@/store/filters/documents/DocumentFilterContentTypeCategory'
 import { defineSuffixedStore } from '@/store/defineSuffixedStore'
 import { useSearchStore } from '@/store/modules'
 

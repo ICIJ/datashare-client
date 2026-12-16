@@ -1,15 +1,15 @@
 import bodybuilder from 'bodybuilder'
 import { setActivePinia, createPinia } from 'pinia'
 
-import FilterContentType from '@/store/filters/FilterContentType'
+import DocumentFilterContentType from '@/store/filters/documents/DocumentFilterContentType'
 import DisplayContentType from '@/components/Display/DisplayContentType'
 import { apiInstance as api } from '@/api/apiInstance'
 import { useSearchStore } from '@/store/modules'
 import { findBoolShould, findTermsClause } from '~tests/unit/specs/utils/esQueryBody'
 
-describe('FilterContentType.js', () => {
+describe('DocumentFilterContentType.js', () => {
   describe('itemLabel', () => {
-    const filter = new FilterContentType({ name: 'contentType', key: 'contentType' })
+    const filter = new DocumentFilterContentType({ name: 'contentType', key: 'contentType' })
 
     it('returns the human-readable label for a known MIME type', () => {
       expect(filter.itemLabel({ key: 'application/pdf' })).toBe('PDF document')
@@ -21,7 +21,7 @@ describe('FilterContentType.js', () => {
   })
 
   describe('keyAliases', () => {
-    const filter = new FilterContentType({ name: 'contentType', key: 'contentType' })
+    const filter = new DocumentFilterContentType({ name: 'contentType', key: 'contentType' })
 
     it('matches a MIME key from a label-based search query', () => {
       const aliases = filter.keyAliases('pdf')
@@ -36,7 +36,7 @@ describe('FilterContentType.js', () => {
 
   describe('static display', () => {
     it('exposes DisplayContentType for breadcrumb rendering', () => {
-      expect(FilterContentType.display).toBe(DisplayContentType)
+      expect(DocumentFilterContentType.display).toBe(DisplayContentType)
     })
   })
 

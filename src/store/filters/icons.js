@@ -16,7 +16,7 @@ import IPhEnvelope from '~icons/ph/envelope'
 import IPhPaperclip from '~icons/ph/paperclip'
 import IPhCalendarPlus from '~icons/ph/calendar-plus'
 
-import { CONTENT_TYPE_CATEGORY_FILTER_NAME } from '@/store/filters/FilterContentTypeCategory'
+import { CONTENT_TYPE_CATEGORY_FILTER_NAME } from '@/store/filters/documents/DocumentFilterContentTypeCategory'
 
 // Icons for the built-in filters, keyed by filter `name`. Kept out of
 // `store/filters/index.js` so they don't ship in the eager core chunk.

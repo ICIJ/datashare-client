@@ -1,6 +1,6 @@
 import pickBy from 'lodash/pickBy'
 import toLower from 'lodash/toLower'
-import FilterText from './FilterText'
+import DocumentFilterText from './DocumentFilterText'
 
 import DisplayContentType from '@/components/Display/DisplayContentType'
 import types from '@/utils/contentTypes.json'
@@ -11,7 +11,7 @@ import { getDocumentTypeLabel } from '@/utils/utils'
  * `contentTypes.json` map and lets users search by either the MIME key
  * or the translated label.
  */
-export default class FilterContentType extends FilterText {
+export default class DocumentFilterContentType extends DocumentFilterText {
   constructor(options) {
     super(options)
     this.component = 'FilterTypeFileTypes'

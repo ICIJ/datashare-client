@@ -2,7 +2,7 @@ import isInteger from 'lodash/isInteger'
 import isString from 'lodash/isString'
 import dayjs from 'dayjs'
 
-import FilterDate from './FilterDate'
+import DocumentFilterDate from './DocumentFilterDate'
 
 import DisplayDatetimeRange from '@/components/Display/DisplayDatetimeRange'
 import { DATE_INTERVAL } from '@/enums/dateIntervals'
@@ -11,9 +11,9 @@ import { DATE_INTERVAL } from '@/enums/dateIntervals'
  * Date filter driven by a single `min:max` range instead of discrete
  * histogram buckets. Expects one string value in the form `"gte:lte"`.
  */
-export default class FilterDateRange extends FilterDate {
+export default class DocumentFilterDateRange extends DocumentFilterDate {
   /**
-   * @param {object} options - See `FilterText` for base options.
+   * @param {object} options - See `DocumentFilterText` for base options.
    * @param {string} [options.interval='year'] - Histogram granularity for the range picker.
    */
   constructor({ interval = DATE_INTERVAL.YEAR, ...options }) {
@@ -73,9 +73,10 @@ export default class FilterDateRange extends FilterDate {
    * @returns {object} The mutated body.
    */
   body(body, { interval = this.interval } = {}) {
+    const intervalAgg = DocumentFilterDateRange.getIntervalAgg(interval)
     return body
       .query('match', 'type', 'Document')
-      .agg('date_histogram', this.key, FilterDateRange.getIntervalAgg(interval), this.key)
+      .agg('date_histogram', this.key, intervalAgg, this.key)
   }
 
   /**
@@ -84,7 +85,7 @@ export default class FilterDateRange extends FilterDate {
    * @returns {object} Elasticsearch aggregation options.
    */
   static getIntervalAgg(interval = DATE_INTERVAL.YEAR) {
-    return { ...FilterDate.getIntervalOption(interval), min_doc_count: 1 }
+    return { ...DocumentFilterDate.getIntervalOption(interval), min_doc_count: 1 }
   }
 
   /** @returns {object} Display component used to render the selected range. */

@@ -4,7 +4,7 @@ import { shallowMount } from '@vue/test-utils'
 import { AppIcon } from '@icij/murmur'
 
 import IPhFiles from '~icons/ph/files'
-import FilterContentTypeCategory, { CONTENT_TYPE_CATEGORY_FILTER_NAME } from '@/store/filters/FilterContentTypeCategory'
+import DocumentFilterContentTypeCategory, { CONTENT_TYPE_CATEGORY_FILTER_NAME } from '@/store/filters/documents/DocumentFilterContentTypeCategory'
 import DisplayContentTypeCategory from '@/components/Display/DisplayContentTypeCategory'
 import FilterModalTitle from '@/components/Filter/FilterModal/FilterModalTitle'
 import { apiInstance as api } from '@/api/apiInstance'
@@ -12,7 +12,7 @@ import { useSearchStore } from '@/store/modules'
 import { findBoolShould, findTermsClause } from '~tests/unit/specs/utils/esQueryBody'
 import CoreSetup from '~tests/unit/CoreSetup'
 
-describe('FilterContentTypeCategory.js', () => {
+describe('DocumentFilterContentTypeCategory.js', () => {
   describe('breadcrumb icon', () => {
     it('renders the files icon on FilterModalTitle so the breadcrumb chip reads as file types', () => {
       const { plugins } = CoreSetup.init().useAll()
@@ -24,12 +24,12 @@ describe('FilterContentTypeCategory.js', () => {
 
   describe('hidden flag', () => {
     it('defaults to false when not provided', () => {
-      const filter = new FilterContentTypeCategory({ name: 'contentTypeCategory', key: 'contentTypeCategory' })
+      const filter = new DocumentFilterContentTypeCategory({ name: 'contentTypeCategory', key: 'contentTypeCategory' })
       expect(filter.hidden).toBe(false)
     })
 
     it('is stored when provided', () => {
-      const filter = new FilterContentTypeCategory({
+      const filter = new DocumentFilterContentTypeCategory({
         name: 'contentTypeCategory',
         key: 'contentTypeCategory',
         hidden: true
@@ -39,7 +39,7 @@ describe('FilterContentTypeCategory.js', () => {
   })
 
   describe('itemLabel', () => {
-    const filter = new FilterContentTypeCategory({ name: 'contentTypeCategory', key: 'contentTypeCategory' })
+    const filter = new DocumentFilterContentTypeCategory({ name: 'contentTypeCategory', key: 'contentTypeCategory' })
 
     it('returns the i18n translation key for the category so labelToHuman can resolve it', () => {
       expect(filter.itemLabel({ key: 'AUDIO' })).toBe('filter.contentTypeCategoryItem.AUDIO')
@@ -51,7 +51,7 @@ describe('FilterContentTypeCategory.js', () => {
   })
 
   describe('keyAliases', () => {
-    const filter = new FilterContentTypeCategory({ name: 'contentTypeCategory', key: 'contentTypeCategory' })
+    const filter = new DocumentFilterContentTypeCategory({ name: 'contentTypeCategory', key: 'contentTypeCategory' })
 
     it('matches a category key from a lowercased fragment', () => {
       const aliases = filter.keyAliases('audi')
@@ -66,7 +66,7 @@ describe('FilterContentTypeCategory.js', () => {
 
   describe('static display', () => {
     it('exposes DisplayContentTypeCategory for breadcrumb rendering', () => {
-      expect(FilterContentTypeCategory.display).toBe(DisplayContentTypeCategory)
+      expect(DocumentFilterContentTypeCategory.display).toBe(DisplayContentTypeCategory)
     })
   })
 
@@ -77,7 +77,7 @@ describe('FilterContentTypeCategory.js', () => {
     let filter, errorSpy, warnSpy
 
     beforeEach(() => {
-      filter = new FilterContentTypeCategory({ name: 'contentTypeCategory', key: 'contentTypeCategory' })
+      filter = new DocumentFilterContentTypeCategory({ name: 'contentTypeCategory', key: 'contentTypeCategory' })
       errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
       warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     })
@@ -113,7 +113,7 @@ describe('FilterContentTypeCategory.js', () => {
     // analysed `text` field never matches uppercase, so we query the raw value:
     // `.keyword` on text+keyword indices, the bare field on pure-keyword indices.
     // Both are OR-combined so one query stays correct across both mappings.
-    const filter = new FilterContentTypeCategory({ name: 'contentTypeCategory', key: 'contentTypeCategory' })
+    const filter = new DocumentFilterContentTypeCategory({ name: 'contentTypeCategory', key: 'contentTypeCategory' })
     const param = { name: 'contentTypeCategory', values: ['IMAGE'] }
 
     it('includes documents matching the raw value on either the keyword sub-field or the bare field', () => {

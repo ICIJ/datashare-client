@@ -1,11 +1,11 @@
-import FilterText from './FilterText'
+import DocumentFilterText from './DocumentFilterText'
 
 /**
  * Filter that builds bool-query include/exclude clauses via `queryBuilder`.
  * Default base for filters that need richer query construction than plain
  * `terms` matching.
  */
-export default class FilterType extends FilterText {
+export default class DocumentFilterType extends DocumentFilterText {
   constructor(...args) {
     super(...args)
     this.component = 'FilterType'

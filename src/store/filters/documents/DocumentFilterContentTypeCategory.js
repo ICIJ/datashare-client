@@ -1,6 +1,6 @@
 import pickBy from 'lodash/pickBy'
 import toLower from 'lodash/toLower'
-import FilterText from './FilterText'
+import DocumentFilterText from './DocumentFilterText'
 
 import DisplayContentTypeCategory from '@/components/Display/DisplayContentTypeCategory'
 import categories from '@/utils/contentTypeCategories.json'
@@ -14,7 +14,7 @@ export const CONTENT_TYPE_CATEGORY_FILTER_NAME = 'contentTypeCategory'
  * filters panel — its values are only exposed in the URL query string and
  * in the breadcrumb.
  */
-export default class FilterContentTypeCategory extends FilterText {
+export default class DocumentFilterContentTypeCategory extends DocumentFilterText {
   /**
    * Map a search query to matching category keys. Matches on the raw key
    * since filter classes run outside i18n context; the filter is hidden

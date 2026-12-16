@@ -20,7 +20,7 @@ import { useContentTypeSort } from '@/composables/useContentTypeSort'
 import { useSearchFilter } from '@/composables/useSearchFilter'
 import { useSearchStore, useLockedFiltersStore } from '@/store/modules'
 import { toLockedName } from '@/store/modules/lockedFilters'
-import { CONTENT_TYPE_CATEGORY_FILTER_NAME } from '@/store/filters/FilterContentTypeCategory'
+import { CONTENT_TYPE_CATEGORY_FILTER_NAME } from '@/store/filters/documents/DocumentFilterContentTypeCategory'
 import { getDocumentTypeLabel } from '@/utils/utils'
 
 const props = defineProps({

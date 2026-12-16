@@ -23,8 +23,8 @@ const FilterTypePath = defineAsyncComponent(() => import('@/components/Filter/Fi
 const FilterTypeProject = defineAsyncComponent(() => import('@/components/Filter/FilterType/FilterTypeProject'))
 const FilterTypeRecommendedBy = defineAsyncComponent(() => import('@/components/Filter/FilterType/FilterTypeRecommendedBy'))
 const FilterTypeStarred = defineAsyncComponent(() => import('@/components/Filter/FilterType/FilterTypeStarred'))
-import { CONTENT_TYPE_CATEGORY_FILTER_NAME } from '@/store/filters/FilterContentTypeCategory'
-import FilterText from '@/store/filters/FilterText.js'
+import { CONTENT_TYPE_CATEGORY_FILTER_NAME } from '@/store/filters/documents/DocumentFilterContentTypeCategory'
+import DocumentFilterText from '@/store/filters/documents/DocumentFilterText'
 import { PAIRED_DIMENSIONS, getCanonicalDimension, getPairedDimension, getPairedDimensions } from '@/store/filters/pairedDimensions'
 import { useAppStore, useLockedFiltersStore, useRecommendedStore, useSearchStore } from '@/store/modules'
 import { parseLockedName, toLockedName } from '@/store/modules/lockedFilters'
@@ -117,7 +117,7 @@ export function useSearchFilter() {
   function castFilter(filterRef) {
     const filter = toValue(filterRef)
 
-    if (filter instanceof FilterText) {
+    if (filter instanceof DocumentFilterText) {
       return filter
     }
 
@@ -173,7 +173,7 @@ export function useSearchFilter() {
 
   function resolveFilterName(filter) {
     const value = toValue(filter)
-    if (value instanceof FilterText) {
+    if (value instanceof DocumentFilterText) {
       return value.name
     }
     if (isObject(value)) {

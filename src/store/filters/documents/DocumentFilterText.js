@@ -2,6 +2,7 @@ import compact from 'lodash/compact'
 import includes from 'lodash/includes'
 import some from 'lodash/some'
 
+import FilterBase from '@/store/filters/FilterBase'
 import { ORDER_BY, SORT_BY } from '@/enums/pathTree'
 
 // Private properties keys
@@ -14,20 +15,15 @@ const _STORE = typeof Symbol === 'function' ? Symbol('_store') : '_store'
  * Subclasses customize the aggregation shape, key/label mapping, or how
  * filter values are turned into Elasticsearch queries.
  */
-export default class FilterText {
+export default class DocumentFilterText extends FilterBase {
   /**
-   * @param {object} [options]
-   * @param {string} options.name - Unique filter name (route query key, i18n key).
-   * @param {string} options.key - Elasticsearch field (or `_index` / `_id`) aggregated on.
-   * @param {object} [options.icon] - Icon component rendered next to the filter title.
+   * @param {object} [options] - See `FilterBase` for `name`, `key`, `icon`, `order` and `section`.
    * @param {boolean} [options.hideAll=false] - Hide the "all" toggle in the UI.
    * @param {boolean} [options.hideContextualize=false] - Hide the "contextualize" toggle.
    * @param {boolean} [options.hideExclude=false] - Hide the "exclude" toggle.
    * @param {boolean} [options.hideExpand=false] - Hide the "expand in modal" action.
    * @param {boolean} [options.hideSearch=false] - Hide the search-within-filter field.
    * @param {boolean} [options.hideSort=false] - Hide the sort dropdown.
-   * @param {number} [options.order=null] - Display order in the filter panel.
-   * @param {string} [options.section=null] - Panel section this filter belongs to.
    * @param {boolean} [options.fromElasticSearch=true] - Whether buckets come from an ES aggregation.
    * @param {string} [options.preference='_local'] - Preference key for persisted UI state.
    * @param {boolean} [options.forceExclude=false] - Force an exclusive match even when the UI toggle is off.
@@ -37,28 +33,22 @@ export default class FilterText {
    * @param {boolean} [options.hidden=false] - Hide the filter from the filters panel entirely.
    *   The filter still participates in URL/breadcrumb sync and can be set programmatically.
    */
-  constructor({
-    name,
-    key,
-    icon = null,
-    hideAll = false,
-    hideContextualize = false,
-    hideExclude = false,
-    hideExpand = false,
-    hideSearch = false,
-    hideSort = false,
-    order = null,
-    section = null,
-    fromElasticSearch = true,
-    preference = '_local',
-    forceExclude = false,
-    modes = null,
-    pagelessBucketSize = null,
-    hidden = false
-  } = {}) {
-    this.name = name
-    this.key = key
-    this.icon = icon
+  constructor(options = {}) {
+    super(options)
+    const {
+      hideAll = false,
+      hideContextualize = false,
+      hideExclude = false,
+      hideExpand = false,
+      hideSearch = false,
+      hideSort = false,
+      fromElasticSearch = true,
+      preference = '_local',
+      forceExclude = false,
+      modes = null,
+      pagelessBucketSize = null,
+      hidden = false
+    } = options
     this.hideAll = hideAll
     this.hideContextualize = hideContextualize
     this.hideExclude = hideExclude
@@ -66,8 +56,6 @@ export default class FilterText {
     this.hideSearch = hideSearch
     this.hideSort = hideSort
     this.component = 'FilterType'
-    this.order = order
-    this.section = section
     this.fromElasticSearch = fromElasticSearch
     this.preference = preference
     this.forceExclude = forceExclude

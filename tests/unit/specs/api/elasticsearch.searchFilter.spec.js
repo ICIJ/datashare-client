@@ -1,5 +1,5 @@
 import { elasticsearch } from '@/api/elasticsearch'
-import { FilterText } from '@/store/filters'
+import { DocumentFilterText } from '@/store/filters'
 
 describe('elasticsearch searchFilter', () => {
   const index = 'local-datashare'
@@ -39,7 +39,7 @@ describe('elasticsearch searchFilter', () => {
 
   it('applies an unpaired filter own selection to its aggregation context', async () => {
     const values = { tags: ['bar'] }
-    const tags = bindFilter(new FilterText({ name: 'tags', key: 'tags' }), values)
+    const tags = bindFilter(new DocumentFilterText({ name: 'tags', key: 'tags' }), values)
 
     const body = await contextualizedBody(tags, [tags])
 
@@ -48,8 +48,8 @@ describe('elasticsearch searchFilter', () => {
 
   it('applies both an unpaired filter own selection and the other filters', async () => {
     const values = { tags: ['bar'], language: ['ENGLISH'] }
-    const tags = bindFilter(new FilterText({ name: 'tags', key: 'tags' }), values)
-    const language = bindFilter(new FilterText({ name: 'language', key: 'language' }), values)
+    const tags = bindFilter(new DocumentFilterText({ name: 'tags', key: 'tags' }), values)
+    const language = bindFilter(new DocumentFilterText({ name: 'language', key: 'language' }), values)
 
     const body = await contextualizedBody(tags, [tags, language])
 
@@ -59,7 +59,7 @@ describe('elasticsearch searchFilter', () => {
 
   it('applies an unpaired filter own selection as a must_not when excluded', async () => {
     const values = { tags: ['bar'] }
-    const tags = bindFilter(new FilterText({ name: 'tags', key: 'tags' }), values, { excluded: true })
+    const tags = bindFilter(new DocumentFilterText({ name: 'tags', key: 'tags' }), values, { excluded: true })
 
     const body = await contextualizedBody(tags, [tags])
 
@@ -70,8 +70,8 @@ describe('elasticsearch searchFilter', () => {
 
   it('excludes a paired filter own selection from its aggregation context', async () => {
     const values = { contentType: ['application/pdf'], contentTypeCategory: ['DOCUMENT'] }
-    const contentType = bindFilter(new FilterText({ name: 'contentType', key: 'contentType' }), values)
-    const category = bindFilter(new FilterText({ name: 'contentTypeCategory', key: 'contentTypeCategory' }), values)
+    const contentType = bindFilter(new DocumentFilterText({ name: 'contentType', key: 'contentType' }), values)
+    const category = bindFilter(new DocumentFilterText({ name: 'contentTypeCategory', key: 'contentTypeCategory' }), values)
 
     const body = await contextualizedBody(contentType, [contentType, category])
 
@@ -81,7 +81,7 @@ describe('elasticsearch searchFilter', () => {
 
   it('applies a paired filter own selection as a must_not when excluded', async () => {
     const values = { contentType: ['application/pdf'], contentTypeCategory: [] }
-    const contentType = bindFilter(new FilterText({ name: 'contentType', key: 'contentType' }), values, { excluded: true })
+    const contentType = bindFilter(new DocumentFilterText({ name: 'contentType', key: 'contentType' }), values, { excluded: true })
 
     const body = await contextualizedBody(contentType, [contentType])
 
@@ -94,7 +94,7 @@ describe('elasticsearch searchFilter', () => {
 
   it('leaves the aggregation context unconstrained when not contextualized', async () => {
     const values = { tags: ['bar'] }
-    const tags = bindFilter(new FilterText({ name: 'tags', key: 'tags' }), values)
+    const tags = bindFilter(new DocumentFilterText({ name: 'tags', key: 'tags' }), values)
 
     const spy = vi.spyOn(elasticsearch, '_search').mockResolvedValue({})
     await elasticsearch.searchFilter(index, tags, '', [tags], false)

@@ -24,7 +24,7 @@ const FiltersMixin = superclass =>
      * Register a filter
      * @memberof FiltersMixin.prototype
      * @param {...Mixed} args - Filter's params.
-     * @param {String} args.type - Type of the filter.
+     * @param {String} [args.type='DocumentFilterText'] - Type of the filter: a `DocumentFilter*` class name or its alias without the prefix (`FilterText`).
      * @param {Object} args.options - Options to pass to the filter constructor.
      * @param {String} args.options.name - Name of the filter.
      * @param {String} args.options.key - Key of the filter. Typically ElasticSearch field name.
@@ -52,7 +52,7 @@ const FiltersMixin = superclass =>
      * @param {String} name - Name of the project
      * @param {...Mixed} args - Filter's options.
      * @param {String} args.name - Name of the filter
-     * @param {String} args.type - Type of the filter.
+     * @param {String} [args.type='DocumentFilterText'] - Type of the filter: a `DocumentFilter*` class name or its alias without the prefix (`FilterText`).
      * @param {Object} args.options - Options to pass to the filter constructor
      */
     registerFilterForProject(project, { type, options = {} } = {}) {
