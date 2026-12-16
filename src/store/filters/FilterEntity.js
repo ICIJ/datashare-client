@@ -22,7 +22,7 @@ export default class FilterEntity extends FilterType {
    * @param {string} options.category - Required entity category (case-insensitive).
    * @throws {Error} If `options.category` is missing.
    */
-  constructor(options) {
+  constructor(options = {}) {
     super(options)
     if (!options.category) {
       throw new Error('FilterEntity requires a category')
