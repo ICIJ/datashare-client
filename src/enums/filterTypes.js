@@ -1,0 +1,19 @@
+// Each value is the name a filter class is exported under: the search store resolves a filter
+// type through that export.
+export const DOCUMENT_FILTER_TYPE = Object.freeze({
+  CONTENT_TYPE: 'DocumentFilterContentType',
+  CONTENT_TYPE_CATEGORY: 'DocumentFilterContentTypeCategory',
+  DATE: 'DocumentFilterDate',
+  DATE_RANGE: 'DocumentFilterDateRange',
+  DOCUMENT: 'DocumentFilterDocument',
+  ENTITY: 'DocumentFilterEntity',
+  EXTRACTION_LEVEL: 'DocumentFilterExtractionLevel',
+  LANGUAGE: 'DocumentFilterLanguage',
+  PATH: 'DocumentFilterPath',
+  PROJECT: 'DocumentFilterProject',
+  RECOMMENDED_BY: 'DocumentFilterRecommendedBy',
+  STARRED: 'DocumentFilterStarred',
+  TAG: 'DocumentFilterTag',
+  TEXT: 'DocumentFilterText',
+  TYPE: 'DocumentFilterType'
+})

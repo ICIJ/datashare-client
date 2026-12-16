@@ -1,4 +1,6 @@
-import filters from '@/store/filters'
+import filters, * as types from '@/store/filters'
+import { DOCUMENT_FILTER_TYPE } from '@/enums/filterTypes'
+import FilterBase from '@/store/filters/FilterBase'
 
 describe('filters index', () => {
   const getDefinition = name => filters.find(f => f.options.name === name)
@@ -28,8 +30,8 @@ describe('filters index', () => {
   })
 
   describe('hidden contentTypeCategory filter', () => {
-    it('is registered with type FilterContentTypeCategory', () => {
-      expect(getDefinition('contentTypeCategory')?.type).toBe('FilterContentTypeCategory')
+    it('is registered with type DocumentFilterContentTypeCategory', () => {
+      expect(getDefinition('contentTypeCategory')?.type).toBe('DocumentFilterContentTypeCategory')
     })
 
     it('uses contentTypeCategory as key', () => {
@@ -42,6 +44,35 @@ describe('filters index', () => {
 
     it('belongs to the documentsInfo section', () => {
       expect(getOptions('contentTypeCategory')?.section).toBe('documentsInfo')
+    })
+  })
+
+  describe('type name aliases', () => {
+    it.each([
+      'FilterContentType',
+      'FilterContentTypeCategory',
+      'FilterDate',
+      'FilterDateRange',
+      'FilterDocument',
+      'FilterEntity',
+      'FilterExtractionLevel',
+      'FilterLanguage',
+      'FilterPath',
+      'FilterProject',
+      'FilterRecommendedBy',
+      'FilterStarred',
+      'FilterTag',
+      'FilterText',
+      'FilterType'
+    ])('%s resolves to its Document-prefixed class', (name) => {
+      expect(types[name]).toBeDefined()
+      expect(types[name]).toBe(types[`Document${name}`])
+    })
+  })
+
+  describe('filter types', () => {
+    it.each(Object.values(DOCUMENT_FILTER_TYPE))('%s resolves to a filter class over FilterBase', (type) => {
+      expect(types[type].prototype).toBeInstanceOf(FilterBase)
     })
   })
 })

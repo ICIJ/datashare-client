@@ -26,6 +26,7 @@ import { parseLockedName, toLockedName } from '@/store/modules/lockedFilters'
 import { apiInstance as api } from '@/api/apiInstance'
 import { defineSuffixedStore } from '@/store/defineSuffixedStore'
 import { SEARCH_OPERATORS } from '@/enums/searchOperators'
+import { DOCUMENT_FILTER_TYPE } from '@/enums/filterTypes'
 import settings from '@/utils/settings'
 import { filterQueryKey } from '@/utils/filterQueryKey'
 import { straightenQuotes } from '@/utils/luceneQuery'
@@ -44,7 +45,7 @@ function assignIfChanged(target, value) {
 // The filters index also exports helpers, so a type must name a filter class, not any function.
 function isFilterType(type) {
   const Type = filterTypes[type]
-  return Type?.prototype instanceof filterTypes.FilterText || Type === filterTypes.FilterText
+  return Type?.prototype instanceof filterTypes.DocumentFilterText || Type === filterTypes.DocumentFilterText
 }
 
 export const useSearchStore = defineSuffixedStore('search', () => {
@@ -442,11 +443,11 @@ export const useSearchStore = defineSuffixedStore('search', () => {
    * binds it to the current state, and returns the filter instance.
    *
    * @param {Object} params - The parameters for the filter.
-   * @param {string} [params.type='FilterText'] - The type of the filter to instantiate, default is 'FilterText'.
+   * @param {string} [params.type='DocumentFilterText'] - The type of the filter to instantiate, default is 'DocumentFilterText'.
    * @param {Object} [params.options={}] - The options for the filter, default is an empty object.
    * @returns {Object} - The instantiated filter object.
    */
-  function instantiateFilter({ type = 'FilterText', options } = {}) {
+  function instantiateFilter({ type = DOCUMENT_FILTER_TYPE.TEXT, options } = {}) {
     const Type = filterTypes[type]
     const filter = new Type(options)
     // Bind current state to the filter be able to retrieve its values. Here we wrap
@@ -621,11 +622,11 @@ export const useSearchStore = defineSuffixedStore('search', () => {
    * Add a new filter to the filters list.
    *
    * @param {Object} params - The parameters for the filter.
-   * @param {string} [params.type='FilterText'] - The type of the filter, default is 'FilterText'.
+   * @param {string} [params.type='DocumentFilterText'] - The type of the filter, default is 'DocumentFilterText'.
    * @param {Object} [params.options={}] - The options for the filter, default is an empty object.
    * @param {number|null} [params.position=null] - The position to insert the filter in the list, default is null (append to the end).
    */
-  function addFilter({ type = 'FilterText', options = {}, position = null } = {}) {
+  function addFilter({ type = DOCUMENT_FILTER_TYPE.TEXT, options = {}, position = null } = {}) {
     if (!isFilterType(type)) {
       throw new Error(`Unknown filter type "${type}"`)
     }

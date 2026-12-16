@@ -1,4 +1,4 @@
-import FilterDocument from './FilterDocument'
+import DocumentFilterDocument from './DocumentFilterDocument'
 
 import DisplayDatetimeMonth from '@/components/Display/DisplayDatetimeMonth'
 import { DATE_INTERVAL } from '@/enums/dateIntervals'
@@ -9,7 +9,7 @@ import { humanMonthDate } from '@/utils/humanDate'
  * selected bucket becomes a month (by default) `range` query; the zero
  * bucket is mapped to "field does not exist".
  */
-export default class FilterDate extends FilterDocument {
+export default class DocumentFilterDate extends DocumentFilterDocument {
   constructor(options) {
     super(options)
     this.component = 'FilterType'
@@ -75,9 +75,10 @@ export default class FilterDate extends FilterDocument {
    * @returns {object} The mutated body.
    */
   body(body, { size = 0, interval = DATE_INTERVAL.MONTH } = {}) {
+    const intervalAgg = DocumentFilterDate.getIntervalAgg(interval)
     return body
       .query('match', 'type', 'Document')
-      .agg('date_histogram', this.key, FilterDate.getIntervalAgg(interval), this.key, (a) => {
+      .agg('date_histogram', this.key, intervalAgg, this.key, (a) => {
         return a.agg('bucket_sort', { size }, 'bucket_sort_truncate')
       })
   }
@@ -89,7 +90,7 @@ export default class FilterDate extends FilterDocument {
    */
   static getIntervalAgg(interval = DATE_INTERVAL.MONTH) {
     return {
-      ...FilterDate.getIntervalOption(interval),
+      ...DocumentFilterDate.getIntervalOption(interval),
       min_doc_count: 1,
       order: {
         _key: 'desc'

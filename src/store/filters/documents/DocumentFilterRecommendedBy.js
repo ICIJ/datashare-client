@@ -1,4 +1,4 @@
-import FilterText from './FilterText'
+import DocumentFilterText from './DocumentFilterText'
 
 import DisplayRecommendedBy from '@/components/Display/DisplayRecommendedBy'
 import { useRecommendedStore } from '@/store/modules/recommended'
@@ -7,7 +7,7 @@ import { useRecommendedStore } from '@/store/modules/recommended'
  * Filter restricting results to documents recommended by a set of users.
  * Pulls the recommended document ids from the recommended store at query time.
  */
-export default class FilterRecommendedBy extends FilterText {
+export default class DocumentFilterRecommendedBy extends DocumentFilterText {
   constructor(options) {
     super(options)
     this.component = 'FilterTypeRecommendedBy'

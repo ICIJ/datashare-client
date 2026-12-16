@@ -1,5 +1,5 @@
 import includes from 'lodash/includes'
-import FilterType from './FilterType'
+import DocumentFilterType from './DocumentFilterType'
 
 import { ENTITY_CATEGORY } from '@/enums/entityCategories'
 import { ORDER_BY, SORT_BY } from '@/enums/pathTree'
@@ -16,16 +16,16 @@ export const namedEntityCategoryTranslation = {
  * scoped to a required entity `category` (person, organization, location,
  * email).
  */
-export default class FilterEntity extends FilterType {
+export default class DocumentFilterEntity extends DocumentFilterType {
   /**
-   * @param {object} options - See `FilterText` for base options.
+   * @param {object} options - See `DocumentFilterText` for base options.
    * @param {string} options.category - Required entity category (case-insensitive).
    * @throws {Error} If `options.category` is missing.
    */
   constructor(options = {}) {
     super(options)
     if (!options.category) {
-      throw new Error('FilterEntity requires a category')
+      throw new Error('DocumentFilterEntity requires a category')
     }
     this.category = options.category.toUpperCase()
     this.component = 'FilterType'

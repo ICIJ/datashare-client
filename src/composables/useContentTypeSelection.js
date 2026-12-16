@@ -4,7 +4,7 @@ import { useSearchStore, useLockedFiltersStore } from '@/store/modules'
 import { useSearchFilter } from '@/composables/useSearchFilter'
 import { useContentTypeCategoryLabel } from '@/composables/useContentTypeCategoryLabel'
 import { toLockedName } from '@/store/modules/lockedFilters'
-import { CONTENT_TYPE_CATEGORY_FILTER_NAME } from '@/store/filters/FilterContentTypeCategory'
+import { CONTENT_TYPE_CATEGORY_FILTER_NAME } from '@/store/filters/documents/DocumentFilterContentTypeCategory'
 import { getDocumentTypeLabel } from '@/utils/utils'
 
 const sameValueSet = (a, b) => isEqual([...a].sort(), [...b].sort())

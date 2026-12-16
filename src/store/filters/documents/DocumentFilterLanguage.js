@@ -1,5 +1,5 @@
 import escapeRegExp from 'lodash/escapeRegExp'
-import FilterText from './FilterText'
+import DocumentFilterText from './DocumentFilterText'
 
 import DisplayLanguage from '@/components/Display/DisplayLanguage'
 
@@ -7,7 +7,7 @@ import DisplayLanguage from '@/components/Display/DisplayLanguage'
  * Filter on the document `language` field. Accepts a user-entered search
  * in any case and matches it against uppercase ISO language codes.
  */
-export default class FilterLanguage extends FilterText {
+export default class DocumentFilterLanguage extends DocumentFilterText {
   /**
    * Translate the user query into an uppercase regex-escaped token so it
    * can match ISO language codes regardless of input casing.

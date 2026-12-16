@@ -1,4 +1,4 @@
-import { CONTENT_TYPE_CATEGORY_FILTER_NAME } from './FilterContentTypeCategory'
+import { CONTENT_TYPE_CATEGORY_FILTER_NAME } from './documents/DocumentFilterContentTypeCategory'
 
 /**
  * Single source of truth for filters whose state must be kept in lockstep

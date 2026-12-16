@@ -1,5 +1,5 @@
 import get from 'lodash/get'
-import FilterText from './FilterText'
+import DocumentFilterText from './DocumentFilterText'
 
 import DisplayExtractionLevel from '@/components/Display/DisplayExtractionLevel'
 import { getExtractionLevelTranslationKey } from '@/utils/utils'
@@ -9,7 +9,7 @@ import { ORDER_BY, SORT_BY } from '@/enums/pathTree'
  * Filter by extraction depth (root document, first-level attachment, etc.).
  * Sorts by bucket key ascending by default so levels appear in natural order.
  */
-export default class FilterExtractionLevel extends FilterText {
+export default class DocumentFilterExtractionLevel extends DocumentFilterText {
   /**
    * @param {{key: number}} item - Bucket whose key is the extraction level.
    * @returns {string} Translation key for the level label.

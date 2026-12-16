@@ -1,10 +1,10 @@
-import FilterType from './FilterType'
+import DocumentFilterType from './DocumentFilterType'
 
 /**
  * Filter whose include clause wraps the child filter in a `has_parent`
  * query so it resolves against the parent `Document`.
  */
-export default class FilterDocument extends FilterType {
+export default class DocumentFilterDocument extends DocumentFilterType {
   constructor(options) {
     super(options)
     this.component = 'FilterTypeDocument'

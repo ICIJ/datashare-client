@@ -1,6 +1,6 @@
 import get from 'lodash/get'
 import map from 'lodash/map'
-import FilterText from './FilterText'
+import DocumentFilterText from './DocumentFilterText'
 
 import DisplayStarred from '@/components/Display/DisplayStarred'
 import { useStarredStore } from '@/store/modules'
@@ -9,7 +9,7 @@ import { useStarredStore } from '@/store/modules'
  * Boolean filter toggling between starred and not-starred documents.
  * Resolves the starred document ids from the starred store at query time.
  */
-export default class FilterStarred extends FilterText {
+export default class DocumentFilterStarred extends DocumentFilterText {
   constructor(options) {
     super(options)
     this.component = 'FilterTypeStarred'
@@ -45,7 +45,7 @@ export default class FilterStarred extends FilterText {
    * @returns {string} Translation key for the starred/not-starred label.
    */
   itemLabel(item) {
-    return get(FilterStarred.starredLabels, item.key, item.key)
+    return get(DocumentFilterStarred.starredLabels, item.key, item.key)
   }
 
   /** @returns {object[]} Starred documents from the starred store. */

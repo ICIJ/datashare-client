@@ -111,7 +111,7 @@ import { useCore } from '@/composables/useCore'
 import AppWait from '@/components/AppWait/AppWait'
 import AppSpinner from '@/components/AppSpinner/AppSpinner'
 import ColumnChartPicker from '@/components/ColumnChartPicker'
-import FilterDate from '@/store/filters/FilterDate'
+import DocumentFilterDate from '@/store/filters/documents/DocumentFilterDate'
 import { DATE_INTERVAL } from '@/enums/dateIntervals'
 
 /**
@@ -234,7 +234,7 @@ const aggregatedDataSlice = computed(() => {
 })
 const aggDateHistogramOptions = computed(() => {
   return {
-    ...FilterDate.getIntervalOption(selectedInterval.value),
+    ...DocumentFilterDate.getIntervalOption(selectedInterval.value),
     order: { _key: 'asc' },
     min_doc_count: 1
   }

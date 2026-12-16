@@ -1,14 +1,14 @@
 import compact from 'lodash/compact'
 import trimEnd from 'lodash/trimEnd'
 import uniq from 'lodash/uniq'
-import FilterDocument from './FilterDocument'
+import DocumentFilterDocument from './DocumentFilterDocument'
 
 /**
  * Filter by directory path using the `dirname.tree` prefix tokenizer.
  * Matches both the original and lowercased forms for retro-compatibility
  * with indices predating the 9.4.2 lowercase analyzer change.
  */
-export default class FilterPath extends FilterDocument {
+export default class DocumentFilterPath extends DocumentFilterDocument {
   constructor(options) {
     super(options)
     this.prefix = true

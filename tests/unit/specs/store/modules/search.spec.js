@@ -1119,7 +1119,7 @@ describe('SearchStore', () => {
 
       expect(typeof filter).toBe('object')
       expect(filter.key).toBe('language')
-      expect(filter.constructor.name).toBe('FilterLanguage')
+      expect(filter.constructor.name).toBe('DocumentFilterLanguage')
     })
 
     it('should not find a "yolo-type" filter', () => {
@@ -1139,7 +1139,7 @@ describe('SearchStore', () => {
 
       expect(typeof filter).toBe('object')
       expect(filter.key).toBe('contentType')
-      expect(filter.constructor.name).toBe('FilterContentType')
+      expect(filter.constructor.name).toBe('DocumentFilterContentType')
     })
 
     it('should find a "contentType" filter using object', () => {
@@ -1223,7 +1223,7 @@ describe('SearchStore', () => {
 
       expect(typeof filter).toBe('object')
       expect(filter.key).toBe('byDirname')
-      expect(filter.constructor.name).toBe('FilterPath')
+      expect(filter.constructor.name).toBe('DocumentFilterPath')
     })
   })
 
@@ -1235,7 +1235,7 @@ describe('SearchStore', () => {
 
       expect(typeof filter).toBe('object')
       expect(filter.key).toBe('extractionDate')
-      expect(filter.constructor.name).toBe('FilterDate')
+      expect(filter.constructor.name).toBe('DocumentFilterDate')
     })
 
     it('should return the indexing date buckets', async () => {
@@ -1266,7 +1266,7 @@ describe('SearchStore', () => {
       expect(typeof filter).toBe('object')
       expect(filter.key).toBe('byMentions')
       expect(filter.category).toBe('PERSON')
-      expect(filter.constructor.name).toBe('FilterEntity')
+      expect(filter.constructor.name).toBe('DocumentFilterEntity')
     })
 
     it('should aggregate only the not hidden named entities for PERSON category', async () => {
@@ -1367,7 +1367,7 @@ describe('SearchStore', () => {
 
       expect(typeof filter).toBe('object')
       expect(filter.key).toBe('_id')
-      expect(filter.constructor.name).toBe('FilterStarred')
+      expect(filter.constructor.name).toBe('DocumentFilterStarred')
       expect(filter.starredDocuments).toEqual([])
     })
   })
