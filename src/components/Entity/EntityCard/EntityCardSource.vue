@@ -11,6 +11,7 @@ import { apiInstance as api } from '@/api/apiInstance'
 import Document from '@/api/resources/Document'
 import RouterLinkDocument from '@/components/RouterLink/RouterLinkDocument'
 import { entityModelLabel, entityPropertyValues } from '@/composables/useEntityProperties'
+import { EMPTY_VALUE } from '@/enums/placeholders'
 
 const props = defineProps({
   entity: {
@@ -87,7 +88,7 @@ watch([() => props.index, firstId], fetchDocument, { immediate: true })
     />
     <span class="visually-hidden">{{ t('entityCard.properties.sourceDocument') }}:</span>
     <template v-if="!firstId">
-      &#8212;
+      {{ EMPTY_VALUE }}
     </template>
     <router-link-document
       v-else-if="isLinkable"

@@ -1,6 +1,7 @@
 <script setup>
 import DisplayHighlights from '@/components/Display/DisplayHighlights'
 import DocumentCardPropertiesEntry from '@/components/Document/DocumentCard/DocumentCardPropertiesEntry'
+import { EMPTY_VALUE } from '@/enums/placeholders'
 
 defineProps({
   document: {
@@ -23,7 +24,7 @@ defineProps({
       :value="document.highlights"
     />
     <template v-else>
-      &#8212;
+      {{ EMPTY_VALUE }}
     </template>
   </document-card-properties-entry>
 </template>

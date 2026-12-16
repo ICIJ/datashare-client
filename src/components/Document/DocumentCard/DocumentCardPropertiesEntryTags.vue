@@ -3,6 +3,7 @@ import IPhHash from '~icons/ph/hash'
 
 import DocumentCardPropertiesEntry from '@/components/Document/DocumentCard/DocumentCardPropertiesEntry'
 import DisplayTags from '@/components/Display/DisplayTags'
+import { EMPTY_VALUE } from '@/enums/placeholders'
 
 defineProps({
   document: {
@@ -26,7 +27,7 @@ defineProps({
       :value="document.tags"
     />
     <template v-else>
-      &#8212;
+      {{ EMPTY_VALUE }}
     </template>
   </document-card-properties-entry>
 </template>

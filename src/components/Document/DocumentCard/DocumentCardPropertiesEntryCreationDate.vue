@@ -1,6 +1,7 @@
 <script setup>
 import DocumentCardPropertiesEntry from '@/components/Document/DocumentCard/DocumentCardPropertiesEntry'
 import DisplayDatetime from '@/components/Display/DisplayDatetime'
+import { EMPTY_VALUE } from '@/enums/placeholders'
 
 defineProps({
   document: {
@@ -22,7 +23,7 @@ defineProps({
       :value="document.creationDate"
     />
     <template v-else>
-      &#8212;
+      {{ EMPTY_VALUE }}
     </template>
   </document-card-properties-entry>
 </template>

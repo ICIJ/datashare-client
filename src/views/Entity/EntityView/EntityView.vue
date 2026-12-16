@@ -17,6 +17,7 @@ import TabGroupNavigation from '@/components/TabGroup/TabGroupNavigation/TabGrou
 import TabGroupNavigationEntry from '@/components/TabGroup/TabGroupNavigation/TabGroupNavigationEntry'
 import { elasticsearch } from '@/api/elasticsearch'
 import { entityCaption, entityModelLabel, entityTypeLabel } from '@/composables/useEntityProperties'
+import { EMPTY_VALUE } from '@/enums/placeholders'
 import { useEntityStore } from '@/store/modules/entity'
 
 const props = defineProps({
@@ -156,7 +157,7 @@ const metadata = computed(() => [
           hide-icon
           label
         >
-          <span class="text-break">{{ value || '&#8212;' }}</span>
+          <span class="text-break">{{ value || EMPTY_VALUE }}</span>
         </card-properties-entry>
       </div>
     </template>
