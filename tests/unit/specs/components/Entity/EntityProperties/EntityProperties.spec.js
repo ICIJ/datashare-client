@@ -199,4 +199,40 @@ describe('EntityProperties.vue', () => {
       expect(onKeydown).not.toHaveBeenCalled()
     })
   })
+
+  describe('keyboard', () => {
+    const mountAttached = () => mount(EntityProperties, {
+      attachTo: document.body,
+      global: { plugins: CoreSetup.init().useAll().useRouter([{ path: '/', name: 'entity.list' }]).plugins },
+      props: { entity, project: 'banana-papers' }
+    })
+    const rows = wrapper => wrapper.findAll('.entity-properties > .entity-properties-entry')
+
+    it('lets Tab reach the first row only', () => {
+      const wrapper = mountAttached()
+      expect(rows(wrapper).map(row => row.attributes('tabindex'))).toEqual(['0', '-1'])
+      wrapper.unmount()
+    })
+
+    it('moves between rows with the arrows', async () => {
+      const wrapper = mountAttached()
+      rows(wrapper)[0].element.focus()
+      await rows(wrapper)[0].trigger('keydown', { key: 'ArrowDown' })
+      expect(document.activeElement).toBe(rows(wrapper)[1].element)
+      await rows(wrapper)[1].trigger('keydown', { key: 'ArrowUp' })
+      expect(document.activeElement).toBe(rows(wrapper)[0].element)
+      await rows(wrapper)[0].trigger('keydown', { key: 'End' })
+      expect(document.activeElement).toBe(rows(wrapper)[1].element)
+      await rows(wrapper)[1].trigger('keydown', { key: 'Home' })
+      expect(document.activeElement).toBe(rows(wrapper)[0].element)
+      wrapper.unmount()
+    })
+
+    it('goes from the filter down to the first row', async () => {
+      const wrapper = mountAttached()
+      await wrapper.find('input').trigger('keydown', { key: 'ArrowDown' })
+      expect(document.activeElement).toBe(rows(wrapper)[0].element)
+      wrapper.unmount()
+    })
+  })
 })

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import omit from 'lodash/omit'
@@ -112,6 +112,44 @@ const visibleEdgeRows = computed(() => {
   return edgeRows.value.filter(row => (row.leftOut ? labels.includes(row.label) : shown.includes(row)))
 })
 
+// One tab stop for the rows, on the row last focused (the first by default), then the arrows, Home
+// and End move between rows, like the rows of a grid. The links inside a row stay in the tab order.
+const root = useTemplateRef('root')
+const focusedKey = ref(null)
+const rowKeys = computed(() => [...visibleRows.value, ...visibleEdgeRows.value.filter(row => !row.leftOut)].map(row => row.key))
+const tabStop = computed(() => (rowKeys.value.includes(focusedKey.value) ? focusedKey.value : rowKeys.value[0]))
+const tabindex = key => (key === tabStop.value ? 0 : -1)
+
+const rowElements = () => [...root.value.querySelectorAll(':scope > .entity-properties-entry')]
+
+function focusRow(position) {
+  const rows = rowElements()
+  rows[Math.min(Math.max(position, 0), rows.length - 1)]?.focus()
+}
+
+const MOVES = { ArrowDown: 1, ArrowUp: -1 }
+
+function onRowKeydown(event) {
+  const rows = rowElements()
+  const current = rows.findIndex(row => row.contains(event.target))
+  if (current < 0) return
+  if (event.key in MOVES) focusRow(current + MOVES[event.key])
+  else if (event.key === 'Home') focusRow(0)
+  else if (event.key === 'End') focusRow(rows.length - 1)
+  else return
+  event.preventDefault()
+}
+
+// Typed keys stay here: the panel shortcuts (Escape, "t" then an arrow) listen on the window. Down
+// goes on to the rows.
+function onFilterKeydown(event) {
+  event.stopPropagation()
+  if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    focusRow(0)
+  }
+}
+
 const hasNoMatch = computed(() => !!needle.value && !visibleRows.value.length && !visibleEdgeRows.value.length)
 
 function values(key) {
@@ -130,7 +168,11 @@ const rows = computed(() => {
 </script>
 
 <template>
-  <div class="entity-properties">
+  <div
+    ref="root"
+    class="entity-properties"
+    @keydown="onRowKeydown"
+  >
     <p
       v-if="relations?.error"
       class="entity-properties__error text-danger-emphasis"
@@ -138,10 +180,9 @@ const rows = computed(() => {
     >
       {{ t('entity.view.relationsError') }}
     </p>
-    <!-- Typed keys stay here: the panel shortcuts (Escape, "t" then an arrow) listen on the window. -->
     <div
       class="entity-properties__filter mb-3"
-      @keydown.stop
+      @keydown="onFilterKeydown"
     >
       <form-control-search
         v-model="term"
@@ -162,6 +203,8 @@ const rows = computed(() => {
       :label="row.label"
       :icon="row.icon"
       :values="row.values"
+      :tabindex="tabindex(row.key)"
+      @focus="focusedKey = row.key"
     />
     <template
       v-for="row in visibleEdgeRows"
@@ -177,7 +220,9 @@ const rows = computed(() => {
         v-else
         :label="row.label"
         :far="row.far"
+        :tabindex="tabindex(row.key)"
         :details="row.details"
+        @focus="focusedKey = row.key"
       />
     </template>
   </div>
