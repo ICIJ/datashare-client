@@ -112,6 +112,7 @@ import AppWait from '@/components/AppWait/AppWait'
 import AppSpinner from '@/components/AppSpinner/AppSpinner'
 import ColumnChartPicker from '@/components/ColumnChartPicker'
 import FilterDate from '@/store/filters/FilterDate'
+import { DATE_INTERVAL } from '@/enums/dateIntervals'
 
 /**
  * Widget to display the number of files by creation date on the insights page.
@@ -161,7 +162,7 @@ const intervals = {
 }
 const dataKey = ref(0)
 const sliceRange = ref({ start: null, end: null })
-const selectedInterval = ref('year')
+const selectedInterval = ref(DATE_INTERVAL.YEAR)
 const selectedPath = ref(null)
 
 const chartRef = useTemplateRef('widget__content__chart')
@@ -322,14 +323,14 @@ function xAxisTickFormat(date) {
   return intervals[selectedInterval.value].xAxisFormat(date)
 }
 function toIntervalStart(date) {
-  const startMonth = selectedInterval.value === 'year' ? 0 : date.getMonth()
-  const startDay = selectedInterval.value !== 'day' ? 1 : date.getDate()
+  const startMonth = selectedInterval.value === DATE_INTERVAL.YEAR ? 0 : date.getMonth()
+  const startDay = selectedInterval.value !== DATE_INTERVAL.DAY ? 1 : date.getDate()
   return new Date(Date.UTC(date.getFullYear(), startMonth, startDay))
 }
 function toIntervalEnd(date) {
-  const monthOffset = Number(selectedInterval.value !== 'day')
-  const endMonth = (selectedInterval.value === 'year' ? 11 : date.getMonth()) + monthOffset
-  const endDay = selectedInterval.value !== 'day' ? 0 : date.getDate()
+  const monthOffset = Number(selectedInterval.value !== DATE_INTERVAL.DAY)
+  const endMonth = (selectedInterval.value === DATE_INTERVAL.YEAR ? 11 : date.getMonth()) + monthOffset
+  const endDay = selectedInterval.value !== DATE_INTERVAL.DAY ? 0 : date.getDate()
   return new Date(Date.UTC(date.getFullYear(), endMonth, endDay, 23, 59, 59))
 }
 function searchInterval({ date }) {

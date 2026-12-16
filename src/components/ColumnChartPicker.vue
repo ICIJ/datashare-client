@@ -11,6 +11,8 @@ import { utcDay, utcDays, utcMonth, utcMonths, utcYear, utcYears } from 'd3-time
 import { utcFormat } from 'd3-time-format'
 import { ColumnChart, RangePicker } from '@icij/murmur'
 
+import { DATE_INTERVAL } from '@/enums/dateIntervals'
+
 /**
  * Widget to display the number of file by creation date on the insights page.
  */
@@ -41,7 +43,7 @@ export default {
      */
     interval: {
       type: String,
-      default: 'year'
+      default: DATE_INTERVAL.YEAR
     },
     /**
      * Throttle to trigger the update
@@ -226,11 +228,11 @@ export default {
       this.$emit('update:modelValue', { start, end })
     },
     toIntervalStart(date) {
-      const startMonth = this.interval === 'year' ? 0 : date.getMonth()
+      const startMonth = this.interval === DATE_INTERVAL.YEAR ? 0 : date.getMonth()
       return new Date(Date.UTC(date.getFullYear(), startMonth, 1))
     },
     toIntervalEnd(date) {
-      const endMonth = this.interval === 'year' ? 11 : date.getMonth()
+      const endMonth = this.interval === DATE_INTERVAL.YEAR ? 11 : date.getMonth()
       return new Date(Date.UTC(date.getFullYear(), endMonth + 1, 0, 23, 59, 59))
     }
   }

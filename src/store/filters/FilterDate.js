@@ -1,6 +1,7 @@
 import FilterDocument from './FilterDocument'
 
 import DisplayDatetimeMonth from '@/components/Display/DisplayDatetimeMonth'
+import { DATE_INTERVAL } from '@/enums/dateIntervals'
 import { humanMonthDate } from '@/utils/humanDate'
 
 /**
@@ -73,7 +74,7 @@ export default class FilterDate extends FilterDocument {
    * @param {string} [options.interval='month'] - Histogram interval: `day`, `month`, or `year`.
    * @returns {object} The mutated body.
    */
-  body(body, { size = 0, interval = 'month' } = {}) {
+  body(body, { size = 0, interval = DATE_INTERVAL.MONTH } = {}) {
     return body
       .query('match', 'type', 'Document')
       .agg('date_histogram', this.key, FilterDate.getIntervalAgg(interval), this.key, (a) => {
@@ -86,7 +87,7 @@ export default class FilterDate extends FilterDocument {
    * @param {string} [interval='month'] - Histogram interval.
    * @returns {object} Elasticsearch aggregation options.
    */
-  static getIntervalAgg(interval = 'month') {
+  static getIntervalAgg(interval = DATE_INTERVAL.MONTH) {
     return {
       ...FilterDate.getIntervalOption(interval),
       min_doc_count: 1,
@@ -101,11 +102,11 @@ export default class FilterDate extends FilterDocument {
    * @param {string} [interval='month'] - One of `day`, `month`, `year`.
    * @returns {object} Bucket interval + format configuration.
    */
-  static getIntervalOption(interval = 'month') {
+  static getIntervalOption(interval = DATE_INTERVAL.MONTH) {
     switch (interval) {
-      case 'day':
+      case DATE_INTERVAL.DAY:
         return { fixed_interval: '1d', format: 'yyyy-MM-dd', missing: '1970-01-01' }
-      case 'month':
+      case DATE_INTERVAL.MONTH:
         return { calendar_interval: '1M', format: 'yyyy-MM', missing: '1970-01' }
       default:
         return { calendar_interval: '1y', format: 'yyyy', missing: '1970' }
