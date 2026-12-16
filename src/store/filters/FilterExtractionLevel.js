@@ -3,6 +3,7 @@ import FilterText from './FilterText'
 
 import DisplayExtractionLevel from '@/components/Display/DisplayExtractionLevel'
 import { getExtractionLevelTranslationKey } from '@/utils/utils'
+import { ORDER_BY, SORT_BY } from '@/enums/pathTree'
 
 /**
  * Filter by extraction depth (root document, first-level attachment, etc.).
@@ -19,12 +20,12 @@ export default class FilterExtractionLevel extends FilterText {
 
   /** @returns {string} Sort field, defaulting to `_key` for natural order. */
   get sortBy() {
-    return get(this, ['state', 'sortFilters', this.name, 'sortBy'], '_key')
+    return get(this, ['state', 'sortFilters', this.name, 'sortBy'], SORT_BY.KEY)
   }
 
   /** @returns {string} Sort direction, defaulting to `asc`. */
   get orderBy() {
-    return get(this, ['state', 'sortFilters', this.name, 'orderBy'], 'asc')
+    return get(this, ['state', 'sortFilters', this.name, 'orderBy'], ORDER_BY.ASC)
   }
 
   /** @returns {object} Display component used to render selected values. */
