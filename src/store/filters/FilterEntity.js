@@ -2,6 +2,7 @@ import includes from 'lodash/includes'
 import FilterType from './FilterType'
 
 import { ENTITY_CATEGORY } from '@/enums/entityCategories'
+import { ORDER_BY, SORT_BY } from '@/enums/pathTree'
 
 export const namedEntityCategoryTranslation = {
   namedEntityPerson: ENTITY_CATEGORY.PERSON,
@@ -29,10 +30,10 @@ export default class FilterEntity extends FilterType {
     this.category = options.category.toUpperCase()
     this.component = 'FilterType'
     this.sortByOptions = [
-      { sortBy: '_count', orderBy: 'asc' },
-      { sortBy: '_count', orderBy: 'desc' },
-      { sortBy: '_key', orderBy: 'asc' },
-      { sortBy: '_key', orderBy: 'desc' }
+      { sortBy: SORT_BY.COUNT, orderBy: ORDER_BY.ASC },
+      { sortBy: SORT_BY.COUNT, orderBy: ORDER_BY.DESC },
+      { sortBy: SORT_BY.KEY, orderBy: ORDER_BY.ASC },
+      { sortBy: SORT_BY.KEY, orderBy: ORDER_BY.DESC }
     ]
   }
 

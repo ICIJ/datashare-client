@@ -1,6 +1,9 @@
 import compact from 'lodash/compact'
 import includes from 'lodash/includes'
 import some from 'lodash/some'
+
+import { ORDER_BY, SORT_BY } from '@/enums/pathTree'
+
 // Private properties keys
 const _VALUES = typeof Symbol === 'function' ? Symbol('_values') : '_values'
 const _STORE = typeof Symbol === 'function' ? Symbol('_store') : '_store'
@@ -361,13 +364,13 @@ export default class FilterText {
    * @returns {string} Bucket sort field (defaults to `_count`).
    */
   get sortBy() {
-    return this.sort?.sortBy ?? '_count'
+    return this.sort?.sortBy ?? SORT_BY.COUNT
   }
 
   /**
    * @returns {string} Bucket sort direction, `asc` or `desc` (defaults to `desc`).
    */
   get orderBy() {
-    return this.sort?.orderBy ?? 'desc'
+    return this.sort?.orderBy ?? ORDER_BY.DESC
   }
 }
