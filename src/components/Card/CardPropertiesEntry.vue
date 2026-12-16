@@ -26,12 +26,21 @@ defineProps({
    */
   label: {
     type: Boolean
+  },
+  /**
+   * Leave the outer spacing (`px-1 mb-2`) to the list holding the row.
+   */
+  flush: {
+    type: Boolean
   }
 })
 </script>
 
 <template>
-  <div class="card-properties-entry d-flex px-1 mb-2 text-secondary-emphasis">
+  <div
+    class="card-properties-entry d-flex text-secondary-emphasis"
+    :class="{ 'px-1 mb-2': !flush }"
+  >
     <div
       v-if="!hideIcon"
       v-b-tooltip.body

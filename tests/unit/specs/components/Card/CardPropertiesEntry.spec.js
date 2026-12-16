@@ -51,4 +51,14 @@ describe('CardPropertiesEntry.vue', () => {
     expect(label.attributes('title') ?? label.attributes('data-original-title')).toBe('Registration number')
     expect(label.classes()).toContain('above-stretched-link')
   })
+
+  it('keeps its own spacing by default', () => {
+    expect(mountEntry().classes()).toEqual(expect.arrayContaining(['px-1', 'mb-2']))
+  })
+
+  it('leaves its spacing to its list with flush', () => {
+    const classes = mountEntry({ flush: true }).classes()
+    expect(classes).not.toContain('px-1')
+    expect(classes).not.toContain('mb-2')
+  })
 })
