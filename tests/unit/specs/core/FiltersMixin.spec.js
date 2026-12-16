@@ -66,6 +66,11 @@ describe('FiltersMixin', () => {
     })
   })
 
+  it('does nothing when unregistering an unknown filter for a project', () => {
+    const unwatch = core.unregisterFilterForProject('target-project', 'unknownFilter')
+    expect(unwatch).not.toThrow()
+  })
+
   it('preserves the user\'s locks when a filter is unregistered because the current project doesn\'t support it (icij/datashare#2332)', () => {
     // unregisterFilterForProject only hides the filter for the current
     // project selection - the user's personal, cross-project locks must

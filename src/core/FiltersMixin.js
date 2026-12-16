@@ -1,5 +1,6 @@
 import cloneDeep from 'lodash/cloneDeep'
 import findIndex from 'lodash/findIndex'
+import noop from 'lodash/noop'
 import uniqueId from 'lodash/uniqueId'
 import { useSearchStore } from '@/store/modules'
 
@@ -78,6 +79,11 @@ const FiltersMixin = superclass =>
     unregisterFilterForProject(project, name) {
       const filters = this.searchStore.filters
       const position = findIndex(filters, ({ options }) => options.name === name)
+      // No filter goes by this name, so no project has anything to hide or restore. The caller
+      // still gets the same stop function back.
+      if (position === -1) {
+        return noop
+      }
       const { type, options } = filters[position]
       // Watch store mutations
       return this.toggleForProject({
