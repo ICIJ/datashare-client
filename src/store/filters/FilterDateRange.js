@@ -5,6 +5,7 @@ import dayjs from 'dayjs'
 import FilterDate from './FilterDate'
 
 import DisplayDatetimeRange from '@/components/Display/DisplayDatetimeRange'
+import { DATE_INTERVAL } from '@/enums/dateIntervals'
 
 /**
  * Date filter driven by a single `min:max` range instead of discrete
@@ -15,7 +16,7 @@ export default class FilterDateRange extends FilterDate {
    * @param {object} options - See `FilterText` for base options.
    * @param {string} [options.interval='year'] - Histogram granularity for the range picker.
    */
-  constructor({ interval = 'year', ...options }) {
+  constructor({ interval = DATE_INTERVAL.YEAR, ...options }) {
     super(options)
     this.component = 'FilterTypeDateRange'
     this.interval = interval
@@ -82,24 +83,8 @@ export default class FilterDateRange extends FilterDate {
    * @param {string} [interval] - Histogram interval.
    * @returns {object} Elasticsearch aggregation options.
    */
-  static getIntervalAgg(interval = this.interval) {
+  static getIntervalAgg(interval = DATE_INTERVAL.YEAR) {
     return { ...FilterDate.getIntervalOption(interval), min_doc_count: 1 }
-  }
-
-  /**
-   * Elasticsearch interval options for the given granularity.
-   * @param {string} [interval] - One of `day`, `month`, `year`.
-   * @returns {object} Bucket interval + format configuration.
-   */
-  static getIntervalOption(interval = this.interval) {
-    switch (interval) {
-      case 'day':
-        return { fixed_interval: '1d', format: 'yyyy-MM-dd', missing: '1970-01-01' }
-      case 'month':
-        return { calendar_interval: '1M', format: 'yyyy-MM', missing: '1970-01' }
-      default:
-        return { calendar_interval: '1y', format: 'yyyy', missing: '1970' }
-    }
   }
 
   /** @returns {object} Display component used to render the selected range. */
