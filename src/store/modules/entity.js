@@ -7,6 +7,7 @@ import uniqBy from 'lodash/uniqBy'
 
 import { elasticsearch, entitiesIndex, hitProject, isBlankEntityQuery } from '@/api/elasticsearch'
 import { edgeSchemata, linkedEntityIds, linkPropertyNames } from '@/composables/useEntityProperties'
+import { PAGE_SIZE } from '@/enums/pageSizes'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 
 // The edges read for each row of a card: per project, entity id, end property (an entity can sit
@@ -38,7 +39,7 @@ export const useEntityStore = defineStore('entity', () => {
   const query = ref('')
   const projects = ref([])
   const from = ref(0)
-  const perPage = ref(25)
+  const perPage = ref(PAGE_SIZE.DEFAULT)
   const sort = ref(null)
   const response = ref(null)
   const error = ref(null)
