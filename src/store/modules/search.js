@@ -27,6 +27,7 @@ import { apiInstance as api } from '@/api/apiInstance'
 import { defineSuffixedStore } from '@/store/defineSuffixedStore'
 import { SEARCH_OPERATORS } from '@/enums/searchOperators'
 import settings from '@/utils/settings'
+import { filterQueryKey } from '@/utils/filterQueryKey'
 import { straightenQuotes } from '@/utils/luceneQuery'
 
 /**
@@ -103,7 +104,7 @@ export const useSearchStore = defineSuffixedStore('search', () => {
         // is excluded, both emit the `f[-name]` prefix. Protects against
         // in-store drift leaking into the URL.
         const excluded = getPairedDimensions(filter.name).some(dim => excludeFilters.value.includes(dim))
-        const key = excluded ? `f[-${filter.name}]` : `f[${filter.name}]`
+        const key = filterQueryKey(filter.name, { exclude: excluded })
         memo[key] = compact(filter.values)
       }
       return memo
@@ -923,9 +924,11 @@ export const useSearchStore = defineSuffixedStore('search', () => {
     // Iterate over the list of filter
     instantiatedFilters.value.forEach((filter) => {
       // The filter key are formatted in the URL as follow: f[filterName] or f[-filterName] for excluded filters
-      withRouteQuery(`f[${filter.name}]`, key => addFilterValue(filter.itemParam({ key })))
-      withRouteQuery(`f[-${filter.name}]`, key => addFilterValue(filter.itemParam({ key })))
-      withRouteQuery(`f[-${filter.name}]`, () => excludeFilter(filter.name))
+      const includedKey = filterQueryKey(filter.name)
+      const excludedKey = filterQueryKey(filter.name, { exclude: true })
+      withRouteQuery(includedKey, key => addFilterValue(filter.itemParam({ key })))
+      withRouteQuery(excludedKey, key => addFilterValue(filter.itemParam({ key })))
+      withRouteQuery(excludedKey, () => excludeFilter(filter.name))
     })
     reconcilePairedExcludeFilters()
   }
