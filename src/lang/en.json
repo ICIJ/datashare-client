@@ -573,6 +573,7 @@
     "fallback": "View as plain text"
   },
   "documentContentQuotePopover": {
+    "label": "Quote actions",
     "search": "Search in new tab",
     "copy": "Copy quote"
   },
