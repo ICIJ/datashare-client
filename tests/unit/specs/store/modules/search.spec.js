@@ -88,6 +88,17 @@ describe('SearchStore', () => {
     })
   })
 
+  describe('addFilter', () => {
+    it('throws for an unknown filter type', () => {
+      expect(() => searchStore.addFilter({ type: 'FilterTypo', options: { name: 'typo' } })).toThrow('Unknown filter type "FilterTypo"')
+    })
+
+    it('does not keep a filter of an unknown type', () => {
+      expect(() => searchStore.addFilter({ type: 'getPairedDimension', options: { name: 'typo' } })).toThrow()
+      expect(find(searchStore.filters, { options: { name: 'typo' } })).toBeUndefined()
+    })
+  })
+
   describe('Reset state', () => {
     it('should reset to initial state', async () => {
       appStore.setSettings('search', { perPage: 12 })
