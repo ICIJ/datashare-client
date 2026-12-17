@@ -135,6 +135,50 @@ describe('DocumentViewerDocx.vue', () => {
     expect(wrapper.findComponent(DocumentToolbox).props('page')).toBe(2)
   })
 
+  it('opens at the page of the URL once its content warning is dismissed', async () => {
+    const routes = [{ path: '/ds/:index/:id/:routing?', name: 'document-standalone', component: { render: () => null } }]
+    const core = CoreSetup.init().useAll().useRouter(routes)
+    await core.router.push('/ds/foo/doc-id/root-id?page=2')
+    useDocumentPathBannersStore().set({ project: 'foo', pathBanners: [{ path: '/leaks/medical/', blurSensitiveMedia: true, note: 'Sensitive' }] })
+    renderSections('one', 'two', 'three')
+    const wrapper = shallowMount(DocumentViewerDocx, {
+      props: { document },
+      attachTo: window.document.body,
+      global: { plugins: core.plugins, renderStubDefaultSlot: true }
+    })
+    await flushPromises()
+    const toolbox = wrapper.findComponent(DocumentToolbox)
+    expect(toolbox.props('page')).toBe(1)
+    wrapper.findComponent(DismissableContentWarningToggler).vm.$emit('update:modelValue', false)
+    await flushPromises()
+    expect(toolbox.props('page')).toBe(2)
+    expect(core.router.currentRoute.value.query).toEqual({ page: '2' })
+  })
+
+  it('opens at the page of the URL once a document rendered behind its warning is split', async () => {
+    let resolveSource
+    getSource.mockReturnValueOnce(new Promise((resolve) => {
+      resolveSource = resolve
+    }))
+    const routes = [{ path: '/ds/:index/:id/:routing?', name: 'document-standalone', component: { render: () => null } }]
+    const core = CoreSetup.init().useAll().useRouter(routes)
+    await core.router.push('/ds/foo/doc-id/root-id?page=2')
+    useDocumentPathBannersStore().set({ project: 'foo', pathBanners: [{ path: '/leaks/medical/', blurSensitiveMedia: true, note: 'Sensitive' }] })
+    renderSections('one', 'two', 'three')
+    const wrapper = shallowMount(DocumentViewerDocx, {
+      props: { document },
+      attachTo: window.document.body,
+      global: { plugins: core.plugins, renderStubDefaultSlot: true }
+    })
+    await flushPromises()
+    resolveSource(blob)
+    await flushPromises()
+    wrapper.findComponent(DismissableContentWarningToggler).vm.$emit('update:modelValue', false)
+    await flushPromises()
+    expect(wrapper.findComponent(DocumentToolbox).props('page')).toBe(2)
+    expect(core.router.currentRoute.value.query).toEqual({ page: '2' })
+  })
+
   it('counts one page when nothing was rendered', async () => {
     renderAsync.mockResolvedValue(undefined)
     const wrapper = mountViewer()
