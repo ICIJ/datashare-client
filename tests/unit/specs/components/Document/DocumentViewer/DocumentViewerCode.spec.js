@@ -10,7 +10,7 @@ import DocumentToolbox from '@/components/Document/DocumentToolbox/DocumentToolb
 import DocumentViewerCode from '@/components/Document/DocumentViewer/DocumentViewerCode'
 import { findLanguage } from '@/utils/codeLanguage'
 import { buildSearchIndex } from '@/utils/codeSearchIndex'
-import { useDocumentPathBannersStore } from '@/store/modules'
+import { useDocumentPathBannersStore, useDocumentStore } from '@/store/modules'
 
 vi.mock('@/utils/codeLanguage', () => ({ findLanguage: vi.fn() }))
 
@@ -92,6 +92,7 @@ describe('DocumentViewerCode.vue', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+    useDocumentStore().reset()
   })
 
   it('fetches the source as bytes', async () => {
@@ -275,6 +276,16 @@ describe('DocumentViewerCode.vue', () => {
   it('finds nothing for a term that folds to nothing', async () => {
     const wrapper = await mountWithSource('cre\u0301me')
     expect(wrapper.vm.findMatches('\u0301')).toEqual([])
+  })
+
+  it('searches the shared term once the document is shown', async () => {
+    const { plugins } = CoreSetup.init().useAll()
+    useDocumentPathBannersStore().set({ project: 'foo', pathBanners: [] })
+    useDocumentStore().localSearchTerm = 'world'
+    const global = { plugins, renderStubDefaultSlot: true }
+    const wrapper = shallowMount(DocumentViewerCode, { props: { document }, attachTo: window.document.body, global })
+    await flushPromises()
+    expect(wrapper.findComponent(DocumentToolbox).props('occurrences')).toBe(1)
   })
 
   it('marks every occurrence in the editor', async () => {

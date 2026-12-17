@@ -6,6 +6,7 @@ import DocumentViewerPdf from '@/components/Document/DocumentViewer/DocumentView
 import DocumentToolbox from '@/components/Document/DocumentToolbox/DocumentToolbox'
 import DocumentViewerPdfEmbedded from '@/components/Document/DocumentViewer/DocumentViewerPdf/DocumentViewerPdfEmbedded'
 import { useDocumentViewStore } from '@/store/modules/documentView'
+import { useDocumentStore } from '@/store/modules'
 
 const findHighlights = vi.fn().mockResolvedValue([])
 const pdf = ref(null)
@@ -77,6 +78,7 @@ describe('DocumentViewerPdf.vue', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+    useDocumentStore().reset()
   })
 
   // The local search debounces the term before it searches it.
@@ -109,6 +111,18 @@ describe('DocumentViewerPdf.vue', () => {
   it('puts the PDF dropdown in the toolbox dropdown slot', () => {
     const wrapper = mountViewer()
     expect(wrapper.findComponent({ name: 'DocumentViewerPdfDropdown' }).exists()).toBe(true)
+  })
+
+  it('searches the shared term once the document is shown', async () => {
+    const { plugins } = CoreSetup.init().useAll()
+    useDocumentStore().localSearchTerm = 'invoice'
+    findHighlights.mockResolvedValue([{ page: 1 }])
+    const global = { plugins, renderStubDefaultSlot: true, stubs: { DocumentToolbox: false } }
+    const wrapper = shallowMount(DocumentViewerPdf, { props: { document }, global })
+    pdf.value = {}
+    await flushPromises()
+    expect(findHighlights).toHaveBeenCalledWith('invoice')
+    expect(wrapper.findComponent(DocumentToolbox).props('occurrences')).toBe(1)
   })
 
   it('searches the term again when another PDF is loaded', async () => {
