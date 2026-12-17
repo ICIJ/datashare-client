@@ -118,11 +118,12 @@ export function documentsPlugin(Client) {
    * @param {string} index - The index name
    * @param {string[]} [ids=[]] - Array of document IDs
    * @param {string|null} [source=null] - Source filtering
+   * @param {AbortSignal} [signal] - Aborts the request
    * @returns {Promise<Object>} Search results containing the documents
    */
-  Client.prototype.getDocumentsByIds = function (index, ids = [], source = null) {
+  Client.prototype.getDocumentsByIds = function (index, ids = [], source = null, signal) {
     const body = { query: { ids: { values: ids } } }
-    return this._search({ index, size: ids.length, body, _source: source })
+    return this._search({ index, size: ids.length, body, _source: source, signal })
   }
 
   /**

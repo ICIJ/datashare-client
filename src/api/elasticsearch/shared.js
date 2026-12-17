@@ -3,6 +3,9 @@ import { EventBus } from '@/utils/eventBus'
 // Default query when none is provided
 export const DEFAULT_QUERY = '*'
 
+// Elasticsearch's default index.max_result_window: a larger `size` is refused with a 400.
+export const MAX_RESULT_WINDOW = 10000
+
 // Project statistics span projects whose index may not exist yet: elasticsearch
 // rejects the whole request when any named index is missing, which would zero out
 // the figures of every other project (icij/datashare#2384).
