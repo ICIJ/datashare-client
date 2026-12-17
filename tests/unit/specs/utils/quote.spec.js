@@ -1,4 +1,4 @@
-import { normalizeQuote, quoteSearchQuery, lockedFiltersQuery, quoteHtml, quotePlain } from '@/utils/quote'
+import { normalizeQuote, quoteSearchQuery, quoteHtml, quotePlain } from '@/utils/quote'
 
 describe('quote', () => {
   describe('normalizeQuote', () => {
@@ -18,21 +18,6 @@ describe('quote', () => {
 
     it('escapes backslashes and inner double quotes', () => {
       expect(quoteSearchQuery('a "b" C:\\')).toBe('"a \\"b\\" C:\\\\"')
-    })
-  })
-
-  describe('lockedFiltersQuery', () => {
-    it('returns an empty object without entries', () => {
-      expect(lockedFiltersQuery([])).toEqual({})
-    })
-
-    it('groups values by filter name', () => {
-      const entries = [
-        { name: 'contentType', value: 'a' },
-        { name: 'contentType', value: 'b' },
-        { name: '-language', value: 'FRENCH' }
-      ]
-      expect(lockedFiltersQuery(entries)).toEqual({ 'f[contentType]': ['a', 'b'], 'f[-language]': ['FRENCH'] })
     })
   })
 

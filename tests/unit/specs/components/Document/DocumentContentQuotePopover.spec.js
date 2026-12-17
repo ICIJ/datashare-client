@@ -131,6 +131,19 @@ describe('DocumentContentQuotePopover.vue', () => {
     expect(query.get('f[-language]')).toBe('FRENCH')
   })
 
+  it('lets the canonical lock decide the mode of a paired filter in the search link', async () => {
+    const lockedFiltersStore = useLockedFiltersStore()
+    lockedFiltersStore.lock({ name: 'contentType', value: 'application/pdf', label: 'PDF' })
+    lockedFiltersStore.lock({ name: '-contentTypeCategory', value: 'IMAGE', label: 'Image' })
+    mountPopover()
+    selectNode(body.firstChild)
+    await dispatch('pointerup')
+    const query = searchQuery()
+    expect(query.get('f[contentType]')).toBe('application/pdf')
+    expect(query.has('f[-contentType]')).toBe(false)
+    expect(query.has('f[-contentTypeCategory]')).toBe(false)
+  })
+
   it('copies the quote with an absolute permalink', async () => {
     mountPopover()
     selectNode(body.firstChild)
