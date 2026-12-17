@@ -64,6 +64,7 @@ import { useConfig } from '@/composables/useConfig'
 
 import { useWait } from '@/composables/useWait'
 import { useDocumentPreview } from '@/composables/useDocumentPreview'
+import { usePageRoute } from '@/composables/usePageRoute'
 import { usePageTracking } from '@/composables/usePageTracking'
 import { useToolboxOffset } from '@/composables/useToolboxOffset'
 import AppWait from '@/components/AppWait/AppWait'
@@ -82,7 +83,7 @@ const props = defineProps({
 
 const { t } = useI18n()
 const { getPreviewMetaUrl, sessionIdHeaderName, sessionIdHeaderValue } = useDocumentPreview()
-const { waitFor, loaderId } = useWait()
+const { waitFor, loaderId, isReady } = useWait()
 const config = useConfig()
 
 const errored = ref(false)
@@ -131,6 +132,9 @@ function getPageElement(value) {
 }
 
 const { page, trackPage } = usePageTracking({ getPageElement })
+
+const drawnPages = () => (isReady.value ? meta.value.pages : 0)
+usePageRoute(page, drawnPages, () => props.document)
 
 function onPageIntersectionObserver([entry]) {
   const value = parseInt(entry.target.getAttribute('data-page'), 10)

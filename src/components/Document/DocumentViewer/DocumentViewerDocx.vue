@@ -3,6 +3,7 @@ import { computed, toRef, useTemplateRef } from 'vue'
 
 import { useDocumentBlur } from '@/composables/useDocumentBlur'
 import { useDocxRender } from '@/composables/useDocxRender'
+import { usePageRoute } from '@/composables/usePageRoute'
 import { useMarkedSections } from '@/composables/useMarkedSections'
 import { useSectionLocalSearch } from '@/composables/useSectionLocalSearch'
 import { useDocumentStore } from '@/store/modules'
@@ -39,6 +40,7 @@ const {
 const totalPages = computed(() => Math.max(sections.value.length, 1))
 
 const { page, holdPageTracking, resetPageTracking } = useSectionPageTracking(sections, toolboxHeight)
+usePageRoute(page, totalPages, currentDocument)
 
 const documentStore = useDocumentStore.inject()
 const localSearchTerm = toRef(documentStore, 'localSearchTerm')
