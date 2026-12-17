@@ -624,11 +624,34 @@ describe('useEntityStore', () => {
 
     // Each edge type sharing an end gets its own bucket, so its own cap: the store reads them all.
     it('reads the edges of every edge type sharing an end', async () => {
+      const modelStore = useStructuredEntityModelStore()
+      const membership = { name: 'Membership', edge: { source: 'employee', target: 'employer' }, properties: {} }
+      modelStore.fetchOnce.mockImplementation(async () => {
+        modelStore.model = { types: { ...ONTOLOGY.types, Membership: membership } }
+        return modelStore.model
+      })
       const job = employment('job-1', 'NK-1', 'co-1')
-      const membership = entityHit('member-1', 'Membership', { ftm_employee: ['NK-1'], ftm_employer: ['co-2'] })
-      edges.mockResolvedValue(edgesOf('NK-1', [job, membership]))
+      const member = entityHit('member-1', 'Membership', { ftm_employee: ['NK-1'], ftm_employer: ['co-2'] })
+      edges.mockResolvedValue(edgesOf('NK-1', [job, member]))
       const store = await searched()
-      expect(store.edgeHits).toEqual([job, membership])
+      expect(store.edgeHits).toEqual([job, member])
+    })
+
+    // A bucket per end property matches every edge type holding that property, as an end or not:
+    // Payment holds `employee` here without it being one of its ends.
+    it('looks up no end of an edge holding the card in a property that is not one of its ends', async () => {
+      const modelStore = useStructuredEntityModelStore()
+      const payment = { name: 'Payment', edge: { source: 'payer', target: 'beneficiary' }, properties: { payer: { label: 'Payer', range: 'Person' }, beneficiary: { label: 'Beneficiary', range: 'Company' }, employee: { label: 'Employee', range: 'Person' } } }
+      modelStore.fetchOnce.mockImplementation(async () => {
+        modelStore.model = { types: { ...ONTOLOGY.types, Payment: payment } }
+        return modelStore.model
+      })
+      const job = employment('job-1', 'NK-1', 'co-1')
+      const pay = entityHit('pay-1', 'Payment', { ftm_employee: ['NK-1'], ftm_payer: ['p-9'], ftm_beneficiary: ['co-9'] })
+      edges.mockResolvedValue(edgesOf('NK-1', [job, pay]))
+      const store = await searched()
+      expect(store.edgeHits).toEqual([job])
+      expect(lookup.mock.calls[0][0].entityIds).toEqual(['addr-1', 'NK-1', 'co-1'])
     })
 
     it('asks for no edge when no hit of the page has an entity id', async () => {

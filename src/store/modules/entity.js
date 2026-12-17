@@ -401,7 +401,7 @@ export const useEntityStore = defineStore('entity', () => {
     if (!schemata.length || !entityIds.length) {
       return clearEdges()
     }
-    const properties = uniq(schemata.flatMap(schema => [schema.source, schema.target])).map(end => `ftm_${end}`)
+    const properties = edgeEndProperties(schemata)
     try {
       const result = await elasticsearch.getEdgesTo({
         indices: hitProjects(hits.value),
@@ -414,9 +414,12 @@ export const useEntityStore = defineStore('entity', () => {
       if (request !== latestRequest) {
         return []
       }
-      const projects = result?.aggregations?.projects?.buckets ?? []
-      const projectBuckets = project => properties.flatMap(property => projectRowBuckets(project, property))
-      const rowBuckets = projects.flatMap(projectBuckets)
+      const typeBuckets = edgeTypeBuckets(result, edgeSchemaByType.value)
+      const rowBuckets = typeBuckets.map(bucket => ({
+        key: edgeTotalKey(bucket.project, bucket.property, bucket.entityId, bucket.key),
+        total: bucket.doc_count,
+        hits: bucket.edges.hits.hits
+      }))
       const totals = rowBuckets.map(bucket => [bucket.key, bucket.total])
       edgeTotals.value = Object.fromEntries(totals)
       // An edge between two cards of the page sits in a bucket of each. The index is part of the
@@ -522,19 +525,6 @@ export const useEntityStore = defineStore('entity', () => {
     reverseLinks
   }
 })
-
-// The rows of one project bucket for one end property: one per entity id and edge type.
-function projectRowBuckets(project, property) {
-  const idBuckets = project[property]?.buckets ?? []
-  return idBuckets.flatMap((idBucket) => {
-    const typeBuckets = idBucket.types.buckets
-    return typeBuckets.map(typeBucket => ({
-      key: edgeTotalKey(project.key, property, idBucket.key, typeBucket.key),
-      total: typeBucket.doc_count,
-      hits: typeBucket.edges.hits.hits
-    }))
-  })
-}
 
 function edgeTotalKey(index, property, entityId, edgeType) {
   return [index, property, entityId, edgeType].join('/')
