@@ -41,6 +41,12 @@ function assignIfChanged(target, value) {
   }
 }
 
+// The filters index also exports helpers, so a type must name a filter class, not any function.
+function isFilterType(type) {
+  const Type = filterTypes[type]
+  return Type?.prototype instanceof filterTypes.FilterText || Type === filterTypes.FilterText
+}
+
 export const useSearchStore = defineSuffixedStore('search', () => {
   const error = ref(null)
   const field = ref(settings.defaultSearchField)
@@ -620,6 +626,9 @@ export const useSearchStore = defineSuffixedStore('search', () => {
    * @param {number|null} [params.position=null] - The position to insert the filter in the list, default is null (append to the end).
    */
   function addFilter({ type = 'FilterText', options = {}, position = null } = {}) {
+    if (!isFilterType(type)) {
+      throw new Error(`Unknown filter type "${type}"`)
+    }
     if (!filters.value.find(filter => filter.options.name === options.name)) {
       if (position === null) {
         filters.value.push({ type, options })
