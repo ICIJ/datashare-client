@@ -303,6 +303,14 @@ describe('DocumentViewerPdf.vue', () => {
         await wrapper.setProps({ document: { ...document, id: 'other-id' } })
         expect(wrapper.findComponent(DocumentViewerPdfEmbedded).exists()).toBe(true)
       })
+
+      it('shows our viewer for the next document once the route shows it on a page', async () => {
+        const wrapper = await mountEmbeddedAt('/ds/foo/doc-id/root-id')
+        await wrapper.setProps({ document: { ...document, id: 'other-id' } })
+        await core.router.push('/ds/foo/other-id/root-id?page=2')
+        await flushPromises()
+        expect(wrapper.findComponent(DocumentViewerPdfEmbedded).exists()).toBe(false)
+      })
     })
   })
 })
