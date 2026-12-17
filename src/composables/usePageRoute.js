@@ -1,0 +1,78 @@
+import omit from 'lodash/omit'
+import { shallowRef, toValue, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+const DOCUMENT_ROUTES = ['document', 'document-standalone']
+
+/**
+ * Whether a route shows the given document.
+ *
+ * @param {object} route - The route to test.
+ * @param {object} document - The document, with its `index` and `id`.
+ * @returns {boolean}
+ */
+export function isRouteOfDocument(route, { index, id }) {
+  const isDocumentRoute = DOCUMENT_ROUTES.includes(route.name)
+  const sameIndex = route.params.index === index
+  const sameId = route.params.id === id
+  return isDocumentRoute && sameIndex && sameId
+}
+
+/**
+ * The page held by the `page` query parameter of a route.
+ *
+ * @param {object} route - The route to read.
+ * @returns {number|null} An integer from 1, or `null` when the parameter is absent or malformed.
+ */
+export function pageFromRoute(route) {
+  const value = route.query.page
+  if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) {
+    return null
+  }
+  return Number(value)
+}
+
+/**
+ * Keeps the page of a paginated viewer and the `page` query parameter of its document route in
+ * sync: the URL page is applied once the viewer has that many pages, and the page shown is
+ * written back to the URL without adding a history entry.
+ *
+ * @param {import('vue').Ref<number>} page - The page shown by the viewer.
+ * @param {import('vue').MaybeRefOrGetter<number>} totalPages - The number of pages of the viewer.
+ * @param {import('vue').MaybeRefOrGetter<{ index: string, id: string }>} document - The document shown.
+ * @returns {void}
+ */
+export function usePageRoute(page, totalPages, document) {
+  const route = useRoute()
+  const router = useRouter()
+  const target = shallowRef(null)
+
+  const documentKey = () => {
+    const { index, id } = toValue(document)
+    return [index, id]
+  }
+
+  const armTarget = () => {
+    const isOfDocument = isRouteOfDocument(route, toValue(document))
+    target.value = isOfDocument ? pageFromRoute(route) : null
+  }
+
+  const jumpToTarget = () => {
+    if (target.value !== null && toValue(totalPages) >= target.value) {
+      page.value = target.value
+      target.value = null
+    }
+  }
+
+  const writePage = (value) => {
+    if (!isRouteOfDocument(route, toValue(document))) {
+      return
+    }
+    const query = value > 1 ? { ...route.query, page: String(value) } : omit(route.query, 'page')
+    router.replace({ query })
+  }
+
+  watch(documentKey, armTarget, { immediate: true })
+  watch([target, () => toValue(totalPages)], jumpToTarget, { flush: 'post', immediate: true })
+  watch(page, writePage)
+}
