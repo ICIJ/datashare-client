@@ -183,6 +183,28 @@ describe('DocumentView.vue', () => {
     expect(api.elasticsearch.getDocumentWithoutContent).toHaveBeenCalledWith(project, id, parentId)
   })
 
+  it('should set the local search term from q for the document', async () => {
+    const global = { plugins: core.plugins }
+    shallowMount(DocumentView, { global, props: { ...props, q: 'foo' } })
+    await flushPromises()
+    expect(documentStore.localSearchTerm).toBe('foo')
+  })
+
+  it('should set the local search term back to q for the next document', async () => {
+    const routes = [{ path: '/ds/:index/:id/:routing?', name: 'document-standalone', component: DocumentView, props: route => ({ ...route.params, q: 'foo' }) }]
+    const core = CoreSetup.init().useAll().useRouter(routes)
+    const documentStore = useDocumentStore()
+    api.elasticsearch.getDocumentWithoutContent.mockImplementation((index, id) => ({ _id: id, _index: index, _source: {} }))
+    await core.router.push({ name: 'document-standalone', params: { index: project, id: parentId } })
+    const global = { plugins: core.plugins, stubs: { RouterView: false, DocumentView: false } }
+    shallowMount(RouterView, { global })
+    await flushPromises()
+    documentStore.localSearchTerm = 'typed'
+    await core.router.push({ name: 'document-standalone', params: { index: project, id, routing: parentId } })
+    await flushPromises()
+    expect(documentStore.localSearchTerm).toBe('foo')
+  })
+
   it('should call the API to retrieve document tags', async () => {
     shallowMount(DocumentView, {
       global: {
