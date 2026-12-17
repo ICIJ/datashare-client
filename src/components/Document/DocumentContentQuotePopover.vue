@@ -2,7 +2,7 @@
 import { computed, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/vue'
+import { autoUpdate, flip, hide, offset, shift, useFloating } from '@floating-ui/vue'
 import { HapticCopy } from '@icij/murmur'
 
 import { useQuoteSelection } from '@/composables/useQuoteSelection'
@@ -34,11 +34,17 @@ const { quote, reference } = useQuoteSelection(() => props.container)
 const copyStatus = shallowRef(null)
 const floating = useTemplateRef('floating')
 
-const { floatingStyles } = useFloating(reference, floating, {
+const { floatingStyles, middlewareData } = useFloating(reference, floating, {
   strategy: 'fixed',
   placement: 'top',
   whileElementsMounted: autoUpdate,
-  middleware: [offset(POPOVER_GAP), flip(), shift({ padding: POPOVER_GAP })]
+  middleware: [offset(POPOVER_GAP), flip(), shift({ padding: POPOVER_GAP }), hide()]
+})
+
+const popoverStyle = computed(() => {
+  const isReferenceHidden = middlewareData.value.hide?.referenceHidden
+  const visibility = isReferenceHidden ? 'hidden' : 'visible'
+  return { ...floatingStyles.value, visibility }
 })
 
 watch(quote, (value) => {
@@ -88,7 +94,7 @@ function onCopyTooltipHide() {
     v-if="quote"
     ref="floating"
     class="document-content-quote-popover"
-    :style="floatingStyles"
+    :style="popoverStyle"
     @mousedown.prevent
   >
     <b-button
