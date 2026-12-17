@@ -8,10 +8,10 @@ import { useDebounceFn } from '@vueuse/core'
  * @param {Object} options
  * @param {function(string): Promise<Array<{ page: number }>>} options.findMatches - How this tab finds its matches.
  * @param {number} [options.debounce=300] - Delay before a settled term is searched.
+ * @param {import('vue').Ref<string>} [options.term] - The term to search, shared with whoever else holds it.
  * @return {Object} The search state.
  */
-export function useDocumentLocalSearch({ findMatches, debounce = 300 } = {}) {
-  const term = ref('')
+export function useDocumentLocalSearch({ findMatches, debounce = 300, term = ref('') } = {}) {
   const debouncedTerm = ref('')
   const appliedTerm = ref('')
   const matches = ref([])

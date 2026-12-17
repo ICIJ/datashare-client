@@ -14,10 +14,11 @@ const ACTIVE_CLASS = 'local-search-term--active'
  * @param {Function} options.findMatches - Marks a term and returns its occurrences as `{ page }`.
  * @param {Function} options.restoreOriginalHtml - Takes every mark back off.
  * @param {Function} options.holdPageTracking - Holds the page indicator on a page.
+ * @param {import('vue').Ref<string>} [options.term] - The term to search, shared with whoever else holds it.
  * @returns {Object} `{ term, activeIndex, occurrences, isLoading, refresh, reactivateMark }`
  */
-export function useSectionLocalSearch({ container, findMatches, restoreOriginalHtml, holdPageTracking }) {
-  const localSearch = useDocumentLocalSearch({ findMatches })
+export function useSectionLocalSearch({ container, findMatches, restoreOriginalHtml, holdPageTracking, term: givenTerm }) {
+  const localSearch = useDocumentLocalSearch({ findMatches, term: givenTerm })
   const { term, activeIndex, matches, activePage } = localSearch
 
   function activateMark() {
