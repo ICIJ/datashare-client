@@ -41,7 +41,7 @@ describe('DocumentModal.vue', () => {
       DocumentViewTitle: true,
       DocumentViewUserActions: true
     }
-    const props = { index: 'idx', id: 'child', routing: 'archive', modelValue: true }
+    const props = { index: 'idx', documentId: 'child', routing: 'archive', modelValue: true }
     mount(DocumentModal, { global: { plugins: core.plugins, stubs }, props })
     await vi.waitFor(() => {
       expect(api.elasticsearch.getDocumentWithoutContent).toHaveBeenCalledWith('idx', 'child', 'archive')
@@ -61,7 +61,7 @@ describe('DocumentModal.vue', () => {
     }
     const stubs = { DocumentFloating: { template: '<div><slot /></div>' } }
     const slots = { default: RouteComponent }
-    mount(DocumentModal, { global: { plugins: core.plugins, stubs }, props: { id: 'child', modelValue: true }, slots })
+    mount(DocumentModal, { global: { plugins: core.plugins, stubs }, props: { documentId: 'child', modelValue: true }, slots })
     await flushPromises()
     expect(stores[0].$id).not.toBe(documentStore.$id)
   })

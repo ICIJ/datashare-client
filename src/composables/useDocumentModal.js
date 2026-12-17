@@ -7,7 +7,9 @@ export function useDocumentModal() {
   const { create, hide } = useModal()
 
   function show(index, id, routing, q = null) {
-    const props = { index, id, routing, q }
+    // Not `id`: the modal store keys its entries by it, and a document opened twice would land on
+    // the closed entry of its first opening and show nothing.
+    const props = { index, documentId: id, routing, q }
 
     return new Promise((resolve) => {
       const component = h(DocumentModal, {
