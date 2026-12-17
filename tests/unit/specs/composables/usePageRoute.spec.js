@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { defineComponent, ref } from 'vue'
+import { defineComponent, nextTick, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { DOCUMENT_VIEW_NO_ROUTE_KEY, trackPendingNavigation, usePageRoute } from '@/composables/usePageRoute'
@@ -123,6 +123,24 @@ describe('usePageRoute', () => {
     page.value = 2
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ page: '3' })
+  })
+
+  it('jumps to the page of a navigation on the same document', async () => {
+    const { router, page } = await setup('/ds/foo/doc?page=2', { pages: 10 })
+    await router.push('/ds/foo/doc?page=7')
+    await flushPromises()
+    expect(page.value).toBe(7)
+  })
+
+  it('keeps the last page of a fast scroll', async () => {
+    const { router, page } = await setup('/ds/foo/doc', { pages: 10 })
+    for (const value of [2, 3, 4, 5]) {
+      page.value = value
+      await nextTick()
+    }
+    await flushPromises()
+    expect(page.value).toBe(5)
+    expect(router.currentRoute.value.query).toEqual({ page: '5' })
   })
 
   describe('while a navigation waits on a guard', () => {
