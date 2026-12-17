@@ -1,5 +1,6 @@
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createApp } from 'vue'
+import { flushPromises } from '@vue/test-utils'
 import groupBy from 'lodash/groupBy'
 import uniqBy from 'lodash/uniqBy'
 
@@ -7,16 +8,19 @@ import allShortcuts from '@/utils/keyboardShortcuts.json'
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
 
 describe('useKeyboardShortcuts', () => {
-  function withSetup({ composable }) {
+  // A simplified version of the routes to avoid unecessary complexity
+  const routes = [
+    { name: 'landing', path: '/' },
+    { name: 'search', path: '/search' },
+    { name: 'document', path: '/d/:id' },
+    { name: 'entity.list', path: '/entities', children: [{ name: 'entity.view', path: ':project/:id' }] }
+  ]
+
+  // A Vue Router instance with memory history for test environment
+  const createTestRouter = () => createRouter({ history: createMemoryHistory(), routes })
+
+  function withSetup({ composable, router = createTestRouter() }) {
     let result
-    // A simplified version of the routes to avoid unecessary complexity
-    const routes = [
-      { name: 'landing', path: '/' },
-      { name: 'search', path: '/search' },
-      { name: 'entity.list', path: '/entities', children: [{ name: 'entity.view', path: ':project/:id' }] }
-    ]
-    // Create a Vue Router instance with memory history for test environment
-    const router = createRouter({ history: createMemoryHistory(), routes })
 
     const app = createApp({
       setup() {
@@ -82,5 +86,62 @@ describe('useKeyboardShortcuts', () => {
     const byAction = groupBy(allShortcuts, ({ component, action }) => `${component}.${action}`)
     const drifted = Object.values(byAction).filter(group => uniqBy(group, ({ keys }) => JSON.stringify(keys)).length > 1)
     expect(drifted).toEqual([])
+  })
+
+  describe('typed in a text field', () => {
+    // Pressed then released on a later tick: a press and a release in the same tick never reach
+    // the watchers.
+    async function press(element, key) {
+      element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+      await flushPromises()
+      element.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }))
+      await flushPromises()
+    }
+
+    let input
+
+    beforeEach(() => {
+      input = document.createElement('input')
+      document.body.appendChild(input)
+    })
+
+    afterEach(() => input.remove())
+
+    // Mounted on the document route: a route shortcut takes the keys of the route it mounts on.
+    async function onDocument(action, watcher = 'wheneverRouteActionShortcut') {
+      const callback = vi.fn()
+      const router = createTestRouter()
+      await router.push({ name: 'document', params: { id: 'doc-1' } })
+      withSetup({ composable: () => useKeyboardShortcuts()[watcher](action, callback), router })
+      return callback
+    }
+
+    it('goes back on Escape with nothing focused', async () => {
+      const back = await onDocument('back')
+      await press(document.body, 'Escape')
+      expect(back).toHaveBeenCalledOnce()
+    })
+
+    it('does not go back on Escape typed in a text field', async () => {
+      const back = await onDocument('back')
+      input.focus()
+      await press(input, 'Escape')
+      expect(back).not.toHaveBeenCalled()
+    })
+
+    it('goes back on Escape pressed on a checkbox', async () => {
+      const back = await onDocument('back')
+      input.type = 'checkbox'
+      input.focus()
+      await press(input, 'Escape')
+      expect(back).toHaveBeenCalledOnce()
+    })
+
+    it('still finds the next occurrence on Enter typed in the search in the document', async () => {
+      const next = await onDocument('findNextOccurrence', 'wheneverActionShortcut')
+      input.focus()
+      await press(input, 'Enter')
+      expect(next).toHaveBeenCalledOnce()
+    })
   })
 })

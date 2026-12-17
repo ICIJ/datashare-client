@@ -9,6 +9,11 @@ import { useMagicKeys } from '@vueuse/core'
 import { getShortkeyOS } from '@/utils/utils'
 import allShortcuts from '@/utils/keyboardShortcuts.json'
 
+const NON_TEXT_INPUT_TYPES = ['checkbox', 'button', 'submit', 'reset', 'image', 'file', 'color', 'hidden']
+const isTextInput = element => element?.tagName === 'INPUT' && !NON_TEXT_INPUT_TYPES.includes(element.type)
+const isTextAreaOrSelect = element => ['TEXTAREA', 'SELECT'].includes(element?.tagName)
+const isEditable = element => !!element?.isContentEditable || isTextInput(element) || isTextAreaOrSelect(element)
+
 /**
  * Hook for managing keyboard shortcuts based on the current route.
  *
@@ -16,7 +21,16 @@ import allShortcuts from '@/utils/keyboardShortcuts.json'
  */
 export const useKeyboardShortcuts = (magicKeysOptions = {}) => {
   const route = useRoute()
-  const keys = useMagicKeys(magicKeysOptions)
+  // Whether the last key went to a text field. Read from the event, not from the focus: a field can
+  // blur itself on the key (FormControlSearch does on Escape) before the watchers run.
+  const isTyping = ref(false)
+  const keys = useMagicKeys({
+    ...magicKeysOptions,
+    onEventFired(event) {
+      if (event.type === 'keydown') isTyping.value = isEditable(event.target)
+      magicKeysOptions.onEventFired?.(event)
+    }
+  })
 
   /**
    * Computed property returning an array of matched route names.
@@ -98,8 +112,9 @@ export const useKeyboardShortcuts = (magicKeysOptions = {}) => {
    */
   function watchRouteActionShortcut(action, callback = noop, options = {}) {
     const key = findRouteActionKey(action)
-    // `key` is a ref, set to false if the key is not found.
-    return watch(key, callback, options)
+    // `key` is a ref, set to false if the key is not found. A route shortcut moves around the page
+    // (back, previous, next, tabs): never while the user types in a text field.
+    return watch(key, (...args) => !isTyping.value && callback(...args), options)
   }
 
   /**
