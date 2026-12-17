@@ -59,7 +59,7 @@ describe('DocumentViewerDocx.vue', () => {
   // The path banners are cached per project, so seeding the store keeps the blur
   // decision out of the network and away from the other tests' cache.
   function mountViewer(pathBanners = []) {
-    const { plugins } = CoreSetup.init().useAll()
+    const { plugins } = CoreSetup.init().useAll().useRouter()
     useDocumentPathBannersStore().set({ project: 'foo', pathBanners })
     return shallowMount(DocumentViewerDocx, {
       props: { document },
@@ -119,6 +119,20 @@ describe('DocumentViewerDocx.vue', () => {
     const wrapper = mountViewer()
     await flushPromises()
     expect(wrapper.findComponent(DocumentToolbox).props('totalPages')).toBe(3)
+  })
+
+  it('opens at the page of the URL once its sections are rendered', async () => {
+    const routes = [{ path: '/ds/:index/:id/:routing?', name: 'document-standalone', component: { render: () => null } }]
+    const core = CoreSetup.init().useAll().useRouter(routes)
+    await core.router.push('/ds/foo/doc-id/root-id?page=2')
+    renderSections('one', 'two', 'three')
+    const wrapper = shallowMount(DocumentViewerDocx, {
+      props: { document },
+      attachTo: window.document.body,
+      global: { plugins: core.plugins, renderStubDefaultSlot: true }
+    })
+    await flushPromises()
+    expect(wrapper.findComponent(DocumentToolbox).props('page')).toBe(2)
   })
 
   it('counts one page when nothing was rendered', async () => {
@@ -247,7 +261,7 @@ describe('DocumentViewerDocx.vue', () => {
   })
 
   it('searches the shared term once the document is shown', async () => {
-    const { plugins } = CoreSetup.init().useAll()
+    const { plugins } = CoreSetup.init().useAll().useRouter()
     useDocumentPathBannersStore().set({ project: 'foo', pathBanners: [] })
     useDocumentStore().localSearchTerm = 'world'
     const global = { plugins, renderStubDefaultSlot: true }
@@ -493,7 +507,7 @@ describe('DocumentViewerDocx.vue with the real docx-preview', () => {
 
   // Unzipping and parsing the file takes more ticks than `flushPromises` covers.
   async function mountRendered() {
-    const { plugins } = CoreSetup.init().useAll()
+    const { plugins } = CoreSetup.init().useAll().useRouter()
     useDocumentPathBannersStore().set({ project: 'foo', pathBanners: [] })
     const wrapper = shallowMount(DocumentViewerDocx, {
       props: { document },

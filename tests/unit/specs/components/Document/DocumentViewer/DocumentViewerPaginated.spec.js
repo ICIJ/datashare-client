@@ -32,7 +32,8 @@ describe('DocumentViewerPaginated.vue', () => {
 
   const document = { index: 'local', id: 'doc', routing: 'root', contentType: 'application/msword' }
 
-  async function mountViewer(meta) {
+  async function mountViewer(meta, location = '/') {
+    await core.router.push(location)
     axios.mockResolvedValue({ data: meta })
     const wrapper = mount(DocumentViewerPaginated, {
       props: { document },
@@ -43,7 +44,10 @@ describe('DocumentViewerPaginated.vue', () => {
   }
 
   beforeEach(() => {
-    core = CoreSetup.init().useAll()
+    core = CoreSetup.init().useAll().useRouter([
+      { path: '/', component: { render: () => null } },
+      { path: '/ds/:index/:id/:routing?', name: 'document-standalone', component: { render: () => null } }
+    ])
     core.config.set('previewHost', 'http://preview')
     Element.prototype.scrollIntoView = vi.fn()
     observers = []
@@ -59,6 +63,11 @@ describe('DocumentViewerPaginated.vue', () => {
     const toolbox = wrapper.findComponent(DocumentToolbox)
     expect(toolbox.props('noSearch')).toBe(true)
     expect(toolbox.props('totalPages')).toBe(3)
+  })
+
+  it('opens at the page of the URL once the preview pages are known', async () => {
+    const wrapper = await mountViewer({ pages: 3, previewable: true }, '/ds/local/doc/root?page=2')
+    expect(wrapper.findComponent(DocumentToolbox).props('page')).toBe(2)
   })
 
   it('renders every page', async () => {
