@@ -47,6 +47,14 @@ const props = defineProps({
   },
   selectMode: {
     type: Boolean
+  },
+  /**
+   * Open a row's document in the document modal rather than on the search page, for tables
+   * shown outside of it.
+   */
+  modal: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -70,6 +78,7 @@ const visibleFields = computed(() => {
       v-for="{ key } in visibleFields"
       :key="key"
       :document="document"
+      v-bind="key === 'title' ? { modal } : {}"
     />
     <document-row-actions :document="document" />
   </page-table-tr>

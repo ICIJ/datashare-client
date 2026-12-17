@@ -29,13 +29,22 @@ const props = defineProps({
   loading: {
     type: Boolean,
     default: false
+  },
+  /**
+   * Open a row's document in the document modal rather than on the search page, for tables
+   * shown outside of it.
+   */
+  modal: {
+    type: Boolean,
+    default: false
   }
 })
 
 const { t } = useI18n()
-const { addProperties, addSelectMode, getMemoKey } = useDocumentEntryMemo()
+const { add, addProperties, addSelectMode, getMemoKey } = useDocumentEntryMemo()
 addProperties(toRef(props, 'properties'))
 addSelectMode(toRef(props, 'selectMode'))
+add('modalKey', () => props.modal)
 </script>
 
 <template>
@@ -54,6 +63,7 @@ addSelectMode(toRef(props, 'selectMode'))
       :document="entry"
       :properties="properties"
       :select-mode="selectMode"
+      :modal="modal"
     />
   </template>
   <template v-else>
