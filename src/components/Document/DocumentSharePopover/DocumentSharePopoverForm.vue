@@ -1,7 +1,10 @@
 <script setup>
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import pick from 'lodash/pick'
 import { AdvancedLinkForm } from '@icij/murmur'
+
+import { isRouteOfDocument } from '@/composables/usePageRoute'
 
 const { document } = defineProps({
   /**
@@ -12,10 +15,13 @@ const { document } = defineProps({
   }
 })
 
+const route = useRoute()
 const router = useRouter()
 
 const link = computed(() => {
-  const { href } = router.resolve({ name: 'document-standalone', params: document.routerParams })
+  const isOfDocument = isRouteOfDocument(route, document)
+  const query = isOfDocument ? pick(route.query, ['tab', 'page']) : {}
+  const { href } = router.resolve({ name: 'document-standalone', params: document.routerParams, query })
   return window.location.origin + href
 })
 </script>
