@@ -49,7 +49,7 @@ export function usePageRoute(page, totalPages, document) {
 
   const documentKey = () => {
     const { index, id } = toValue(document)
-    return [index, id]
+    return `${index}/${id}`
   }
 
   const armTarget = () => {
@@ -68,7 +68,11 @@ export function usePageRoute(page, totalPages, document) {
     if (!isRouteOfDocument(route, toValue(document))) {
       return
     }
-    const query = value > 1 ? { ...route.query, page: String(value) } : omit(route.query, 'page')
+    let query = omit(route.query, 'page')
+    if (value > 1) {
+      const pageParam = String(value)
+      query = { ...query, page: pageParam }
+    }
     router.replace({ query })
   }
 
