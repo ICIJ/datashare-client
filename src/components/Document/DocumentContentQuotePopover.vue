@@ -1,0 +1,143 @@
+<script setup>
+import { computed, ref, shallowRef, useTemplateRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import { useEventListener } from '@vueuse/core'
+import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/vue'
+import { HapticCopy } from '@icij/murmur'
+
+import { useLockedFiltersStore } from '@/store/modules'
+import { lockedFiltersQuery, normalizeQuote, quoteHtml, quotePlain, quoteSearchQuery } from '@/utils/quote'
+
+const props = defineProps({
+  document: {
+    type: Object,
+    required: true
+  },
+  container: {
+    type: Object,
+    default: null
+  }
+})
+
+const BODY_SELECTOR = '.document-content__body:not(.document-content__body--no-content)'
+
+const { t } = useI18n()
+const router = useRouter()
+const lockedFiltersStore = useLockedFiltersStore()
+
+const quote = ref(null)
+const reference = shallowRef(null)
+const floating = useTemplateRef('floating')
+
+const { floatingStyles } = useFloating(reference, floating, {
+  strategy: 'fixed',
+  placement: 'bottom-end',
+  whileElementsMounted: autoUpdate,
+  middleware: [offset(8), flip(), shift({ padding: 8 })]
+})
+
+const searchHref = computed(() => {
+  const q = quoteSearchQuery(quote.value)
+  const locks = lockedFiltersQuery(lockedFiltersStore.entries)
+  const query = { q, indices: props.document.index, ...locks }
+  return router.resolve({ name: 'search', query }).href
+})
+
+const permalink = computed(() => {
+  const params = props.document.routerParams
+  const route = router.resolve({ name: 'document-standalone', params })
+  const url = new URL(route.href, window.location.href)
+  return url.href
+})
+
+const copyHtml = computed(() => quoteHtml(quote.value, permalink.value))
+const copyPlain = computed(() => quotePlain(quote.value, permalink.value))
+
+function closestBody(node) {
+  const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement
+  return element?.closest(BODY_SELECTOR) ?? null
+}
+
+function readQuoteRange() {
+  const selection = window.getSelection()
+  if (!props.container || !selection?.rangeCount || selection.isCollapsed) {
+    return null
+  }
+  const range = selection.getRangeAt(0)
+  const body = closestBody(range.startContainer)
+  const endBody = closestBody(range.endContainer)
+  if (!body || body !== endBody || body.closest('.document-content') !== props.container) {
+    return null
+  }
+  const text = range.toString()
+  const quote = normalizeQuote(text)
+  if (!quote) {
+    return null
+  }
+  return { range, body, quote }
+}
+
+function show() {
+  const match = readQuoteRange()
+  if (!match) {
+    quote.value = null
+    return
+  }
+  reference.value = {
+    getBoundingClientRect: () => match.range.getBoundingClientRect(),
+    contextElement: match.body
+  }
+  quote.value = match.quote
+}
+
+function hideWhenGone() {
+  if (!readQuoteRange()) {
+    quote.value = null
+  }
+}
+
+useEventListener(window.document, 'pointerup', show)
+useEventListener(window.document, 'keyup', show)
+useEventListener(window.document, 'selectionchange', hideWhenGone)
+</script>
+
+<template>
+  <div
+    v-if="quote"
+    ref="floating"
+    class="document-content-quote-popover btn-group"
+    :style="floatingStyles"
+    @mousedown.prevent
+  >
+    <b-button
+      v-b-tooltip.hover.bottom.body
+      :title="t('documentContentQuotePopover.search')"
+      :aria-label="t('documentContentQuotePopover.search')"
+      variant="outline-action"
+      target="_blank"
+      rel="noopener"
+      :href="searchHref"
+    >
+      <i-ph-magnifying-glass />
+    </b-button>
+    <haptic-copy
+      v-b-tooltip.hover.bottom.body
+      :title="t('documentContentQuotePopover.copy')"
+      html
+      :text="copyHtml"
+      :plain="copyPlain"
+      :label="t('documentContentQuotePopover.copy')"
+      hide-label
+      tooltip-placement="bottom"
+      variant="outline-action"
+    />
+  </div>
+</template>
+
+<style lang="scss" scoped>
+.document-content-quote-popover {
+  z-index: $zindex-popover;
+  background: $body-bg;
+}
+</style>

@@ -20,6 +20,7 @@ import { useWait } from '@/composables/useWait'
 import DocumentAttachments from '@/components/Document/DocumentAttachments'
 import DocumentContentDropdown from '@/components/Document/DocumentContentDropdown'
 import DocumentContentMarkdown from '@/components/Document/DocumentContentMarkdown'
+import DocumentContentQuotePopover from '@/components/Document/DocumentContentQuotePopover'
 import DocumentToolbox from '@/components/Document/DocumentToolbox/DocumentToolbox'
 import Hook from '@/components/Hook/Hook'
 import { useHooksStore, usePipelinesStore, useSearchStore } from '@/store/modules'
@@ -653,6 +654,10 @@ async function loadContentSliceAround(desiredOffset) {
       </div>
       <hook name="document.content.body:after" />
       <slot name="after-content" />
+      <document-content-quote-popover
+        :document="document"
+        :container="elementRef"
+      />
     </div>
     <document-attachments
       v-show="loadedOnce || isMarkdownMode"
