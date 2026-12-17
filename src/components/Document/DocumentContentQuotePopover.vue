@@ -122,7 +122,8 @@ function showUnlessEscape(event) {
 }
 
 function hideWhenGone() {
-  if (!readQuoteRange()) {
+  const selection = window.getSelection()
+  if (!selection?.rangeCount || selection.isCollapsed) {
     quote.value = null
   }
 }
