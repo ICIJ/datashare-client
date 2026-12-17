@@ -27,7 +27,7 @@ const toolbox = useTemplateRef('toolbox')
 const { toolboxHeight, toolboxStyle } = useToolboxOffset(toolbox)
 
 const currentDocument = toRef(props, 'document')
-const { blurred, blurredContent } = useDocumentBlur(currentDocument)
+const { blurred, blurredContent, error: blurError } = useDocumentBlur(currentDocument)
 
 const {
   sections,
@@ -39,7 +39,6 @@ const {
 const totalPages = computed(() => Math.max(sections.value.length, 1))
 
 const { page, holdPageTracking, resetPageTracking } = useSectionPageTracking(sections, toolboxHeight)
-usePageRoute(page, totalPages, currentDocument)
 
 const {
   term,
@@ -58,10 +57,19 @@ async function adoptRenderedSections() {
 }
 
 // A term searched behind the warning marked the sections, and the split pages save their html as it is.
-const { error, render } = useDocxRender(
+const { error, render, isPaginationPending } = useDocxRender(
   { document: currentDocument, container, blurred },
   { onRendered: adoptRenderedSections, onFailed: clearSections, onBeforePaginate: restoreOriginalHtml }
 )
+
+const shownPages = computed(() => {
+  const isBlurPending = blurred.value === null && !blurError.value
+  if (blurred.value || isBlurPending || isPaginationPending.value) {
+    return 0
+  }
+  return sections.value.length
+})
+usePageRoute(page, shownPages, currentDocument)
 
 defineExpose({ findMatches, render, sections, totalPages, error })
 </script>
