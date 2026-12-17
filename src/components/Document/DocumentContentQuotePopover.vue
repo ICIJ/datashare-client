@@ -27,6 +27,7 @@ const router = useRouter()
 const lockedFiltersStore = useLockedFiltersStore()
 
 const quote = ref(null)
+const copyStatus = ref(null)
 const reference = shallowRef(null)
 const floating = useTemplateRef('floating')
 
@@ -53,6 +54,11 @@ const permalink = computed(() => {
 
 const copyHtml = computed(() => quoteHtml(quote.value, permalink.value))
 const copyPlain = computed(() => quotePlain(quote.value, permalink.value))
+
+const copyTooltip = computed(() => {
+  const key = copyStatus.value ? `haptic-copy.tooltip.${copyStatus.value}` : 'documentContentQuotePopover.copy'
+  return { title: t(key) }
+})
 
 function closestBody(node) {
   const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement
@@ -122,15 +128,17 @@ useEventListener(window.document, 'selectionchange', hideWhenGone)
       <i-ph-magnifying-glass />
     </b-button>
     <haptic-copy
-      v-b-tooltip.hover.bottom.body
-      :title="t('documentContentQuotePopover.copy')"
+      v-b-tooltip.hover.bottom.body="copyTooltip"
       html
       :text="copyHtml"
       :plain="copyPlain"
       :label="t('documentContentQuotePopover.copy')"
       hide-label
-      tooltip-placement="bottom"
+      no-tooltip
       variant="outline-action"
+      @success="copyStatus = 'succeed'"
+      @error="copyStatus = 'failed'"
+      @hide-clipboard-tooltip="copyStatus = null"
     />
   </div>
 </template>
