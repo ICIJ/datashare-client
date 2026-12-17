@@ -11,16 +11,6 @@ export function quoteSearchQuery(quote) {
   return `"${escapedQuotes}"`
 }
 
-export function lockedFiltersQuery(entries) {
-  const query = {}
-  for (const { name, value } of entries) {
-    const key = `f[${name}]`
-    query[key] = query[key] ?? []
-    query[key].push(value)
-  }
-  return query
-}
-
 export function quoteHtml(quote, url) {
   const escapedQuote = escape(quote)
   const escapedUrl = escape(url)

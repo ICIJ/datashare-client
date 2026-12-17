@@ -1,13 +1,13 @@
 <script setup>
-import { computed, shallowRef, useTemplateRef } from 'vue'
+import { computed, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/vue'
 import { HapticCopy } from '@icij/murmur'
 
 import { useQuoteSelection } from '@/composables/useQuoteSelection'
-import { useLockedFiltersStore } from '@/store/modules'
-import { lockedFiltersQuery, quoteHtml, quotePlain, quoteSearchQuery } from '@/utils/quote'
+import { useSearchStore } from '@/store/modules'
+import { quoteHtml, quotePlain, quoteSearchQuery } from '@/utils/quote'
 
 const props = defineProps({
   document: {
@@ -28,7 +28,7 @@ const POPOVER_GAP = 8
 
 const { t } = useI18n()
 const router = useRouter()
-const lockedFiltersStore = useLockedFiltersStore()
+const searchStore = useSearchStore.disposable()
 
 const { quote, reference } = useQuoteSelection(() => props.container)
 const copyStatus = shallowRef(null)
@@ -41,10 +41,17 @@ const { floatingStyles } = useFloating(reference, floating, {
   middleware: [offset(POPOVER_GAP), flip(), shift({ padding: POPOVER_GAP })]
 })
 
+watch(quote, (value) => {
+  if (!value) {
+    return
+  }
+  searchStore.setIndex(props.document.index)
+  searchStore.setQuery(quoteSearchQuery(value))
+  searchStore.resetFilterValuesPreservingLocks()
+})
+
 const searchHref = computed(() => {
-  const q = quoteSearchQuery(quote.value)
-  const locks = lockedFiltersQuery(lockedFiltersStore.entries)
-  const query = { q, indices: props.document.index, ...locks }
+  const query = searchStore.toBaseRouteQuery
   return router.resolve({ name: 'search', query }).href
 })
 
