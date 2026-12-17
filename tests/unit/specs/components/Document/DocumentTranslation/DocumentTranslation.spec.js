@@ -77,6 +77,22 @@ describe('DocumentTranslation.vue', () => {
     vi.resetAllMocks()
   })
 
+  it('should share the local search term of its content when asked to', async () => {
+    const mocked = mockedDocumentContentFactory('document-sharing-its-local-search', 'Premier')
+    mocked.indexedDocument.withLanguage('FRENCH').withNoContentTranslated()
+    const { document } = await mocked.commit()
+    const wrapper = shallowMount(DocumentTranslation, { global: { plugins }, props: { document, shareLocalSearch: true } })
+    expect(wrapper.findComponent(DocumentContent).props('shareLocalSearch')).toBe(true)
+  })
+
+  it('should keep the local search term of its content by default', async () => {
+    const mocked = mockedDocumentContentFactory('document-keeping-its-local-search', 'Premier')
+    mocked.indexedDocument.withLanguage('FRENCH').withNoContentTranslated()
+    const { document } = await mocked.commit()
+    const wrapper = shallowMount(DocumentTranslation, { global: { plugins }, props: { document } })
+    expect(wrapper.findComponent(DocumentContent).props('shareLocalSearch')).toBe(false)
+  })
+
   it('should show no translations', async () => {
     const mocked = mockedDocumentContentFactory('document-without-translation', 'Premier')
     mocked.indexedDocument.withLanguage('FRENCH').withNoContentTranslated()

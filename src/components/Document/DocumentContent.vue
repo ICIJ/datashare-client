@@ -23,7 +23,7 @@ import DocumentContentMarkdown from '@/components/Document/DocumentContentMarkdo
 import DocumentContentQuotePopover from '@/components/Document/DocumentContentQuotePopover'
 import DocumentToolbox from '@/components/Document/DocumentToolbox/DocumentToolbox'
 import Hook from '@/components/Hook/Hook'
-import { useHooksStore, usePipelinesStore, useSearchStore } from '@/store/modules'
+import { useDocumentStore, useHooksStore, usePipelinesStore, useSearchStore } from '@/store/modules'
 import { apiInstance as api } from '@/api/apiInstance'
 
 const props = defineProps({
@@ -43,6 +43,10 @@ const props = defineProps({
   compactThreshold: {
     type: Number,
     default: 770
+  },
+  shareLocalSearch: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -96,6 +100,8 @@ const docRouting = computed(() => props.document?.routing)
 const contentSlices = reactive({})
 const currentContentPage = ref('')
 const activeContentSliceOffset = ref(0)
+const documentStore = useDocumentStore.inject()
+const sharedLocalSearchTerm = props.shareLocalSearch ? toRef(documentStore, 'localSearchTerm') : undefined
 const {
   term: localSearchTerm,
   activeIndex: localSearchIndex,
@@ -105,10 +111,13 @@ const {
   isLoading: isLocalSearchLoading,
   clear: clearLocalSearch,
   refresh: refreshLocalSearch
-} = useDocumentLocalSearch({ findMatches })
+} = useDocumentLocalSearch({ findMatches, term: sharedLocalSearchTerm })
 const localSearchIndexes = computed(() => localSearchMatches.value.map(({ offset }) => offset))
 
-localSearchTerm.value = props.q
+if (!props.shareLocalSearch) {
+  localSearchTerm.value = props.q
+  watch(toRef(props, 'q'), value => (localSearchTerm.value = value))
+}
 
 const rightToLeftLanguages = ['ARABIC', 'HEBREW', 'PERSIAN', 'KURDISH', 'URDU', 'FULAH', 'AZERBAIJANI']
 const maxOffsetTranslations = ref({})
@@ -222,8 +231,6 @@ const pages = computed(() => {
 const loadedOnce = computed(() => {
   return !isEmpty(maxOffsetTranslations.value) && !isEmpty(contentSlices)
 })
-
-watch(toRef(props, 'q'), value => (localSearchTerm.value = value))
 
 watch(localSearchMatches, () => updateContent())
 
