@@ -30,13 +30,16 @@ const { t } = useI18n()
 const router = useRouter()
 const searchStore = useSearchStore.disposable()
 
-const { quote, reference } = useQuoteSelection(() => props.container)
+const { quote, reference, isTouch } = useQuoteSelection(() => props.container)
 const copyStatus = shallowRef(null)
 const floating = useTemplateRef('floating')
 
+// Below the selection on touch, so the bar does not cover the native selection menu.
+const placement = computed(() => (isTouch.value ? 'bottom' : 'top'))
+
 const { floatingStyles, middlewareData } = useFloating(reference, floating, {
   strategy: 'fixed',
-  placement: 'top',
+  placement,
   whileElementsMounted: autoUpdate,
   middleware: [offset(POPOVER_GAP), flip(), shift({ padding: POPOVER_GAP }), hide()]
 })

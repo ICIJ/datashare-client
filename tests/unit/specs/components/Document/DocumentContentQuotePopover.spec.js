@@ -280,4 +280,17 @@ describe('DocumentContentQuotePopover.vue', () => {
     await dispatch('selectionchange')
     expect(findPopover().exists()).toBe(false)
   })
+
+  it('shows the bar once a touch selection settles', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    mountPopover()
+    const touch = new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' })
+    window.document.dispatchEvent(touch)
+    selectNode(body.firstChild)
+    await dispatch('selectionchange')
+    await vi.runAllTimersAsync()
+    vi.useRealTimers()
+    await flushPromises()
+    expect(findPopover().exists()).toBe(true)
+  })
 })
