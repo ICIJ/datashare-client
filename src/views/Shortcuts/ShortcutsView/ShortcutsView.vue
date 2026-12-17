@@ -35,7 +35,10 @@ const hiddenRouteNames = computed(() => {
   if (isExperimental()) {
     return new Set()
   }
-  return new Set(router.getRoutes().filter(record => record.meta?.experimental).flatMap(namesUnder))
+  const routes = router.getRoutes()
+  const experimentalRoutes = routes.filter(record => record.meta?.experimental)
+  const names = experimentalRoutes.flatMap(namesUnder)
+  return new Set(names)
 })
 
 // A route that needs params (`entity.view`) cannot be resolved by its name alone, so
@@ -43,8 +46,10 @@ const hiddenRouteNames = computed(() => {
 function sectionTitle(name) {
   const records = router.getRoutes()
   const record = records.find(record => record.name === name)
-  const titled = record?.meta?.title ? record : records.find(parent => parent.children?.some(child => child.name === name))
-  return isString(titled?.meta?.title) ? t(titled.meta.title) : undefined
+  const parent = records.find(parent => parent.children?.some(child => child.name === name))
+  const titled = record?.meta?.title ? record : parent
+  const title = titled?.meta?.title
+  return isString(title) ? t(title) : undefined
 }
 
 const extendedShortcuts = computed(() => {
