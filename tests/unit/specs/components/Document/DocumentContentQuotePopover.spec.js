@@ -14,7 +14,7 @@ describe('DocumentContentQuotePopover.vue', () => {
     routerParams: { index: 'banana', id: 'doc-1', routing: 'root-1' }
   }
 
-  let plugins, container, toolbox, body, otherBody, wrapper
+  let plugins, container, toolbox, body, attachments, otherBody, wrapper
 
   function buildContainer() {
     const root = window.document.createElement('div')
@@ -25,9 +25,12 @@ describe('DocumentContentQuotePopover.vue', () => {
     const content = window.document.createElement('div')
     content.classList.add('document-content__body')
     content.append(window.document.createTextNode('  Hello\n  world '), window.document.createTextNode('  \n '))
-    root.append(box, content)
+    const after = window.document.createElement('div')
+    after.classList.add('document-attachments')
+    after.textContent = 'Attachments'
+    root.append(box, content, after)
     window.document.body.append(root)
-    return { root, box, content }
+    return { root, box, content, after }
   }
 
   function buildOtherBody() {
@@ -54,8 +57,9 @@ describe('DocumentContentQuotePopover.vue', () => {
     select(node, 0, node, node.textContent.length)
   }
 
-  async function dispatch(type) {
-    window.document.dispatchEvent(new Event(type))
+  async function dispatch(type, init = {}) {
+    const event = new KeyboardEvent(type, init)
+    window.document.dispatchEvent(event)
     await flushPromises()
   }
 
@@ -86,6 +90,7 @@ describe('DocumentContentQuotePopover.vue', () => {
     container = built.root
     toolbox = built.box
     body = built.content
+    attachments = built.after
     otherBody = buildOtherBody()
   })
 
@@ -169,6 +174,29 @@ describe('DocumentContentQuotePopover.vue', () => {
     await flushPromises()
     const tooltips = [...window.document.querySelectorAll('.tooltip')].map(node => node.textContent)
     expect(tooltips).toEqual(['Search in new tab', 'Unable to copy the text'])
+  })
+
+  it('shows the bar when a triple-click selection ends at the start of the next block', async () => {
+    mountPopover()
+    select(body.firstChild, 0, attachments, 0)
+    await dispatch('pointerup')
+    expect(findPopover().exists()).toBe(true)
+  })
+
+  it('ignores a selection that ends outside the body', async () => {
+    mountPopover()
+    select(body.firstChild, 0, attachments.firstChild, 6)
+    await dispatch('pointerup')
+    expect(findPopover().exists()).toBe(false)
+  })
+
+  it('hides on Escape and keeps the selection', async () => {
+    mountPopover()
+    selectNode(body.firstChild)
+    await dispatch('pointerup')
+    await dispatch('keyup', { key: 'Escape' })
+    expect(findPopover().exists()).toBe(false)
+    expect(window.getSelection().isCollapsed).toBe(false)
   })
 
   it('ignores a selection that starts outside the body', async () => {
