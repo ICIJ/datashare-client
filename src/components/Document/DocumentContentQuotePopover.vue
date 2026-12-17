@@ -33,7 +33,7 @@ const floating = useTemplateRef('floating')
 
 const { floatingStyles } = useFloating(reference, floating, {
   strategy: 'fixed',
-  placement: 'bottom-end',
+  placement: 'top',
   whileElementsMounted: autoUpdate,
   middleware: [offset(8), flip(), shift({ padding: 8 })]
 })
@@ -141,7 +141,7 @@ useEventListener(window.document, 'selectionchange', hideWhenGone)
     @mousedown.prevent
   >
     <b-button
-      v-b-tooltip.hover.bottom.body
+      v-b-tooltip.hover.top.body
       :title="t('documentContentQuotePopover.search')"
       :aria-label="t('documentContentQuotePopover.search')"
       :variant="null"
@@ -153,7 +153,7 @@ useEventListener(window.document, 'selectionchange', hideWhenGone)
       <i-ph-magnifying-glass />
     </b-button>
     <haptic-copy
-      v-b-tooltip.hover.bottom.body="copyTooltip"
+      v-b-tooltip.hover.top.body="copyTooltip"
       html
       :text="copyHtml"
       :plain="copyPlain"
