@@ -10,6 +10,7 @@ import { useEntityStore } from '@/store/modules/entity'
 import { useAppStore } from '@/store/modules'
 import * as useEntityRelationsModule from '@/composables/useEntityRelations'
 import EntityProperties from '@/components/Entity/EntityProperties/EntityProperties'
+import EntitySourceDocuments from '@/components/Entity/EntitySourceDocuments/EntitySourceDocuments'
 import ItemViewTabs from '@/components/Item/ItemViewTabs/ItemViewTabs'
 import TabGroupNavigationEntry from '@/components/TabGroup/TabGroupNavigation/TabGroupNavigationEntry'
 
@@ -63,7 +64,7 @@ describe('EntityView.vue', () => {
   const caption = wrapper => wrapper.find('.entity-view__caption').text()
 
   describe('tabs', () => {
-    const jane = () => hit('ftm_NK-1', 'flowera', 'Jane Doe', { properties: { ftm_name: ['Jane Doe'], ftm_birthDate: ['1970-01-01'] } })
+    const jane = (documentIds = []) => hit('ftm_NK-1', 'flowera', 'Jane Doe', { documentIds, properties: { ftm_name: ['Jane Doe'], ftm_birthDate: ['1970-01-01'] } })
 
     // Only the two routes the panel moves between: the real ones load the whole entities view.
     const routes = [
@@ -72,9 +73,10 @@ describe('EntityView.vue', () => {
       { path: '/projects/:name', name: 'project.view.overview.insights' }
     ]
 
-    const mountAt = async (query = {}) => {
+    const mountAt = async (query = {}, documentIds = []) => {
       const core = CoreSetup.init().createPinia().useAll().useRouter(routes)
-      useEntityStore().response = response([jane()])
+      useEntityStore().response = response([jane(documentIds)])
+      vi.spyOn(elasticsearch, 'getDocumentsByIds').mockResolvedValue(response())
       vi.spyOn(elasticsearch, 'getEntityById').mockResolvedValue(response())
       await core.router.push({ name: 'entity.view', params: { project: 'flowera', id: 'ftm_NK-1' }, query })
       const wrapper = mount(EntityView, { global: { plugins: core.plugins }, props: { project: 'flowera', id: 'ftm_NK-1' } })
@@ -101,7 +103,7 @@ describe('EntityView.vue', () => {
 
     it('keeps the list query when switching tab', async () => {
       const { wrapper, router } = await mountAt({ q: 'jane' })
-      await wrapper.findAllComponents(TabGroupNavigationEntry).at(1).find('a').trigger('click')
+      await wrapper.findAllComponents(TabGroupNavigationEntry).at(2).find('a').trigger('click')
       await flushPromises()
       expect(router.currentRoute.value.query).toEqual({ q: 'jane', tab: 'metadata' })
     })
@@ -132,9 +134,34 @@ describe('EntityView.vue', () => {
       expect(empty.findAllComponents(TabGroupNavigationEntry).at(0).props('count')).toBeNull()
     })
 
+    it('puts the source documents between the properties and the metadata', async () => {
+      const { wrapper } = await mountAt()
+      const titles = wrapper.findAllComponents(TabGroupNavigationEntry).map(entry => entry.text())
+      expect(titles).toEqual(['Properties and relations', 'Source documents', 'Creation details'])
+    })
+
+    it('opens the source documents tab from the URL', async () => {
+      const { wrapper } = await mountAt({ tab: 'documents' }, ['doc-1'])
+      expect(wrapper.findComponent(EntitySourceDocuments).props()).toMatchObject({ project: 'flowera' })
+      expect(wrapper.findComponent(EntitySourceDocuments).props('entity').entityId).toBe('NK-1')
+      expect(wrapper.findComponent(EntityProperties).exists()).toBe(false)
+    })
+
+    it('counts the distinct source documents on the tab, none at zero', async () => {
+      const counted = (await mountAt({}, ['doc-1', 'doc-2', 'doc-1'])).wrapper
+      expect(counted.findAllComponents(TabGroupNavigationEntry).at(1).props('count')).toBe(2)
+      const none = (await mountAt()).wrapper
+      expect(none.findAllComponents(TabGroupNavigationEntry).at(1).props('count')).toBeNull()
+    })
+
+    it('reads no source documents until their tab opens', async () => {
+      await mountAt({}, ['doc-1'])
+      expect(elasticsearch.getDocumentsByIds).not.toHaveBeenCalled()
+    })
+
     it('remembers the last tab', async () => {
       const { wrapper } = await mountAt()
-      await wrapper.findAllComponents(TabGroupNavigationEntry).at(1).find('a').trigger('click')
+      await wrapper.findAllComponents(TabGroupNavigationEntry).at(2).find('a').trigger('click')
       await flushPromises()
       expect(useAppStore().getSettings('entityView', 'tab')).toBe('metadata')
     })

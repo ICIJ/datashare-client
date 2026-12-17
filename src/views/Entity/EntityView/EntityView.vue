@@ -3,7 +3,9 @@ import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import omit from 'lodash/omit'
+import uniq from 'lodash/uniq'
 
+import IPhFile from '~icons/ph/file'
 import IPhInfo from '~icons/ph/info'
 import IPhListBullets from '~icons/ph/list-bullets'
 
@@ -15,11 +17,12 @@ import AppPlaceholder from '@/components/AppPlaceholder/AppPlaceholder'
 import CardPropertiesEntry from '@/components/Card/CardPropertiesEntry'
 import EmptyState from '@/components/EmptyState/EmptyState'
 import EntityProperties from '@/components/Entity/EntityProperties/EntityProperties'
+import EntitySourceDocuments from '@/components/Entity/EntitySourceDocuments/EntitySourceDocuments'
 import EntityTypeBadge from '@/components/Entity/EntityTypeBadge/EntityTypeBadge'
 import ItemViewTabs from '@/components/Item/ItemViewTabs/ItemViewTabs'
 import ProjectButton from '@/components/Project/ProjectButton'
 import { elasticsearch } from '@/api/elasticsearch'
-import { entityCaption, entityModelLabel, entityTypeLabel } from '@/composables/useEntityProperties'
+import { entityCaption, entityModelLabel, entityPropertyValues, entityTypeLabel } from '@/composables/useEntityProperties'
 import { useEntityRelations } from '@/composables/useEntityRelations'
 import { useUrlParamWithStore } from '@/composables/useUrlParamWithStore'
 import { ENTITY_VIEW_QUERY_KEYS } from '@/enums/entityList'
@@ -52,6 +55,7 @@ const entityStore = useEntityStore()
 const tabs = computed(() => [
   // No count while it loads and none at zero: a "0" would read as a fact before it is one.
   { tab: 'properties', title: t('entity.view.tabs.properties'), icon: IPhListBullets, count: relations.count || null },
+  { tab: 'documents', title: t('entity.view.tabs.documents'), icon: IPhFile, count: documentCount.value || null },
   { tab: 'metadata', title: t('entity.view.tabs.metadata'), icon: IPhInfo }
 ])
 
@@ -81,6 +85,8 @@ const hit = computed(() => listed.value ?? fetched.value)
 const entity = computed(() => hit.value?._source ?? null)
 // Here rather than in the tab: the relations count shows on the tab bar, whichever tab is open.
 const relations = reactive(useEntityRelations(() => props.project, entity))
+// Read off the entity, so the count costs no request: the documents load when their tab opens.
+const documentCount = computed(() => uniq(entityPropertyValues(entity.value, 'documentIds')).length)
 const isNotFound = computed(() => !hit.value && !isLoading.value && !error.value)
 
 async function load(value, previous, onCleanup) {
@@ -180,6 +186,12 @@ const metadata = computed(() => [
         :entity="entity"
         :project="project"
         :relations="relations"
+      />
+      <entity-source-documents
+        v-else-if="activeTab === 'documents'"
+        class="py-3"
+        :entity="entity"
+        :project="project"
       />
       <div
         v-else
