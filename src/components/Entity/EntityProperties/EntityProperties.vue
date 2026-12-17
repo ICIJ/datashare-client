@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import omit from 'lodash/omit'
@@ -18,6 +18,7 @@ import {
   useEntityProperties
 } from '@/composables/useEntityProperties'
 import { useEntityPropertiesFilter } from '@/composables/useEntityPropertiesFilter'
+import { useRovingRows } from '@/composables/useRovingRows'
 import FormControlSearch from '@/components/Form/FormControl/FormControlSearch'
 import { ENTITY_VIEW_QUERY_KEYS } from '@/enums/entityList'
 
@@ -105,33 +106,9 @@ const rows = computed(() => {
 
 const { term, visibleRows, visibleEdgeRows, hasNoMatch } = useEntityPropertiesFilter(rows, edgeRows, () => props.entity.entityId, props.filter)
 
-// One tab stop for the rows, on the row last focused (the first by default), then the arrows, Home
-// and End move between rows, like the rows of a grid. The links inside a row stay in the tab order.
-const root = useTemplateRef('root')
-const focusedKey = ref(null)
+// One tab stop for the rows; a "+ N more" line is not a row.
 const rowKeys = computed(() => [...visibleRows.value, ...visibleEdgeRows.value.filter(row => !row.leftOut)].map(row => row.key))
-const tabStop = computed(() => (rowKeys.value.includes(focusedKey.value) ? focusedKey.value : rowKeys.value[0]))
-const tabindex = key => (key === tabStop.value ? 0 : -1)
-
-const rowElements = () => [...root.value.querySelectorAll(':scope > .entity-properties-entry')]
-
-function focusRow(position) {
-  const rows = rowElements()
-  rows[Math.min(Math.max(position, 0), rows.length - 1)]?.focus()
-}
-
-const MOVES = { ArrowDown: 1, ArrowUp: -1 }
-
-function onRowKeydown(event) {
-  const rows = rowElements()
-  const current = rows.findIndex(row => row.contains(event.target))
-  if (current < 0) return
-  if (event.key in MOVES) focusRow(current + MOVES[event.key])
-  else if (event.key === 'Home') focusRow(0)
-  else if (event.key === 'End') focusRow(rows.length - 1)
-  else return
-  event.preventDefault()
-}
+const { focusedKey, tabindex, focusRow, onRowKeydown } = useRovingRows(useTemplateRef('root'), ':scope > .entity-properties-entry', rowKeys)
 
 // Typed keys stay here: the panel shortcuts (Escape, "t" then an arrow) listen on the window. Down
 // goes on to the rows.
