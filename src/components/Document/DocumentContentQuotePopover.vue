@@ -136,7 +136,7 @@ useEventListener(window.document, 'selectionchange', hideWhenGone)
   <div
     v-if="quote"
     ref="floating"
-    class="document-content-quote-popover btn-group"
+    class="document-content-quote-popover"
     :style="floatingStyles"
     @mousedown.prevent
   >
@@ -144,7 +144,8 @@ useEventListener(window.document, 'selectionchange', hideWhenGone)
       v-b-tooltip.hover.bottom.body
       :title="t('documentContentQuotePopover.search')"
       :aria-label="t('documentContentQuotePopover.search')"
-      variant="outline-action"
+      :variant="null"
+      class="document-content-quote-popover__button"
       target="_blank"
       rel="noopener"
       :href="searchHref"
@@ -159,7 +160,8 @@ useEventListener(window.document, 'selectionchange', hideWhenGone)
       :label="t('documentContentQuotePopover.copy')"
       hide-label
       no-tooltip
-      variant="outline-action"
+      :variant="null"
+      class="document-content-quote-popover__button"
       @success="copyStatus = 'succeed'"
       @error="copyStatus = 'failed'"
       @hide-clipboard-tooltip="copyStatus = null"
@@ -170,6 +172,31 @@ useEventListener(window.document, 'selectionchange', hideWhenGone)
 <style lang="scss" scoped>
 .document-content-quote-popover {
   z-index: $zindex-popover;
-  background: $body-bg;
+  display: flex;
+  padding: $spacer * 0.25;
+  background: var(--bs-action-bg-subtle);
+  border: 1px solid var(--bs-action-border-subtle);
+  border-radius: $border-radius-lg;
+
+  &__button {
+    --bs-btn-color: var(--bs-action-text-emphasis);
+    --bs-btn-bg: transparent;
+    --bs-btn-border-color: transparent;
+    --bs-btn-hover-color: var(--bs-white);
+    --bs-btn-hover-bg: var(--bs-action);
+    --bs-btn-hover-border-color: var(--bs-action);
+    --bs-btn-active-color: var(--bs-white);
+    --bs-btn-active-bg: var(--bs-action);
+    --bs-btn-active-border-color: var(--bs-action);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    font-size: 1.25rem;
+    border-radius: $border-radius-lg;
+  }
 }
 </style>
