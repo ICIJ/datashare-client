@@ -2,7 +2,7 @@ import omit from 'lodash/omit'
 import { inject, shallowRef, toValue, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-const DOCUMENT_ROUTES = ['document', 'document-standalone']
+export const DOCUMENT_ROUTES = ['document', 'document-standalone']
 export const DOCUMENT_VIEW_NO_ROUTE_KEY = 'documentViewNoRoute'
 
 /**
