@@ -44,6 +44,8 @@ const previewComponent = computed(() => {
   }
 })
 
+const previewKey = computed(() => `${document.value.index}/${document.value.id}`)
+
 const asyncPreviewComponent = computed(() => {
   const componentName = previewComponent.value
   if (componentName) {
@@ -65,6 +67,7 @@ const asyncPreviewComponent = computed(() => {
       <suspense>
         <component
           :is="asyncPreviewComponent"
+          :key="previewKey"
           :document="document"
         />
       </suspense>
