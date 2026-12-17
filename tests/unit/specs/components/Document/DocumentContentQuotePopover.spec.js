@@ -58,7 +58,7 @@ describe('DocumentContentQuotePopover.vue', () => {
   }
 
   async function dispatch(type, init = {}) {
-    const event = new KeyboardEvent(type, init)
+    const event = new KeyboardEvent(type, { bubbles: true, ...init })
     window.document.dispatchEvent(event)
     await flushPromises()
   }
@@ -194,9 +194,41 @@ describe('DocumentContentQuotePopover.vue', () => {
     mountPopover()
     selectNode(body.firstChild)
     await dispatch('pointerup')
-    await dispatch('keyup', { key: 'Escape' })
+    await dispatch('keydown', { key: 'Escape' })
     expect(findPopover().exists()).toBe(false)
     expect(window.getSelection().isCollapsed).toBe(false)
+  })
+
+  it('keeps the Escape that hides the bar away from the window shortcuts', async () => {
+    const windowKeydown = vi.fn()
+    window.addEventListener('keydown', windowKeydown)
+    mountPopover()
+    selectNode(body.firstChild)
+    await dispatch('pointerup')
+    await dispatch('keydown', { key: 'Escape' })
+    window.removeEventListener('keydown', windowKeydown)
+    expect(windowKeydown).not.toHaveBeenCalled()
+  })
+
+  it('stays hidden after Escape until the selection changes', async () => {
+    mountPopover()
+    selectNode(body.firstChild)
+    await dispatch('pointerup')
+    await dispatch('keydown', { key: 'Escape' })
+    await dispatch('keyup', { key: 'Escape' })
+    await dispatch('keyup', { key: 'Control' })
+    expect(findPopover().exists()).toBe(false)
+  })
+
+  it('shows again after Escape once a new selection is made', async () => {
+    mountPopover()
+    selectNode(body.firstChild)
+    await dispatch('pointerup')
+    await dispatch('keydown', { key: 'Escape' })
+    select(body.firstChild, 2, body.firstChild, 7)
+    await dispatch('selectionchange')
+    await dispatch('pointerup')
+    expect(findPopover().exists()).toBe(true)
   })
 
   it('ignores a selection that starts outside the body', async () => {

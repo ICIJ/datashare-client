@@ -83,7 +83,12 @@ export function useQuoteSelection(container) {
     quote.value = null
   }
 
+  let isDismissed = false
+
   function show() {
+    if (isDismissed) {
+      return
+    }
     const match = readQuoteRange()
     if (!match) {
       return hide()
@@ -92,21 +97,25 @@ export function useQuoteSelection(container) {
     quote.value = match.quote
   }
 
-  function showUnlessEscape(event) {
+  // Capture phase on document, so the window-level "back" shortcut never sees this Escape.
+  function dismissOnEscape(event) {
     if (event.key === 'Escape') {
-      return hide()
+      event.stopPropagation()
+      isDismissed = true
+      hide()
     }
-    show()
   }
 
   function hideWhenGone() {
+    isDismissed = false
     if (!currentRange()) {
       hide()
     }
   }
 
   useEventListener(window.document, 'pointerup', show)
-  useEventListener(window.document, 'keyup', showUnlessEscape)
+  useEventListener(window.document, 'keyup', show)
+  useEventListener(() => (quote.value ? window.document : null), 'keydown', dismissOnEscape, { capture: true })
   useEventListener(window.document, 'selectionchange', hideWhenGone)
 
   return { quote, reference }
