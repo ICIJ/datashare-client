@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
-import { DOCUMENT_VIEW_NO_ROUTE_KEY, usePageRoute } from '@/composables/usePageRoute'
+import { DOCUMENT_VIEW_NO_ROUTE_KEY, trackPendingNavigation, usePageRoute } from '@/composables/usePageRoute'
 
 describe('usePageRoute', () => {
   const Empty = { render: () => null }
@@ -12,8 +12,12 @@ describe('usePageRoute', () => {
     { path: '/search', name: 'search', component: Empty }
   ]
 
-  async function setup(location, { pages = 0, doc = { index: 'foo', id: 'doc' }, noRoute = false } = {}) {
+  async function setup(location, { pages = 0, doc = { index: 'foo', id: 'doc' }, noRoute = false, guard = null } = {}) {
     const router = createRouter({ history: createMemoryHistory(), routes })
+    trackPendingNavigation(router)
+    if (guard) {
+      router.beforeEach(guard)
+    }
     await router.push(location)
     const page = ref(1)
     const totalPages = ref(pages)
@@ -119,5 +123,38 @@ describe('usePageRoute', () => {
     page.value = 2
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ page: '3' })
+  })
+
+  describe('while a navigation waits on a guard', () => {
+    let release
+    let holding
+
+    // Holds the next navigation once, the way an asynchronous guard of the app does.
+    function guard() {
+      if (!holding) {
+        return true
+      }
+      holding = false
+      return new Promise((resolve) => {
+        release = resolve
+      })
+    }
+
+    beforeEach(() => {
+      holding = false
+    })
+
+    it('lets that navigation land before writing the page', async () => {
+      const { router, page } = await setup('/ds/foo/doc?tab=text', { pages: 5, guard })
+      holding = true
+      const navigation = router.push({ query: { tab: 'viewer' } })
+      await flushPromises()
+      page.value = 3
+      await flushPromises()
+      release()
+      await navigation
+      await flushPromises()
+      expect(router.currentRoute.value.query).toEqual({ tab: 'viewer', page: '3' })
+    })
   })
 })
