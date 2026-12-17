@@ -559,6 +559,30 @@ function edgeEndIds(edge, schemaByType) {
   return edgeEnds(edge, schemaByType).flatMap(end => end.ids)
 }
 
+// The end properties of the edge schemata, namespaced: the fields an edge holds its ends in.
+export function edgeEndProperties(schemata) {
+  return uniq(schemata.flatMap(schema => [schema.source, schema.target])).map(end => `ftm_${end}`)
+}
+
+// Every type bucket of an edges response, with the project, end property and entity id it sits
+// under. A bucket per end property matches every edge type holding that property, as an end or
+// not (Payment holds `contract`, an end of ContractAward): a type is kept only under its own ends.
+export function edgeTypeBuckets(result, schemaByType) {
+  return (result?.aggregations?.projects?.buckets ?? []).flatMap((projectBucket) => {
+    return Object.entries(projectBucket)
+      .filter(([, endBucket]) => endBucket?.buckets)
+      .flatMap(([property, endBucket]) => endBucket.buckets.flatMap((idBucket) => {
+        return (idBucket.types?.buckets ?? [])
+          .filter(typeBucket => isEndProperty(schemaByType[typeBucket.key], property))
+          .map(typeBucket => ({ ...typeBucket, project: projectBucket.key, property, entityId: idBucket.key }))
+      }))
+  })
+}
+
+function isEndProperty(schema, property) {
+  return !!schema && [schema.source, schema.target].some(end => property === `ftm_${end}`)
+}
+
 // The end of `edge` opposite `entityId`. None when the entity is on neither end, or on both: a
 // self-relation would only list the card itself.
 export function farEnd(edge, entityId, schemaByType) {

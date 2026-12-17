@@ -5,7 +5,7 @@ import uniq from 'lodash/uniq'
 
 import { elasticsearch } from '@/api/elasticsearch'
 import { edgeSchemata, linkedEntityIds } from '@/composables/useEntityProperties'
-import { farEnd } from '@/store/modules/entity'
+import { edgeEndProperties, edgeTypeBuckets, farEnd } from '@/store/modules/entity'
 
 /**
  * How many edges of one type and end the panel reads. The rest are counted, not loaded.
@@ -43,31 +43,15 @@ export function useEntityRelations(project, entity) {
     return elasticsearch.getEntitiesByIds({ indices, entityIds, signal }).then(result => result?.hits?.hits ?? [])
   }
 
-  const fetchEdges = (indices, current, signal) => {
-    const schemata = edgeSchemata()
+  const fetchEdges = (indices, current, schemata, signal) => {
     if (!schemata.length || !current?.entityId) return Promise.resolve({ aggregations: null })
-    const properties = uniq(schemata.flatMap(schema => [schema.source, schema.target])).map(end => `${current.model}_${end}`)
     const types = schemata.map(schema => schema.type)
+    const properties = edgeEndProperties(schemata)
     return elasticsearch.getEdgesTo({ indices, entityIds: [current.entityId], types, properties, sizePerRow: MAX_EDGES_PER_ROW, signal })
   }
 
   // One row per edge and far end, then one "+ N more" item per bucket the cap cut.
-  // A bucket per end property matches every edge type holding that property, as an end or not
-  // (Payment holds `contract`, an end of ContractAward): keep a type only under one of its own ends.
-  function typeBucketsOf(result, current) {
-    const schemaByType = keyBy(edgeSchemata(), 'type')
-    const isEnd = (endKey, type) => [schemaByType[type]?.source, schemaByType[type]?.target].some(end => endKey === `${current.model}_${end}`)
-    return (result?.aggregations?.projects?.buckets ?? []).flatMap((projectBucket) => {
-      return Object.entries(projectBucket)
-        .filter(([, value]) => value?.buckets)
-        .flatMap(([endKey, endBucket]) => {
-          return endBucket.buckets.flatMap(idBucket => (idBucket.types?.buckets ?? []).filter(typeBucket => isEnd(endKey, typeBucket.key)))
-        })
-    })
-  }
-
-  function rowsOf(typeBuckets, current) {
-    const schemaByType = keyBy(edgeSchemata(), 'type')
+  function rowsOf(typeBuckets, current, schemaByType) {
     return typeBuckets.flatMap(({ key: edgeType, doc_count: total, edges }) => {
       const read = edges?.hits?.hits ?? []
       const rows = read.flatMap((edge) => {
@@ -96,9 +80,11 @@ export function useEntityRelations(project, entity) {
     if (!current) return
     try {
       const linkIds = linkedEntityIds(current)
+      const schemata = edgeSchemata()
+      const schemaByType = keyBy(schemata, 'type')
       // A failed edge request still leaves the links to resolve.
       let edgesFailed = false
-      const edgesOrNone = fetchEdges(indices, current, signal).catch((e) => {
+      const edgesOrNone = fetchEdges(indices, current, schemata, signal).catch((e) => {
         if (!signal.aborted) {
           error.value = e
         }
@@ -106,8 +92,8 @@ export function useEntityRelations(project, entity) {
         return { aggregations: null }
       })
       const [linked, edgesResult] = await Promise.all([fetchEntities(indices, linkIds, signal), edgesOrNone])
-      const typeBuckets = typeBucketsOf(edgesResult, current)
-      const rows = rowsOf(typeBuckets, current)
+      const typeBuckets = edgeTypeBuckets(edgesResult, schemaByType)
+      const rows = rowsOf(typeBuckets, current, schemaByType)
       const farIds = uniq(rows.map(row => row.farId).filter(id => id && !linkIds.includes(id)))
       const far = await fetchEntities(indices, farIds, signal).catch((e) => {
         if (!signal.aborted) {
