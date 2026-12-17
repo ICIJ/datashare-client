@@ -87,6 +87,14 @@ describe('usePageRoute', () => {
     expect(router.currentRoute.value.query).toEqual({ page: '3' })
   })
 
+  it('reads the page once when the document is replaced by an equal object', async () => {
+    const { page, document } = await setup('/ds/foo/doc?page=3', { pages: 5 })
+    page.value = 2
+    document.value = { index: 'foo', id: 'doc' }
+    await flushPromises()
+    expect(page.value).toBe(2)
+  })
+
   it('reads the page again for the next document', async () => {
     const { router, page, document } = await setup('/ds/foo/doc?page=2', { pages: 5 })
     await router.push('/ds/foo/next?page=3')
