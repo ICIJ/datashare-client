@@ -146,6 +146,35 @@ describe('DocumentView.vue', () => {
     expect(window.history.state.back).toBe(`/ds/${project}/${id}`)
   })
 
+  it('should keep the tab and the page when it redirects to the standalone route', async () => {
+    const routes = [
+      { path: '/:pathMatch(.*)*', name: 'error' },
+      { path: '/d/:index/:id/:routing?', name: 'document' },
+      { path: '/ds/:index/:id/:routing?', name: 'document-standalone' }
+    ]
+    const core = CoreSetup.init().useAll().useRouter(routes)
+    await core.router.push({ name: 'document', params: props, query: { tab: 'viewer', page: '3' } })
+    shallowMount(DocumentView, { global: { plugins: core.plugins }, props })
+    await flushPromises()
+    expect(core.router.currentRoute.value.name).toBe('document-standalone')
+    expect(core.router.currentRoute.value.query).toEqual({ tab: 'viewer', page: '3' })
+  })
+
+  it('should not fetch the document again when only the page changes', async () => {
+    const routes = [
+      { path: '/:pathMatch(.*)*', name: 'error' },
+      { path: '/ds/:index/:id/:routing?', name: 'document-standalone', component: DocumentView, props: true }
+    ]
+    const core = CoreSetup.init().useAll().useRouter(routes)
+    await core.router.push({ name: 'document-standalone', params: props })
+    shallowMount(RouterView, { global: { plugins: core.plugins, stubs: { RouterView: false, DocumentView: false } } })
+    await flushPromises()
+    const calls = api.elasticsearch.getDocumentWithoutContent.mock.calls.length
+    await core.router.replace({ query: { page: '2' } })
+    await flushPromises()
+    expect(api.elasticsearch.getDocumentWithoutContent).toHaveBeenCalledTimes(calls)
+  })
+
   it('should call the retrieve the document and its parent', async () => {
     shallowMount(DocumentView, {
       global: {
