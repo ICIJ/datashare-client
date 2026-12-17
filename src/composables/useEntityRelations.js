@@ -12,6 +12,62 @@ import { edgeEndProperties, edgeTypeBuckets, farEnd } from '@/store/modules/enti
  */
 const MAX_EDGES_PER_ROW = 50
 
+function fetchEntities(indices, entityIds, signal) {
+  if (!entityIds.length) return Promise.resolve([])
+  return elasticsearch.getEntitiesByIds({ indices, entityIds, signal }).then(result => result?.hits?.hits ?? [])
+}
+
+function fetchEdges(indices, current, schemata, signal) {
+  if (!schemata.length || !current?.entityId) return Promise.resolve({ aggregations: null })
+  const types = schemata.map(schema => schema.type)
+  const properties = edgeEndProperties(schemata)
+  return elasticsearch.getEdgesTo({ indices, entityIds: [current.entityId], types, properties, sizePerRow: MAX_EDGES_PER_ROW, signal })
+}
+
+// One row per edge and far end, then one "+ N more" item per bucket the cap cut.
+function rowsOf(typeBuckets, current, schemaByType) {
+  return typeBuckets.flatMap(({ key: edgeType, doc_count: total, edges }) => {
+    const read = edges?.hits?.hits ?? []
+    const rows = read.flatMap((edge) => {
+      const far = farEnd(edge, current.entityId, schemaByType)
+      return far ? far.ids.map(farId => ({ key: `${edge._id}/${farId}`, edgeType, property: far.property, edge, farId })) : []
+    })
+    const leftOut = total - read.length
+    const property = rows[0]?.property
+    return leftOut > 0 && property ? [...rows, { key: `${edgeType}/${property}/more`, edgeType, property, leftOut }] : rows
+  })
+}
+
+/**
+ * The linked entities, edge rows and count of `current`, in its project. A failed edge or far end
+ * request still leaves the links to resolve: it comes back as `error`. Without the edges, there is
+ * no edge row and no count.
+ */
+async function fetchRelations({ indices, current, schemata, signal }) {
+  const linkIds = linkedEntityIds(current)
+  const schemaByType = keyBy(schemata, 'type')
+  let edgeError = null
+  const edgesOrNone = fetchEdges(indices, current, schemata, signal).catch((e) => {
+    edgeError = e
+    return { aggregations: null }
+  })
+  const [linked, edgesResult] = await Promise.all([fetchEntities(indices, linkIds, signal), edgesOrNone])
+  const typeBuckets = edgeTypeBuckets(edgesResult, schemaByType)
+  const rows = rowsOf(typeBuckets, current, schemaByType)
+  const farIds = uniq(rows.map(row => row.farId).filter(id => id && !linkIds.includes(id)))
+  let farError = null
+  const far = await fetchEntities(indices, farIds, signal).catch((e) => {
+    farError = e
+    return []
+  })
+  return {
+    hits: keyBy([...linked, ...far], hit => hit._source?.entityId),
+    rows,
+    total: edgeError ? null : linkIds.length + sumBy(typeBuckets, 'doc_count'),
+    error: edgeError ?? farError
+  }
+}
+
 /**
  * The relations of one entity, for its panel: the entities its link properties point at, and the
  * edges (Employment, Ownership...) pointing at it with the entity at their other end. Everything
@@ -38,32 +94,6 @@ export function useEntityRelations(project, entity) {
 
   const linkedHit = entityId => hits.value[entityId]
 
-  const fetchEntities = (indices, entityIds, signal) => {
-    if (!entityIds.length) return Promise.resolve([])
-    return elasticsearch.getEntitiesByIds({ indices, entityIds, signal }).then(result => result?.hits?.hits ?? [])
-  }
-
-  const fetchEdges = (indices, current, schemata, signal) => {
-    if (!schemata.length || !current?.entityId) return Promise.resolve({ aggregations: null })
-    const types = schemata.map(schema => schema.type)
-    const properties = edgeEndProperties(schemata)
-    return elasticsearch.getEdgesTo({ indices, entityIds: [current.entityId], types, properties, sizePerRow: MAX_EDGES_PER_ROW, signal })
-  }
-
-  // One row per edge and far end, then one "+ N more" item per bucket the cap cut.
-  function rowsOf(typeBuckets, current, schemaByType) {
-    return typeBuckets.flatMap(({ key: edgeType, doc_count: total, edges }) => {
-      const read = edges?.hits?.hits ?? []
-      const rows = read.flatMap((edge) => {
-        const far = farEnd(edge, current.entityId, schemaByType)
-        return far ? far.ids.map(farId => ({ key: `${edge._id}/${farId}`, edgeType, property: far.property, edge, farId })) : []
-      })
-      const leftOut = total - read.length
-      const property = rows[0]?.property
-      return leftOut > 0 && property ? [...rows, { key: `${edgeType}/${property}/more`, edgeType, property, leftOut }] : rows
-    })
-  }
-
   async function load([projectName], previous, onCleanup) {
     // Aborted when another entity opens or the panel goes: a late response belongs to an entity no
     // longer open.
@@ -71,7 +101,6 @@ export function useEntityRelations(project, entity) {
     const { signal } = controller
     onCleanup(() => controller.abort())
     const current = toValue(entity)
-    const indices = [projectName]
     hits.value = {}
     edgeRows.value = []
     total.value = null
@@ -79,32 +108,12 @@ export function useEntityRelations(project, entity) {
     isLoading.value = !!current
     if (!current) return
     try {
-      const linkIds = linkedEntityIds(current)
-      const schemata = edgeSchemata()
-      const schemaByType = keyBy(schemata, 'type')
-      // A failed edge request still leaves the links to resolve.
-      let edgesFailed = false
-      const edgesOrNone = fetchEdges(indices, current, schemata, signal).catch((e) => {
-        if (!signal.aborted) {
-          error.value = e
-        }
-        edgesFailed = true
-        return { aggregations: null }
-      })
-      const [linked, edgesResult] = await Promise.all([fetchEntities(indices, linkIds, signal), edgesOrNone])
-      const typeBuckets = edgeTypeBuckets(edgesResult, schemaByType)
-      const rows = rowsOf(typeBuckets, current, schemaByType)
-      const farIds = uniq(rows.map(row => row.farId).filter(id => id && !linkIds.includes(id)))
-      const far = await fetchEntities(indices, farIds, signal).catch((e) => {
-        if (!signal.aborted) {
-          error.value = e
-        }
-        return []
-      })
+      const relations = await fetchRelations({ indices: [projectName], current, schemata: edgeSchemata(), signal })
       if (signal.aborted) return
-      hits.value = keyBy([...linked, ...far], hit => hit._source?.entityId)
-      edgeRows.value = rows
-      total.value = edgesFailed ? null : linkIds.length + sumBy(typeBuckets, 'doc_count')
+      hits.value = relations.hits
+      edgeRows.value = relations.rows
+      total.value = relations.total
+      error.value = relations.error
     }
     catch (e) {
       if (!signal.aborted) error.value = e
