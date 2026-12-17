@@ -1,6 +1,6 @@
 import bodybuilder from 'bodybuilder'
 
-import { DEFAULT_QUERY, IGNORE_MISSING_INDEX } from '@/api/elasticsearch/shared'
+import { DEFAULT_QUERY, IGNORE_MISSING_INDEX, MAX_RESULT_WINDOW } from '@/api/elasticsearch/shared'
 import { ENTITY_FIELD } from '@/enums/entityFields'
 import { PAGE_SIZE } from '@/enums/pageSizes'
 import { ORDER_BY } from '@/enums/pathTree'
@@ -81,9 +81,6 @@ function withFilters(body, selection, facets) {
   }
   return { ...body, post_filter: postFilter, aggs }
 }
-
-// Elasticsearch's default index.max_result_window: a larger `size` is refused with a 400.
-const MAX_RESULT_WINDOW = 10000
 
 const propertyField = key => `properties.${key}`
 
