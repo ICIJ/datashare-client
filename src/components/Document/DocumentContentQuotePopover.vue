@@ -1,41 +1,44 @@
 <script setup>
-import { computed, ref, shallowRef, useTemplateRef } from 'vue'
+import { computed, shallowRef, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { useEventListener } from '@vueuse/core'
 import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/vue'
 import { HapticCopy } from '@icij/murmur'
 
+import { useQuoteSelection } from '@/composables/useQuoteSelection'
 import { useLockedFiltersStore } from '@/store/modules'
-import { lockedFiltersQuery, normalizeQuote, quoteHtml, quotePlain, quoteSearchQuery } from '@/utils/quote'
+import { lockedFiltersQuery, quoteHtml, quotePlain, quoteSearchQuery } from '@/utils/quote'
 
 const props = defineProps({
   document: {
     type: Object,
     required: true
   },
+  /**
+   * The `.document-content` root element. Only selections inside its
+   * `.document-content__body` show the bar.
+   */
   container: {
     type: Object,
     default: null
   }
 })
 
-const BODY_SELECTOR = '.document-content__body:not(.document-content__body--no-content)'
+const POPOVER_GAP = 8
 
 const { t } = useI18n()
 const router = useRouter()
 const lockedFiltersStore = useLockedFiltersStore()
 
-const quote = ref(null)
-const copyStatus = ref(null)
-const reference = shallowRef(null)
+const { quote, reference } = useQuoteSelection(() => props.container)
+const copyStatus = shallowRef(null)
 const floating = useTemplateRef('floating')
 
 const { floatingStyles } = useFloating(reference, floating, {
   strategy: 'fixed',
   placement: 'top',
   whileElementsMounted: autoUpdate,
-  middleware: [offset(8), flip(), shift({ padding: 8 })]
+  middleware: [offset(POPOVER_GAP), flip(), shift({ padding: POPOVER_GAP })]
 })
 
 const searchHref = computed(() => {
@@ -60,77 +63,17 @@ const copyTooltip = computed(() => {
   return { title: t(key) }
 })
 
-function closestBody(node) {
-  const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement
-  return element?.closest(BODY_SELECTOR) ?? null
+function onCopySuccess() {
+  copyStatus.value = 'succeed'
 }
 
-// A triple-click on the last paragraph ends the range at offset 0 of the next
-// block, outside the body: keep it when clamping to the body loses no text.
-function rangeWithinBody(range, body) {
-  if (body.contains(range.endContainer)) {
-    return range
-  }
-  const clamped = range.cloneRange()
-  clamped.setEnd(body, body.childNodes.length)
-  const clampedQuote = normalizeQuote(clamped.toString())
-  const selectedQuote = normalizeQuote(range.toString())
-  return clampedQuote === selectedQuote ? clamped : null
+function onCopyError() {
+  copyStatus.value = 'failed'
 }
 
-function readQuoteRange() {
-  const selection = window.getSelection()
-  if (!props.container || !selection?.rangeCount || selection.isCollapsed) {
-    return null
-  }
-  const selected = selection.getRangeAt(0)
-  const body = closestBody(selected.startContainer)
-  if (!body || body.closest('.document-content') !== props.container) {
-    return null
-  }
-  const range = rangeWithinBody(selected, body)
-  if (!range) {
-    return null
-  }
-  const text = range.toString()
-  const quote = normalizeQuote(text)
-  if (!quote) {
-    return null
-  }
-  return { range, body, quote }
+function onCopyTooltipHide() {
+  copyStatus.value = null
 }
-
-function show() {
-  const match = readQuoteRange()
-  if (!match) {
-    quote.value = null
-    return
-  }
-  reference.value = {
-    getBoundingClientRect: () => match.range.getBoundingClientRect(),
-    contextElement: match.body
-  }
-  quote.value = match.quote
-}
-
-function showUnlessEscape(event) {
-  if (event.key === 'Escape') {
-    quote.value = null
-    return
-  }
-  show()
-}
-
-function hideWhenGone() {
-  const selection = window.getSelection()
-  if (!selection?.rangeCount || selection.isCollapsed) {
-    quote.value = null
-  }
-}
-
-useEventListener(window.document, 'pointerup', show)
-useEventListener(window.document, 'keyup', showUnlessEscape)
-useEventListener(window.document, 'selectionchange', hideWhenGone)
 </script>
 
 <template>
@@ -163,9 +106,9 @@ useEventListener(window.document, 'selectionchange', hideWhenGone)
       no-tooltip
       :variant="null"
       class="document-content-quote-popover__button"
-      @success="copyStatus = 'succeed'"
-      @error="copyStatus = 'failed'"
-      @hide-clipboard-tooltip="copyStatus = null"
+      @success="onCopySuccess"
+      @error="onCopyError"
+      @hide-clipboard-tooltip="onCopyTooltipHide"
     />
   </div>
 </template>
@@ -176,7 +119,7 @@ useEventListener(window.document, 'selectionchange', hideWhenGone)
   display: flex;
   padding: $spacer * 0.25;
   background: var(--bs-action-bg-subtle);
-  border: 1px solid var(--bs-action-border-subtle);
+  border: $border-width solid var(--bs-action-border-subtle);
   border-radius: $border-radius-lg;
 
   &__button {

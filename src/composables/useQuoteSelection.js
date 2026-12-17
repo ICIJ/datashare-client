@@ -1,0 +1,115 @@
+import { shallowRef, toValue } from 'vue'
+import { useEventListener } from '@vueuse/core'
+
+import { normalizeQuote } from '@/utils/quote'
+
+const CONTAINER_SELECTOR = '.document-content'
+const BODY_SELECTOR = '.document-content__body:not(.document-content__body--no-content)'
+
+function currentRange() {
+  const selection = window.getSelection()
+  if (!selection?.rangeCount || selection.isCollapsed) {
+    return null
+  }
+  return selection.getRangeAt(0)
+}
+
+function closestBody(node) {
+  const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement
+  return element?.closest(BODY_SELECTOR) ?? null
+}
+
+function bodyInContainer(range, container) {
+  const body = closestBody(range.startContainer)
+  const isInContainer = body?.closest(CONTAINER_SELECTOR) === container
+  return isInContainer ? body : null
+}
+
+function clampToBody(range, body) {
+  const clamped = range.cloneRange()
+  clamped.setEnd(body, body.childNodes.length)
+  return clamped
+}
+
+// A triple-click on the last paragraph ends the range at offset 0 of the next
+// block, outside the body: keep it when clamping to the body loses no text.
+function rangeWithinBody(range, body) {
+  if (body.contains(range.endContainer)) {
+    return range
+  }
+  const clamped = clampToBody(range, body)
+  const losesText = normalizeQuote(clamped.toString()) !== normalizeQuote(range.toString())
+  return losesText ? null : clamped
+}
+
+function virtualElementFor({ range, body }) {
+  return {
+    getBoundingClientRect: () => range.getBoundingClientRect(),
+    contextElement: body
+  }
+}
+
+/**
+ * Track the text selected inside the body of one DocumentContent.
+ *
+ * @param {MaybeRefOrGetter<HTMLElement|null>} container - The `.document-content` root whose body scopes the selection.
+ * @returns {{ quote: ShallowRef<string|null>, reference: ShallowRef<object|null> }} The normalized quote and a floating-ui virtual element on the selection.
+ */
+export function useQuoteSelection(container) {
+  const quote = shallowRef(null)
+  const reference = shallowRef(null)
+
+  function readSelectionInBody() {
+    const range = currentRange()
+    const containerElement = toValue(container)
+    if (!range || !containerElement) {
+      return null
+    }
+    const body = bodyInContainer(range, containerElement)
+    return body ? { range, body } : null
+  }
+
+  function readQuoteRange() {
+    const selected = readSelectionInBody()
+    const range = selected ? rangeWithinBody(selected.range, selected.body) : null
+    if (!range) {
+      return null
+    }
+    const normalizedQuote = normalizeQuote(range.toString())
+    return normalizedQuote ? { range, body: selected.body, quote: normalizedQuote } : null
+  }
+
+  function hide() {
+    quote.value = null
+  }
+
+  function show() {
+    const match = readQuoteRange()
+    if (!match) {
+      return hide()
+    }
+    reference.value = virtualElementFor(match)
+    quote.value = match.quote
+  }
+
+  function showUnlessEscape(event) {
+    if (event.key === 'Escape') {
+      return hide()
+    }
+    show()
+  }
+
+  function hideWhenGone() {
+    if (!currentRange()) {
+      hide()
+    }
+  }
+
+  useEventListener(window.document, 'pointerup', show)
+  useEventListener(window.document, 'keyup', showUnlessEscape)
+  useEventListener(window.document, 'selectionchange', hideWhenGone)
+
+  return { quote, reference }
+}
+
+export default useQuoteSelection
