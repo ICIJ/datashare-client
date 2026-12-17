@@ -1,16 +1,18 @@
 <script setup>
-import { computed } from 'vue'
-
 import Hook from '@/components/Hook/Hook'
+import RouterLinkDocument from '@/components/RouterLink/RouterLinkDocument'
 
-const props = defineProps({
+defineProps({
   document: {
     type: Object
+  },
+  /**
+   * Open the document in the document modal rather than on the search page.
+   */
+  modal: {
+    type: Boolean,
+    default: false
   }
-})
-
-const to = computed(() => {
-  return { name: 'document', params: props.document.routerParams }
 })
 </script>
 
@@ -20,12 +22,16 @@ const to = computed(() => {
       name="document-row-title:before"
       :bind="{ document }"
     />
-    <router-link
-      :to="to"
-      class="document-row-title fw-medium link-visitable stretched-link"
+    <router-link-document
+      :id="document.id"
+      name="document"
+      :index="document.index"
+      :routing="document.routing"
+      :modal="modal"
+      class="document-row-title fw-medium stretched-link"
     >
       {{ document.title }}
-    </router-link>
+    </router-link-document>
     <hook
       name="document-row-title:after"
       :bind="{ document }"

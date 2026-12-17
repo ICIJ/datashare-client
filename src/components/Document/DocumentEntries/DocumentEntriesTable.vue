@@ -31,6 +31,14 @@ const props = defineProps({
   loading: {
     type: Boolean,
     default: false
+  },
+  /**
+   * Open a row's document in the document modal rather than on the search page, for tables
+   * shown outside of it.
+   */
+  modal: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -75,6 +83,7 @@ const visibleFieldsKeys = computed(() => visibleFields.value.map(property('key')
         :properties="visibleFieldsKeys"
         :select-mode="selectMode"
         :loading="loading"
+        :modal="modal"
       />
     </page-table>
     <slot />
