@@ -1,5 +1,6 @@
 <script setup>
-import { computed, ref, toRef, useTemplateRef, watch } from 'vue'
+import { computed, ref, shallowRef, toRef, useTemplateRef, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { supportsPDFs as embeddable } from 'pdfobject'
 import { useI18n } from 'vue-i18n'
 
@@ -11,6 +12,7 @@ import { SCALE_FIT, SCALE_WIDTH } from '@/enums/documentViewerPdf'
 import { useDocumentLocalSearch } from '@/composables/useDocumentLocalSearch'
 import { useDocumentPreview } from '@/composables/useDocumentPreview'
 import { useDocumentBlur } from '@/composables/useDocumentBlur'
+import { usePageRoute, isRouteOfDocument, pageFromRoute } from '@/composables/usePageRoute'
 import { usePageTracking } from '@/composables/usePageTracking'
 import { useToolboxOffset } from '@/composables/useToolboxOffset'
 import { usePDF } from '@/composables/usePDF'
@@ -40,16 +42,26 @@ const props = defineProps({
 const emit = defineEmits(['error'])
 
 const documentViewStore = useDocumentViewStore()
+const route = useRoute()
 const { sessionIdHeaderName, sessionIdHeaderValue } = useDocumentPreview()
 // The preview host needs the session header, which an embedded iframe cannot send.
 const isConverted = computed(() => !!props.src)
 const canEmbed = computed(() => embeddable && !isConverted.value)
-const embedded = computed(() => documentViewStore.embeddedPdf && !isConverted.value)
+const pageLinkTarget = pageFromRoute(route)
+const pageLink = shallowRef(isRouteOfDocument(route, props.document) && pageLinkTarget > 1)
+const embedded = computed(() => documentViewStore.embeddedPdf && !isConverted.value && !pageLink.value)
+const embed = computed({
+  get: () => embedded.value,
+  set: (value) => {
+    pageLink.value = false
+    documentViewStore.embeddedPdf = value
+  }
+})
 const viewerSrc = computed(() => props.src ?? props.document.fullUrl)
 const pdfSrc = computed(() => (embedded.value ? null : viewerSrc.value))
 const sessionHeaders = computed(() => ({ [sessionIdHeaderName.value]: sessionIdHeaderValue.value }))
 const httpHeaders = computed(() => (isConverted.value ? sessionHeaders.value : null))
-const { pdf, numPages, sizes, error, findHighlights, loaderId: pdfLoaderId } = usePDF(pdfSrc, { httpHeaders })
+const { pdf, numPages, sizes, error, findHighlights, isLoading: isPdfLoading, loaderId: pdfLoaderId } = usePDF(pdfSrc, { httpHeaders })
 const { t } = useI18n()
 
 const rotation = documentViewStore.computedDocumentRotation(props.document)
@@ -62,6 +74,13 @@ const { toolboxHeight, toolboxStyle } = useToolboxOffset(toolboxElement)
 const { page, trackPage, holdPageTracking, reset: resetPageTracking } = usePageTracking({
   getPageElement: value => pageElements.value[value - 1]?.$el
 })
+const drawnPages = computed(() => {
+  if (isPdfLoading.value || blurred.value || !pdf.value) {
+    return 0
+  }
+  return sizes.value.length
+})
+usePageRoute(page, drawnPages, currentDocument)
 const {
   term: highlightText,
   debouncedTerm: highlightTextDebounced,
@@ -116,6 +135,10 @@ watch(pdf, () => {
   refreshHighlights()
 })
 
+watch(() => props.document.id, () => {
+  pageLink.value = false
+})
+
 watch(error, (value) => {
   if (value) {
     emit('error', value)
@@ -126,7 +149,7 @@ watch(error, (value) => {
 <template>
   <document-viewer-pdf-embedded
     v-if="embedded"
-    v-model="documentViewStore.embeddedPdf"
+    v-model="embed"
     v-model:blurred="blurred"
     :document="document"
   />
@@ -154,7 +177,7 @@ watch(error, (value) => {
         <document-viewer-pdf-dropdown
           v-model:rotation="rotation"
           v-model:scale="scale"
-          v-model:embed="documentViewStore.embeddedPdf"
+          v-model:embed="embed"
           :no-embed="isConverted"
           class="flex-shrink-0 ms-auto"
         />
@@ -195,7 +218,7 @@ watch(error, (value) => {
             v-if="canEmbed"
             :label="t('documentViewerPdf.switch')"
             :icon-left="IPhFilePdf"
-            @click="documentViewStore.embeddedPdf = true"
+            @click="embed = true"
           />
         </div>
       </template>
