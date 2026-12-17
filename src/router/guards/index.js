@@ -9,7 +9,7 @@ import { usePolicies } from '@/composables/usePolicies.js'
 import useMode from '@/composables/useMode.js'
 import { useFeatures } from '@/composables/useFeatures'
 import { errorLocation } from '@/router/errorLocation'
-import { DOCUMENT_ROUTES } from '@/composables/usePageRoute'
+import { DOCUMENT_ROUTES, trackPendingNavigation } from '@/composables/usePageRoute'
 
 export default (core) => {
   const { router, auth, config, i18n } = core
@@ -282,6 +282,7 @@ export default (core) => {
     setTimeout(done, 200)
   }
 
+  trackPendingNavigation(router)
   router.beforeEach(checkMode)
   router.beforeEach(checkExperimental)
   router.beforeEach(checkUserAuthentication)
