@@ -1,5 +1,5 @@
 import omit from 'lodash/omit'
-import { inject, shallowRef, toValue, watch } from 'vue'
+import { inject, onScopeDispose, shallowRef, toValue, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 export const DOCUMENT_ROUTES = ['document', 'document-standalone']
@@ -54,6 +54,26 @@ export function useDocumentRouteKey(document) {
   }
 }
 
+const pendingNavigations = new WeakMap()
+
+/**
+ * Records the navigation a router is resolving. Installed before the guards of the app, so a
+ * navigation is known as soon as it starts, even while an asynchronous guard holds it.
+ *
+ * @param {import('vue-router').Router} router - The router to watch.
+ * @returns {void}
+ */
+export function trackPendingNavigation(router) {
+  router.beforeEach((to) => {
+    pendingNavigations.set(router, to)
+  })
+  router.afterEach((to) => {
+    if (pendingNavigations.get(router) === to) {
+      pendingNavigations.delete(router)
+    }
+  })
+}
+
 /**
  * Keeps the page of a paginated viewer and the `page` query parameter of its document route in
  * sync: the URL page is applied once the viewer has that many pages, and the page shown is
@@ -69,6 +89,7 @@ export function usePageRoute(page, totalPages, document) {
   const router = useRouter()
   const target = shallowRef(null)
   const routeKey = useDocumentRouteKey(document)
+  let hasDeferredPage = false
 
   const armTarget = (key) => {
     target.value = key === null ? null : pageFromRoute(route)
@@ -85,6 +106,11 @@ export function usePageRoute(page, totalPages, document) {
     if (routeKey() === null) {
       return
     }
+    // Replacing the route would cancel the navigation under way, so the page waits for it to settle.
+    if (pendingNavigations.has(router)) {
+      hasDeferredPage = true
+      return
+    }
     let query = omit(route.query, 'page')
     if (value > 1) {
       const pageParam = String(value)
@@ -92,6 +118,16 @@ export function usePageRoute(page, totalPages, document) {
     }
     router.replace({ query })
   }
+
+  const writeDeferredPage = () => {
+    if (hasDeferredPage && !pendingNavigations.has(router)) {
+      hasDeferredPage = false
+      writePage(page.value)
+    }
+  }
+
+  const removeAfterEach = router.afterEach(writeDeferredPage)
+  onScopeDispose(removeAfterEach)
 
   watch(routeKey, armTarget, { immediate: true })
   watch([target, () => toValue(totalPages)], jumpToTarget, { flush: 'post', immediate: true })
