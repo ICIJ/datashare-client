@@ -8,7 +8,7 @@ import CoreSetup from '~tests/unit/CoreSetup'
 import DocumentViewerDocx from '@/components/Document/DocumentViewer/DocumentViewerDocx'
 import DocumentToolbox from '@/components/Document/DocumentToolbox/DocumentToolbox'
 import DismissableContentWarningToggler from '@/components/Dismissable/DismissableContentWarningToggler'
-import { useDocumentPathBannersStore } from '@/store/modules'
+import { useDocumentPathBannersStore, useDocumentStore } from '@/store/modules'
 
 vi.mock('docx-preview', () => ({ renderAsync: vi.fn() }))
 
@@ -90,6 +90,7 @@ describe('DocumentViewerDocx.vue', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+    useDocumentStore().reset()
   })
 
   it('fetches the source as a blob', async () => {
@@ -243,6 +244,16 @@ describe('DocumentViewerDocx.vue', () => {
     mark.scrollIntoView = vi.fn()
     await wrapper.findComponent(DocumentToolbox).vm.$emit('reactivate')
     expect(mark.scrollIntoView).toHaveBeenCalledTimes(1)
+  })
+
+  it('searches the shared term once the document is shown', async () => {
+    const { plugins } = CoreSetup.init().useAll()
+    useDocumentPathBannersStore().set({ project: 'foo', pathBanners: [] })
+    useDocumentStore().localSearchTerm = 'world'
+    const global = { plugins, renderStubDefaultSlot: true }
+    const wrapper = shallowMount(DocumentViewerDocx, { props: { document }, attachTo: window.document.body, global })
+    await flushPromises()
+    expect(wrapper.findComponent(DocumentToolbox).props('occurrences')).toBe(1)
   })
 
   it('searches the term again when another document is rendered', async () => {

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, useTemplateRef, watch } from 'vue'
+import { computed, toRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import DocumentToolbox from '@/components/Document/DocumentToolbox/DocumentToolbox'
@@ -9,6 +9,7 @@ import { MAX_ARCHIVE_DOCUMENTS, useArchiveDocuments } from '@/composables/useArc
 import { useArchiveFolders } from '@/composables/useArchiveFolders'
 import { useArchiveHighlights } from '@/composables/useArchiveHighlights'
 import { useDocumentLocalSearch } from '@/composables/useDocumentLocalSearch'
+import { useDocumentStore } from '@/store/modules'
 import { findArchiveMatches, toArchiveTree } from '@/utils/archiveTree'
 
 const MAILBOX_CONTENT_TYPES = ['application/mbox', 'application/vnd.ms-outlook-pst']
@@ -34,7 +35,9 @@ function findMatches(term) {
   return findArchiveMatches(tree.value, term).map(match => ({ page: 1, ...match }))
 }
 
-const { term, activeIndex, appliedTerm, matches, occurrences, isLoading: isSearching, refresh } = useDocumentLocalSearch({ findMatches })
+const documentStore = useDocumentStore.inject()
+const localSearchTerm = toRef(documentStore, 'localSearchTerm')
+const { term, activeIndex, appliedTerm, matches, occurrences, isLoading: isSearching, refresh } = useDocumentLocalSearch({ findMatches, term: localSearchTerm })
 const activeMatch = computed(() => matches.value[activeIndex.value - 1] ?? null)
 
 const { openPaths, activeKeys, activeKey, limits, toggle, showMore, revealActiveMatch } = useArchiveFolders({ tree, activeMatch, root: viewer })

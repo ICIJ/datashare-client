@@ -5,6 +5,7 @@ import { useDocumentBlur } from '@/composables/useDocumentBlur'
 import { useDocxRender } from '@/composables/useDocxRender'
 import { useMarkedSections } from '@/composables/useMarkedSections'
 import { useSectionLocalSearch } from '@/composables/useSectionLocalSearch'
+import { useDocumentStore } from '@/store/modules'
 import { useSectionPageTracking } from '@/composables/useSectionPageTracking'
 import { useToolboxOffset } from '@/composables/useToolboxOffset'
 import DismissableContentWarningToggler from '@/components/Dismissable/DismissableContentWarningToggler'
@@ -39,6 +40,8 @@ const totalPages = computed(() => Math.max(sections.value.length, 1))
 
 const { page, holdPageTracking, resetPageTracking } = useSectionPageTracking(sections, toolboxHeight)
 
+const documentStore = useDocumentStore.inject()
+const localSearchTerm = toRef(documentStore, 'localSearchTerm')
 const {
   term,
   activeIndex,
@@ -46,7 +49,7 @@ const {
   isLoading,
   refresh,
   reactivateMark
-} = useSectionLocalSearch({ container, findMatches, restoreOriginalHtml, holdPageTracking })
+} = useSectionLocalSearch({ container, findMatches, restoreOriginalHtml, holdPageTracking, term: localSearchTerm })
 
 async function adoptRenderedSections() {
   collectSections()
