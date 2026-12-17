@@ -102,4 +102,13 @@ describe('usePageRoute', () => {
     await flushPromises()
     expect(page.value).toBe(3)
   })
+
+  it('reads the page of the next document once the route shows it', async () => {
+    const { router, page, document } = await setup('/ds/foo/doc', { pages: 5 })
+    document.value = { index: 'foo', id: 'next' }
+    await flushPromises()
+    await router.push('/ds/foo/next?page=3')
+    await flushPromises()
+    expect(page.value).toBe(3)
+  })
 })

@@ -13,7 +13,7 @@ import { useDocumentLocalSearch } from '@/composables/useDocumentLocalSearch'
 import { useDocumentStore } from '@/store/modules'
 import { useDocumentPreview } from '@/composables/useDocumentPreview'
 import { useDocumentBlur } from '@/composables/useDocumentBlur'
-import { usePageRoute, isRouteOfDocument, pageFromRoute } from '@/composables/usePageRoute'
+import { usePageRoute, useDocumentRouteKey, pageFromRoute } from '@/composables/usePageRoute'
 import { usePageTracking } from '@/composables/usePageTracking'
 import { useToolboxOffset } from '@/composables/useToolboxOffset'
 import { usePDF } from '@/composables/usePDF'
@@ -48,8 +48,12 @@ const { sessionIdHeaderName, sessionIdHeaderValue } = useDocumentPreview()
 // The preview host needs the session header, which an embedded iframe cannot send.
 const isConverted = computed(() => !!props.src)
 const canEmbed = computed(() => embeddable && !isConverted.value)
-const pageLinkTarget = pageFromRoute(route)
-const pageLink = shallowRef(isRouteOfDocument(route, props.document) && pageLinkTarget > 1)
+const currentDocument = toRef(props, 'document')
+const routeKey = useDocumentRouteKey(currentDocument)
+const pageLink = shallowRef(false)
+watch(routeKey, (key) => {
+  pageLink.value = key !== null && pageFromRoute(route) > 1
+}, { immediate: true })
 const embedded = computed(() => documentViewStore.embeddedPdf && !isConverted.value && !pageLink.value)
 const embed = computed({
   get: () => embedded.value,
@@ -67,7 +71,6 @@ const { t } = useI18n()
 
 const rotation = documentViewStore.computedDocumentRotation(props.document)
 const scale = ref(SCALE_FIT)
-const currentDocument = toRef(props, 'document')
 const { blurred, blurredContent } = useDocumentBlur(currentDocument)
 const pageElements = useTemplateRef('pages')
 const toolboxElement = useTemplateRef('toolbox')
@@ -136,10 +139,6 @@ function reactivateHighlight() {
 watch(pdf, () => {
   resetPageTracking()
   refreshHighlights()
-})
-
-watch(() => props.document.id, () => {
-  pageLink.value = false
 })
 
 watch(error, (value) => {
