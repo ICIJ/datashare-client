@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import omit from 'lodash/omit'
@@ -17,6 +17,7 @@ import {
   propertyLabel,
   useEntityProperties
 } from '@/composables/useEntityProperties'
+import { useEntityPropertiesFilter } from '@/composables/useEntityPropertiesFilter'
 import FormControlSearch from '@/components/Form/FormControl/FormControlSearch'
 import { ENTITY_VIEW_QUERY_KEYS } from '@/enums/entityList'
 
@@ -81,21 +82,6 @@ function edgeRow(row) {
   return { key: row.key, label, far: linkValue(row.farId), details }
 }
 
-const term = ref(props.filter)
-// Another entity starts unfiltered: a filter kept from the previous one would hide its rows.
-watch(() => props.entity.entityId, () => (term.value = ''))
-const needle = computed(() => term.value.trim().toLowerCase())
-
-const valuesText = values => values.map(value => value.text)
-
-// Everything a row shows: its label and values, and for an edge row its far end and details.
-function rowText(row) {
-  const details = (row.details ?? []).flatMap(detail => [detail.label, ...valuesText(detail.values)])
-  return [row.label, ...valuesText(row.values ?? []), row.far?.text, ...details].join(' ').toLowerCase()
-}
-
-const matches = row => !needle.value || rowText(row).includes(needle.value)
-
 // After the properties, by label; a "+ N more" line closes the rows of its label.
 const edgeRows = computed(() => {
   return (props.relations?.edgeRows ?? [])
@@ -103,14 +89,21 @@ const edgeRows = computed(() => {
     .sort((a, b) => a.label.localeCompare(b.label) || Number(!!a.leftOut) - Number(!!b.leftOut))
 })
 
-const visibleRows = computed(() => rows.value.filter(matches))
+function values(key) {
+  const raw = entityPropertyValues(props.entity, key)
+  return links.value.includes(key) ? raw.map(linkValue) : textValues(props.entity, key)
+}
 
-// A "+ N more" line shows with the rows of its label.
-const visibleEdgeRows = computed(() => {
-  const shown = edgeRows.value.filter(row => !row.leftOut && matches(row))
-  const labels = shown.map(row => row.label)
-  return edgeRows.value.filter(row => (row.leftOut ? labels.includes(row.label) : shown.includes(row)))
+const rows = computed(() => {
+  return panelProperties(props.entity).map(key => ({
+    key,
+    label: propertyLabel(props.entity.entityType, key),
+    icon: item(key).icon,
+    values: values(key)
+  }))
 })
+
+const { term, visibleRows, visibleEdgeRows, hasNoMatch } = useEntityPropertiesFilter(rows, edgeRows, () => props.entity.entityId, props.filter)
 
 // One tab stop for the rows, on the row last focused (the first by default), then the arrows, Home
 // and End move between rows, like the rows of a grid. The links inside a row stay in the tab order.
@@ -149,22 +142,6 @@ function onFilterKeydown(event) {
     focusRow(0)
   }
 }
-
-const hasNoMatch = computed(() => !!needle.value && !visibleRows.value.length && !visibleEdgeRows.value.length)
-
-function values(key) {
-  const raw = entityPropertyValues(props.entity, key)
-  return links.value.includes(key) ? raw.map(linkValue) : textValues(props.entity, key)
-}
-
-const rows = computed(() => {
-  return panelProperties(props.entity).map(key => ({
-    key,
-    label: propertyLabel(props.entity.entityType, key),
-    icon: item(key).icon,
-    values: values(key)
-  }))
-})
 </script>
 
 <template>
