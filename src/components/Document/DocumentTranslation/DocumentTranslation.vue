@@ -20,6 +20,10 @@ const props = defineProps({
   targetLanguage: {
     type: String,
     default: 'ENGLISH'
+  },
+  shareLocalSearch: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -72,6 +76,7 @@ onMounted(loadAvailableTranslations)
 <template>
   <div class="document-translation">
     <document-content
+      :share-local-search="shareLocalSearch"
       :document="document"
       :q="q"
       :target-language="selectedTargetLanguage"

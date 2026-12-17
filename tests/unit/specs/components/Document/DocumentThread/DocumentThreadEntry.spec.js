@@ -61,6 +61,12 @@ describe('DocumentThreadEntry.vue', () => {
     expect(translation.attributes('document')).toBeTruthy()
   })
 
+  it('should not share the local search term of its email with the other emails', () => {
+    const wrapper = createWrapper({ expanded: true })
+    const translation = wrapper.findComponent({ name: 'DocumentTranslation' })
+    expect(translation.props('shareLocalSearch')).toBe(false)
+  })
+
   it('should add active class when active prop is true', () => {
     const wrapper = createWrapper({ active: true })
     expect(wrapper.find('.document-thread-entry--active').exists()).toBe(true)

@@ -27,6 +27,7 @@ const { document } = useDocument()
     />
     <document-translation
       v-else
+      share-local-search
       :document="document"
       :q="q"
     />

@@ -254,6 +254,39 @@ describe('DocumentContent.vue', () => {
       })
     })
 
+    describe('with a shared local search term', () => {
+      beforeEach(() => {
+        api.searchDocument.mockImplementation(async () => ({ count: 2, offsets: [10, 15] }))
+      })
+
+      it('searches the shared term on mount', async () => {
+        const { document } = await mockDocumentContentSlice('this is a full full content')
+        documentStore.localSearchTerm = 'full'
+        const { plugins } = core
+        const wrapper = mount(DocumentContent, { props: { document, shareLocalSearch: true }, global: { plugins } })
+        await flushLocalSearch()
+        expect(wrapper.findAll('.local-search-term')).not.toHaveLength(0)
+      })
+
+      it('does not overwrite the shared term with q when it mounts again', async () => {
+        const { document } = await mockDocumentContentSlice('this is a full full content')
+        documentStore.localSearchTerm = 'full'
+        const { plugins } = core
+        const wrapper = mount(DocumentContent, { props: { document, q: '', shareLocalSearch: true }, global: { plugins } })
+        await flushLocalSearch()
+        expect(wrapper.findComponent(DocumentToolbox).props('modelValue')).toBe('full')
+        expect(documentStore.localSearchTerm).toBe('full')
+      })
+
+      it('keeps its own term when it does not share it', async () => {
+        const { document } = await mockDocumentContentSlice('this is a full full content')
+        const { plugins } = core
+        const wrapper = mount(DocumentContent, { props: { document }, global: { plugins } })
+        await wrapper.findComponent(DocumentToolbox).vm.$emit('update:modelValue', 'full')
+        expect(documentStore.localSearchTerm).toBe('')
+      })
+    })
+
     it('activates a content slice when the search resolves before the document is loaded', async () => {
       api.getStructureManifest.mockResolvedValue(null)
       api.searchDocument.mockResolvedValue({ count: 1, offsets: [0] })
