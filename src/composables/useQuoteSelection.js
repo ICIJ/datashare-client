@@ -42,10 +42,11 @@ function rangeWithinBody(range, body) {
   return losesText ? null : clamped
 }
 
-function virtualElementFor({ range, body }) {
+function virtualElementFor({ range, body, selectionRange }) {
   return {
     getBoundingClientRect: () => range.getBoundingClientRect(),
-    contextElement: body
+    contextElement: body,
+    selectionRange
   }
 }
 
@@ -76,7 +77,7 @@ export function useQuoteSelection(container) {
       return null
     }
     const normalizedQuote = normalizeQuote(range.toString())
-    return normalizedQuote ? { range, body: selected.body, quote: normalizedQuote } : null
+    return normalizedQuote ? { range, body: selected.body, selectionRange: selected.range, quote: normalizedQuote } : null
   }
 
   function hide() {
@@ -92,6 +93,10 @@ export function useQuoteSelection(container) {
     const match = readQuoteRange()
     if (!match) {
       return hide()
+    }
+    const isSameRange = match.selectionRange === reference.value?.selectionRange
+    if (isSameRange && match.quote === quote.value) {
+      return
     }
     reference.value = virtualElementFor(match)
     quote.value = match.quote
