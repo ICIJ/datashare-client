@@ -1,10 +1,12 @@
 import { shallowRef, toValue } from 'vue'
-import { useEventListener } from '@vueuse/core'
+import { useDebounceFn, useEventListener } from '@vueuse/core'
 
 import { normalizeQuote } from '@/utils/quote'
 
 const CONTAINER_SELECTOR = '.document-content'
 const BODY_SELECTOR = '.document-content__body:not(.document-content__body--no-content)'
+// Touch selections end with no pointerup, so the bar waits for the selection to stop changing.
+const TOUCH_SETTLE_DELAY = 300
 
 function currentRange() {
   const selection = window.getSelection()
@@ -54,11 +56,12 @@ function virtualElementFor({ range, body, selectionRange }) {
  * Track the text selected inside the body of one DocumentContent.
  *
  * @param {MaybeRefOrGetter<HTMLElement|null>} container - The `.document-content` root whose body scopes the selection.
- * @returns {{ quote: ShallowRef<string|null>, reference: ShallowRef<object|null> }} The normalized quote and a floating-ui virtual element on the selection.
+ * @returns {{ quote: ShallowRef<string|null>, reference: ShallowRef<object|null>, isTouch: ShallowRef<boolean> }} The normalized quote, a floating-ui virtual element on the selection, and whether the last pointer was a touch.
  */
 export function useQuoteSelection(container) {
   const quote = shallowRef(null)
   const reference = shallowRef(null)
+  const isTouch = shallowRef(false)
 
   function readSelectionInBody() {
     const range = currentRange()
@@ -111,19 +114,29 @@ export function useQuoteSelection(container) {
     }
   }
 
-  function hideWhenGone() {
+  const showWhenSettled = useDebounceFn(show, TOUCH_SETTLE_DELAY)
+
+  function onSelectionChange() {
     isDismissed = false
     if (!currentRange()) {
-      hide()
+      return hide()
+    }
+    if (isTouch.value) {
+      showWhenSettled()
     }
   }
 
+  function trackPointerType(event) {
+    isTouch.value = event.pointerType === 'touch'
+  }
+
+  useEventListener(window.document, 'pointerdown', trackPointerType)
   useEventListener(window.document, 'pointerup', show)
   useEventListener(window.document, 'keyup', show)
   useEventListener(() => (quote.value ? window.document : null), 'keydown', dismissOnEscape, { capture: true })
-  useEventListener(window.document, 'selectionchange', hideWhenGone)
+  useEventListener(window.document, 'selectionchange', onSelectionChange)
 
-  return { quote, reference }
+  return { quote, reference, isTouch }
 }
 
 export default useQuoteSelection
