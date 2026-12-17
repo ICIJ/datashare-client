@@ -545,6 +545,10 @@
     "retry": "Try again",
     "fallback": "View as plain text"
   },
+  "documentContentQuotePopover": {
+    "search": "Search in new tab",
+    "copy": "Copy quote"
+  },
   "documentViewerArchive": {
     "empty": "This archive has no extracted files.",
     "error": "The content of this archive could not be loaded.",
