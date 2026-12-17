@@ -65,15 +65,31 @@ function closestBody(node) {
   return element?.closest(BODY_SELECTOR) ?? null
 }
 
+// A triple-click on the last paragraph ends the range at offset 0 of the next
+// block, outside the body: keep it when clamping to the body loses no text.
+function rangeWithinBody(range, body) {
+  if (body.contains(range.endContainer)) {
+    return range
+  }
+  const clamped = range.cloneRange()
+  clamped.setEnd(body, body.childNodes.length)
+  const clampedQuote = normalizeQuote(clamped.toString())
+  const selectedQuote = normalizeQuote(range.toString())
+  return clampedQuote === selectedQuote ? clamped : null
+}
+
 function readQuoteRange() {
   const selection = window.getSelection()
   if (!props.container || !selection?.rangeCount || selection.isCollapsed) {
     return null
   }
-  const range = selection.getRangeAt(0)
-  const body = closestBody(range.startContainer)
-  const endBody = closestBody(range.endContainer)
-  if (!body || body !== endBody || body.closest('.document-content') !== props.container) {
+  const selected = selection.getRangeAt(0)
+  const body = closestBody(selected.startContainer)
+  if (!body || body.closest('.document-content') !== props.container) {
+    return null
+  }
+  const range = rangeWithinBody(selected, body)
+  if (!range) {
     return null
   }
   const text = range.toString()
@@ -97,6 +113,14 @@ function show() {
   quote.value = match.quote
 }
 
+function showUnlessEscape(event) {
+  if (event.key === 'Escape') {
+    quote.value = null
+    return
+  }
+  show()
+}
+
 function hideWhenGone() {
   if (!readQuoteRange()) {
     quote.value = null
@@ -104,7 +128,7 @@ function hideWhenGone() {
 }
 
 useEventListener(window.document, 'pointerup', show)
-useEventListener(window.document, 'keyup', show)
+useEventListener(window.document, 'keyup', showUnlessEscape)
 useEventListener(window.document, 'selectionchange', hideWhenGone)
 </script>
 
