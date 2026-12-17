@@ -220,6 +220,7 @@
       "error": "The entity could not be loaded.",
       "tabs": {
         "properties": "Properties and relations",
+        "documents": "Source documents",
         "metadata": "Creation details"
       },
       "sourceDocuments": {
