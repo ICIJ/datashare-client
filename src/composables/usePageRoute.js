@@ -33,6 +33,25 @@ export function pageFromRoute(route) {
 }
 
 /**
+ * A key for the document shown, available only while the route shows it.
+ *
+ * @param {import('vue').MaybeRefOrGetter<{ index: string, id: string }>} document - The document shown.
+ * @returns {() => string|null} A getter of the key, `null` while the route does not show the document.
+ */
+export function useDocumentRouteKey(document) {
+  const route = useRoute()
+
+  return () => {
+    const { index, id } = toValue(document)
+    const isOfDocument = isRouteOfDocument(route, { index, id })
+    if (!isOfDocument) {
+      return null
+    }
+    return `${index}/${id}`
+  }
+}
+
+/**
  * Keeps the page of a paginated viewer and the `page` query parameter of its document route in
  * sync: the URL page is applied once the viewer has that many pages, and the page shown is
  * written back to the URL without adding a history entry.
@@ -46,15 +65,10 @@ export function usePageRoute(page, totalPages, document) {
   const route = useRoute()
   const router = useRouter()
   const target = shallowRef(null)
+  const routeKey = useDocumentRouteKey(document)
 
-  const documentKey = () => {
-    const { index, id } = toValue(document)
-    return `${index}/${id}`
-  }
-
-  const armTarget = () => {
-    const isOfDocument = isRouteOfDocument(route, toValue(document))
-    target.value = isOfDocument ? pageFromRoute(route) : null
+  const armTarget = (key) => {
+    target.value = key === null ? null : pageFromRoute(route)
   }
 
   const jumpToTarget = () => {
@@ -65,7 +79,7 @@ export function usePageRoute(page, totalPages, document) {
   }
 
   const writePage = (value) => {
-    if (!isRouteOfDocument(route, toValue(document))) {
+    if (routeKey() === null) {
       return
     }
     let query = omit(route.query, 'page')
@@ -76,7 +90,7 @@ export function usePageRoute(page, totalPages, document) {
     router.replace({ query })
   }
 
-  watch(documentKey, armTarget, { immediate: true })
+  watch(routeKey, armTarget, { immediate: true })
   watch([target, () => toValue(totalPages)], jumpToTarget, { flush: 'post', immediate: true })
   watch(page, writePage)
 }
