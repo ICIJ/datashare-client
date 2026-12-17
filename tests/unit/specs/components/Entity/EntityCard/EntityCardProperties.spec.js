@@ -162,9 +162,9 @@ describe('EntityCardProperties.vue', () => {
     const acme = entityHit('co-1', 'Company', { ftm_name: ['Acme Holdings'] })
     const blueRiver = entityHit('co-2', 'Company', { ftm_name: ['Blue River Trading'] })
 
-    const mountJane = ({ edgeHits = [employment('job-1', 'co-1'), employment('job-2', 'co-2')], linkedHits = [address, acme, blueRiver], edgeTotals = {} } = {}) => {
+    const mountJane = ({ edgeHits = [employment('job-1', 'co-1'), employment('job-2', 'co-2')], linkedHits = [address, acme, blueRiver], edgeTotals = {}, ontology = ONTOLOGY } = {}) => {
       const core = CoreSetup.init().useAll().useRouterWithoutGuards()
-      useStructuredEntityModelStore().model = ONTOLOGY
+      useStructuredEntityModelStore().model = ontology
       const store = useEntityStore()
       store.edgeHits = edgeHits
       store.edgeTotals = edgeTotals
@@ -179,6 +179,15 @@ describe('EntityCardProperties.vue', () => {
       const rows = mountJane().findAllComponents(EntityCardLinkEntry)
       const employer = rows.find(row => row.find('.card-properties-entry__label').text() === 'Employer (Employment)')
       expect(employer.find('.entity-card-link-entry__values').text()).toBe('Acme Holdings, Blue River Trading')
+    })
+
+    // The panel names this relation the same way, so a reader sees one name for one relation.
+    it('names a reverse row after the stub property the entity holds for it', () => {
+      const { Person } = ONTOLOGY.types
+      const employers = { label: 'Employers', range: 'Employment', stub: true }
+      const ontology = { ...ONTOLOGY, types: { ...ONTOLOGY.types, Person: { ...Person, properties: { ...Person.properties, employers } } } }
+      const labels = mountJane({ ontology }).findAll('.card-properties-entry__label').map(label => label.text())
+      expect(labels).toEqual(['Address', 'Employers'])
     })
 
     it('passes the count of links the cap left out to the reverse row', () => {

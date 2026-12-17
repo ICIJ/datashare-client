@@ -6,7 +6,7 @@ import EntityCardLinkEntry from './EntityCardLinkEntry'
 import EntityCardPropertiesEntry from './EntityCardPropertiesEntry'
 import EntityCardSource from './EntityCardSource'
 
-import { entityPropertyValues, entityTypeLabel, hiddenPropertyCount, linkProperties, propertyLabel } from '@/composables/useEntityProperties'
+import { edgeRowLabel, entityPropertyValues, hiddenPropertyCount, linkProperties } from '@/composables/useEntityProperties'
 import { useEntityStore } from '@/store/modules/entity'
 
 const props = defineProps({
@@ -52,14 +52,9 @@ const linkRows = computed(() => {
     .filter(row => row.linked.length)
 })
 
-// Rows of entities linked through an edge (Jane Doe's employer): named after the far end of the
-// edge, then the edge itself, since two edges can share a far end label (a director and a member
-// of the same organization). They are not properties of the entity, so the "+ N properties" count
-// ignores them.
-function reverseRowTitle({ edgeType, property }) {
-  const farLabel = propertyLabel(edgeType, [props.entity?.model, property].join('_'))
-  return `${farLabel} (${entityTypeLabel(edgeType)})`
-}
+// Rows of entities linked through an edge (Jane Doe's employer), named as in the entity panel.
+// They are not properties of the entity, so the "+ N properties" count ignores them.
+const reverseRowTitle = ({ edgeType, property }) => edgeRowLabel(props.entity, edgeType, property)
 
 const reverseRows = computed(() => {
   return entityStore.reverseLinks(props.project, props.entity?.entityId).map(row => ({
