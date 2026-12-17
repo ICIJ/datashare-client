@@ -1,12 +1,15 @@
 import get from 'lodash/get'
 import isString from 'lodash/isString'
 import isFunction from 'lodash/isFunction'
+import isEqual from 'lodash/isEqual'
+import omit from 'lodash/omit'
 import { useAppStore } from '@/store/modules'
 import { useNProgress } from '@/composables/useNProgress'
 import { usePolicies } from '@/composables/usePolicies.js'
 import useMode from '@/composables/useMode.js'
 import { useFeatures } from '@/composables/useFeatures'
 import { errorLocation } from '@/router/errorLocation'
+import { DOCUMENT_ROUTES } from '@/composables/usePageRoute'
 
 export default (core) => {
   const { router, auth, config, i18n } = core
@@ -242,9 +245,28 @@ export default (core) => {
   }
 
   /**
+   * Whether a navigation only changes the page of the document shown, as the viewer does while the
+   * reader scrolls.
+   * @param {import('vue-router').RouteLocationNormalized} to
+   * @param {import('vue-router').RouteLocationNormalized} from
+   * @returns {boolean}
+   */
+  function isDocumentPageChange(to, from) {
+    const isDocumentRoute = DOCUMENT_ROUTES.includes(to.name)
+    const samePath = to.path === from.path
+    const toQuery = omit(to.query, 'page')
+    const fromQuery = omit(from.query, 'page')
+    const sameQuery = isEqual(toQuery, fromQuery)
+    return isDocumentRoute && samePath && sameQuery
+  }
+
+  /**
    * Starts the NProgress loading bar at the beginning of each navigation.
    */
-  function startProgress() {
+  function startProgress(to, from) {
+    if (isDocumentPageChange(to, from)) {
+      return
+    }
     const { start } = useNProgress()
     start()
   }
@@ -252,7 +274,10 @@ export default (core) => {
   /**
    * Completes the NProgress loading bar after navigation settles.
    */
-  function endProgress() {
+  function endProgress(to, from) {
+    if (isDocumentPageChange(to, from)) {
+      return
+    }
     const { done } = useNProgress()
     setTimeout(done, 200)
   }

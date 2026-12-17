@@ -15,9 +15,11 @@ vi.mock('@/api/apiInstance', () => ({
 // Mock useNProgress to avoid real NProgress timers outliving the jsdom
 // environment (see nprogress.js:98,256 — chained setTimeouts try to touch
 // `document` after test teardown and throw "document is not defined").
+const { startProgress } = vi.hoisted(() => ({ startProgress: vi.fn() }))
+
 vi.mock('@/composables/useNProgress', () => ({
   useNProgress: () => ({
-    start: vi.fn(),
+    start: startProgress,
     done: vi.fn(),
     remove: vi.fn(),
     toggle: vi.fn(),
@@ -360,6 +362,34 @@ describe('guards', () => {
       await router.push({ name: 'project.view.edit', params: { name: 'local-datashare' } })
       expect(router.currentRoute.value.name).toBe('login')
       expect(appStore.redirectAfterLogin).toContain('/local-datashare/')
+    })
+  })
+  describe('startProgress', () => {
+    const params = { index: 'local-datashare', id: 'doc-id', routing: 'root-id' }
+
+    beforeEach(async () => {
+      setCookie(process.env.VITE_DS_COOKIE_NAME, { login: 'yolo' }, JSON.stringify)
+      config.set('mode', 'LOCAL')
+      config.set('projects', ['local-datashare'])
+      shallowMount({ template: '<router-view />' }, { global: { plugins } })
+      await flushPromises()
+      await router.replace({ name: 'document-standalone', params, query: { tab: 'viewer' } })
+      startProgress.mockClear()
+    })
+
+    it('should not start the progress bar when only the page of the document changes', async () => {
+      await router.replace({ query: { tab: 'viewer', page: '2' } })
+      expect(startProgress).not.toHaveBeenCalled()
+    })
+
+    it('should start the progress bar when the tab of the document changes', async () => {
+      await router.replace({ query: { tab: 'metadata', page: '2' } })
+      expect(startProgress).toHaveBeenCalled()
+    })
+
+    it('should start the progress bar when another document opens on a page', async () => {
+      await router.replace({ name: 'document-standalone', params: { ...params, id: 'other-id' }, query: { tab: 'viewer', page: '2' } })
+      expect(startProgress).toHaveBeenCalled()
     })
   })
 })
