@@ -14,7 +14,10 @@ import { useDocumentStore } from '@/store/modules'
 const modelValue = defineModel({ type: Boolean, default: false })
 
 const props = defineProps({
-  id: {
+  /**
+   * The document to open. Not `id`: the modal store keys its modals by that name.
+   */
+  documentId: {
     type: String
   },
   routing: {
@@ -41,7 +44,7 @@ const { hide } = useModal(modalId)
 const { compact } = useCompact(documentFloatingRef, { threshold: 660 })
 const display = computed(() => compact.value ? DISPLAY.END : DISPLAY.BOTH)
 // A document opened by id must not replace the page's one
-if (props.id) {
+if (props.documentId) {
   useDocumentStore.disposable()
 }
 
@@ -71,7 +74,7 @@ onRouteUpdateNotMatch(route.name, () => hide())
     >
       <slot v-bind="{ compact }">
         <document-view
-          :id="id"
+          :id="documentId"
           :routing="routing"
           :index="index"
           :q="q"
