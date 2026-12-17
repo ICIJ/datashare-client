@@ -89,6 +89,7 @@ export function usePageRoute(page, totalPages, document) {
   const router = useRouter()
   const target = shallowRef(null)
   const routeKey = useDocumentRouteKey(document)
+  const ownPaths = new Set()
   let hasDeferredPage = false
 
   const armTarget = (key) => {
@@ -116,6 +117,8 @@ export function usePageRoute(page, totalPages, document) {
       const pageParam = String(value)
       query = { ...query, page: pageParam }
     }
+    const { fullPath } = router.resolve({ query })
+    ownPaths.add(fullPath)
     router.replace({ query })
   }
 
@@ -126,7 +129,24 @@ export function usePageRoute(page, totalPages, document) {
     }
   }
 
-  const removeAfterEach = router.afterEach(writeDeferredPage)
+  // Our own writes never move the page: a scroll already past them would snap back.
+  const isPageChangeOfDocument = (to, from, failure) => {
+    const isOwn = ownPaths.delete(to.fullPath)
+    const isOfDocument = routeKey() !== null && isRouteOfDocument(from, toValue(document))
+    const pageChanged = pageFromRoute(to) !== pageFromRoute(from)
+    return !isOwn && !failure && isOfDocument && pageChanged
+  }
+
+  const settleNavigation = (to, from, failure) => {
+    if (isPageChangeOfDocument(to, from, failure)) {
+      hasDeferredPage = false
+      armTarget(routeKey())
+      return
+    }
+    writeDeferredPage()
+  }
+
+  const removeAfterEach = router.afterEach(settleNavigation)
   onScopeDispose(removeAfterEach)
 
   watch(routeKey, armTarget, { immediate: true })
