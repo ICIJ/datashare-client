@@ -1,8 +1,9 @@
 import omit from 'lodash/omit'
-import { shallowRef, toValue, watch } from 'vue'
+import { inject, shallowRef, toValue, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 const DOCUMENT_ROUTES = ['document', 'document-standalone']
+export const DOCUMENT_VIEW_NO_ROUTE_KEY = 'documentViewNoRoute'
 
 /**
  * Whether a route shows the given document.
@@ -33,18 +34,20 @@ export function pageFromRoute(route) {
 }
 
 /**
- * A key for the document shown, available only while the route shows it.
+ * A key for the document shown, available only while the route shows it to the viewer owning
+ * that route: a viewer under a `DocumentView` with `noRoute` never owns it.
  *
  * @param {import('vue').MaybeRefOrGetter<{ index: string, id: string }>} document - The document shown.
  * @returns {() => string|null} A getter of the key, `null` while the route does not show the document.
  */
 export function useDocumentRouteKey(document) {
   const route = useRoute()
+  const noRoute = inject(DOCUMENT_VIEW_NO_ROUTE_KEY, false)
 
   return () => {
     const { index, id } = toValue(document)
     const isOfDocument = isRouteOfDocument(route, { index, id })
-    if (!isOfDocument) {
+    if (toValue(noRoute) || !isOfDocument) {
       return null
     }
     return `${index}/${id}`

@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
-import { usePageRoute } from '@/composables/usePageRoute'
+import { DOCUMENT_VIEW_NO_ROUTE_KEY, usePageRoute } from '@/composables/usePageRoute'
 
 describe('usePageRoute', () => {
   const Empty = { render: () => null }
@@ -12,14 +12,15 @@ describe('usePageRoute', () => {
     { path: '/search', name: 'search', component: Empty }
   ]
 
-  async function setup(location, { pages = 0, doc = { index: 'foo', id: 'doc' } } = {}) {
+  async function setup(location, { pages = 0, doc = { index: 'foo', id: 'doc' }, noRoute = false } = {}) {
     const router = createRouter({ history: createMemoryHistory(), routes })
     await router.push(location)
     const page = ref(1)
     const totalPages = ref(pages)
     const document = ref(doc)
     const Host = defineComponent({ setup: () => usePageRoute(page, totalPages, document), render: () => null })
-    mount(Host, { global: { plugins: [router] } })
+    const provide = { [DOCUMENT_VIEW_NO_ROUTE_KEY]: noRoute }
+    mount(Host, { global: { plugins: [router], provide } })
     await flushPromises()
     return { router, page, totalPages, document }
   }
@@ -110,5 +111,13 @@ describe('usePageRoute', () => {
     await router.push('/ds/foo/next?page=3')
     await flushPromises()
     expect(page.value).toBe(3)
+  })
+
+  it('leaves the route alone for a viewer that does not own it', async () => {
+    const { router, page } = await setup('/ds/foo/doc?page=3', { pages: 5, noRoute: true })
+    expect(page.value).toBe(1)
+    page.value = 2
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ page: '3' })
   })
 })
