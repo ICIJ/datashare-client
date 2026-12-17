@@ -76,6 +76,13 @@ const copyTooltip = computed(() => {
   return { title: t(key) }
 })
 
+const copyStatusText = computed(() => {
+  if (!copyStatus.value) {
+    return ''
+  }
+  return t(`haptic-copy.tooltip.${copyStatus.value}`)
+})
+
 function onCopySuccess() {
   copyStatus.value = 'succeed'
 }
@@ -94,11 +101,13 @@ function onCopyTooltipHide() {
     v-if="quote"
     ref="floating"
     class="document-content-quote-popover"
+    role="toolbar"
+    :aria-label="t('documentContentQuotePopover.label')"
     :style="popoverStyle"
     @mousedown.prevent
   >
     <b-button
-      v-b-tooltip.hover.top.body
+      v-b-tooltip.hover.focus.top.body
       :title="t('documentContentQuotePopover.search')"
       :aria-label="t('documentContentQuotePopover.search')"
       :variant="null"
@@ -110,7 +119,7 @@ function onCopyTooltipHide() {
       <i-ph-magnifying-glass />
     </b-button>
     <haptic-copy
-      v-b-tooltip.hover.top.body="copyTooltip"
+      v-b-tooltip.hover.focus.top.body="copyTooltip"
       html
       :text="copyHtml"
       :plain="copyPlain"
@@ -123,6 +132,10 @@ function onCopyTooltipHide() {
       @error="onCopyError"
       @hide-clipboard-tooltip="onCopyTooltipHide"
     />
+    <span
+      class="visually-hidden"
+      aria-live="polite"
+    >{{ copyStatusText }}</span>
   </div>
 </template>
 
