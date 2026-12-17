@@ -222,6 +222,10 @@
         "properties": "Properties and relations",
         "metadata": "Creation details"
       },
+      "sourceDocuments": {
+        "empty": "This entity has no source document.",
+        "error": "The source documents could not be loaded."
+      },
       "metadata": {
         "entityId": "Entity id",
         "model": "Model",
