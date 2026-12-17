@@ -1,4 +1,4 @@
-import { shallowMount } from '@vue/test-utils'
+import { flushPromises, shallowMount } from '@vue/test-utils'
 
 import esConnectionHelper from '~tests/unit/specs/utils/esConnectionHelper'
 import CoreSetup from '~tests/unit/CoreSetup'
@@ -149,6 +149,21 @@ describe('DocumentViewTabsViewer.vue', () => {
       props: { document, disabled }
     })
     expect(wrapper.vm.previewComponent).toBe('DocumentViewerTiff')
+    wrapper.unmount()
+  })
+
+  it('mounts a new viewer for the next document of the same type', async () => {
+    await letData(es).have(new IndexedDocument('first.tiff', index).withContentType('image/tiff')).commit()
+    await letData(es).have(new IndexedDocument('second.tiff', index).withContentType('image/tiff')).commit()
+    await documentStore.getDocument({ id: 'first.tiff', index })
+    const wrapper = shallowMount(DocumentViewTabsViewer, {
+      global: { plugins: core.plugins, renderStubDefaultSlot: true }
+    })
+    await flushPromises()
+    const viewer = wrapper.find('async-component-wrapper-stub').element
+    await documentStore.getDocument({ id: 'second.tiff', index })
+    await flushPromises()
+    expect(wrapper.find('async-component-wrapper-stub').element).not.toBe(viewer)
     wrapper.unmount()
   })
 
