@@ -174,9 +174,9 @@ const fetchTabComponent = tabWaitFor(async (tab) => {
 const redirectToDocumentStandalone = () => {
   if (route.name === 'document') {
     const { index, id, routing } = route.params
-    const { tab } = route.query
+    const { tab, page } = route.query
     const params = { index, id, routing }
-    const query = { tab }
+    const query = { tab, page }
     return router.replace({ name: 'document-standalone', params, query })
   }
 }
