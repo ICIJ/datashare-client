@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, markRaw, onBeforeMount, ref, useTemplateRef, watch } from 'vue'
+import { computed, inject, markRaw, onBeforeMount, provide, ref, toRef, useTemplateRef, watch } from 'vue'
 import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import matches from 'lodash/matches'
@@ -25,6 +25,7 @@ import ParentOverflow from '@/components/ParentOverflow/ParentOverflow'
 import { replaceUrlParamValue } from '@/composables/replaceUrlParamValue'
 import { useSearchNav } from '@/composables/useSearchNav'
 import { useDocument } from '@/composables/useDocument'
+import { DOCUMENT_VIEW_NO_ROUTE_KEY } from '@/composables/usePageRoute'
 import { useUrlParamWithStore } from '@/composables/useUrlParamWithStore'
 import { useAppStore, useDocumentStore } from '@/store/modules'
 import { errorLocation } from '@/router/errorLocation'
@@ -71,6 +72,8 @@ const { waitFor: tabWaitFor, loaderId: tabLoaderId } = useWait()
 const { whenSearchHasNoEntries } = useSearchNav()
 const { document, fetchDocumentOnce, loaderId } = useDocument(elementRef)
 const { t } = useI18n()
+
+provide(DOCUMENT_VIEW_NO_ROUTE_KEY, toRef(props, 'noRoute'))
 
 // Ensure legacy tab names are replaced with new ones for backward compatibility
 if (!props.noRoute) {

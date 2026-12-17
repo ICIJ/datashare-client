@@ -7,6 +7,7 @@ import DocumentToolbox from '@/components/Document/DocumentToolbox/DocumentToolb
 import DocumentViewerPdfEmbedded from '@/components/Document/DocumentViewer/DocumentViewerPdf/DocumentViewerPdfEmbedded'
 import DocumentViewerPdfDropdown from '@/components/Document/DocumentViewer/DocumentViewerPdf/DocumentViewerPdfDropdown/DocumentViewerPdfDropdown'
 import { useDocumentViewStore } from '@/store/modules/documentView'
+import { DOCUMENT_VIEW_NO_ROUTE_KEY } from '@/composables/usePageRoute'
 
 const findHighlights = vi.fn().mockResolvedValue([])
 const pdf = ref(null)
@@ -202,13 +203,18 @@ describe('DocumentViewerPdf.vue', () => {
     const threePages = [1, 2, 3].map(page => ({ page, width: 10, height: 10, ratio: 1 }))
     let core
 
-    async function mountAt(location, { embeddedPdf = false } = {}) {
+    async function mountAt(location, { embeddedPdf = false, noRoute = false } = {}) {
       core = CoreSetup.init().useAll().useRouter(routes)
       useDocumentViewStore().embeddedPdf = embeddedPdf
       await core.router.push(location)
       const wrapper = shallowMount(DocumentViewerPdf, {
         props: { document },
-        global: { plugins: core.plugins, renderStubDefaultSlot: true, stubs: { DocumentToolbox: false } }
+        global: {
+          plugins: core.plugins,
+          provide: { [DOCUMENT_VIEW_NO_ROUTE_KEY]: noRoute },
+          renderStubDefaultSlot: true,
+          stubs: { DocumentToolbox: false }
+        }
       })
       await flushPromises()
       return wrapper
@@ -296,6 +302,11 @@ describe('DocumentViewerPdf.vue', () => {
         await core.router.push('/ds/foo/other-id/root-id?page=2')
         await flushPromises()
         expect(wrapper.findComponent(DocumentViewerPdfEmbedded).exists()).toBe(false)
+      })
+
+      it('keeps the browser viewer in a viewer that does not own the route', async () => {
+        const wrapper = await mountAt('/ds/foo/doc-id/root-id?page=2', { embeddedPdf: true, noRoute: true })
+        expect(wrapper.findComponent(DocumentViewerPdfEmbedded).exists()).toBe(true)
       })
     })
   })
