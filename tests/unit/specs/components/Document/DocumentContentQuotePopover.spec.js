@@ -80,6 +80,7 @@ describe('DocumentContentQuotePopover.vue', () => {
   beforeEach(() => {
     Range.prototype.getBoundingClientRect = () => ({ x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 })
     const core = CoreSetup.init().useAll().useRouterWithoutGuards()
+    core.mergeI18MurmurMessages('en')
     plugins = core.plugins
     const built = buildContainer()
     container = built.root
@@ -137,6 +138,37 @@ describe('DocumentContentQuotePopover.vue', () => {
     expect(copy.props('plain')).toBe(quotePlain('Hello world', url))
     expect(copy.props('text')).toBe(quoteHtml('Hello world', url))
     expect(copy.props('html')).toBe(true)
+  })
+
+  it('shows one copy tooltip that turns into "Copied!" after the copy', async () => {
+    mountPopover()
+    selectNode(body.firstChild)
+    await dispatch('pointerup')
+    const copy = wrapper.findComponent(HapticCopy)
+    expect(copy.props('noTooltip')).toBe(true)
+    await copy.trigger('mouseenter')
+    await flushPromises()
+    const tooltips = () => [...window.document.querySelectorAll('.tooltip')].map(node => node.textContent)
+    expect(tooltips()).toEqual(['Search in new tab', 'Copy quote'])
+    copy.vm.$emit('success')
+    await flushPromises()
+    expect(tooltips()).toEqual(['Search in new tab', 'Copied!'])
+    copy.vm.$emit('hideClipboardTooltip')
+    await flushPromises()
+    expect(tooltips()).toEqual(['Search in new tab', 'Copy quote'])
+  })
+
+  it('turns the copy tooltip into the failure message when the copy fails', async () => {
+    mountPopover()
+    selectNode(body.firstChild)
+    await dispatch('pointerup')
+    const copy = wrapper.findComponent(HapticCopy)
+    await copy.trigger('mouseenter')
+    await flushPromises()
+    copy.vm.$emit('error', new Error('denied'))
+    await flushPromises()
+    const tooltips = [...window.document.querySelectorAll('.tooltip')].map(node => node.textContent)
+    expect(tooltips).toEqual(['Search in new tab', 'Unable to copy the text'])
   })
 
   it('ignores a selection that starts outside the body', async () => {
