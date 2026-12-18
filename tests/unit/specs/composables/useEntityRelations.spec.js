@@ -44,15 +44,26 @@ const employment = (entityId, companyId) => ({
 })
 
 // The aggregation getEdgesTo returns: per project, per end property, per entity id, per edge type.
-const edges = (hits = [], docCount = hits.length) => ({
+// With `employerHits` or `employerCount`, NK-1 also sits on the employer end; `self` is the count of
+// edges holding it on both ends.
+const typeBucket = (hits, docCount) => ({ key: 'NK-1', types: { buckets: [{ key: 'Employment', doc_count: docCount, edges: { hits: { hits } } }] } })
+const edges = (hits = [], docCount = hits.length, { employerHits = [], employerCount = employerHits.length, self = 0 } = {}) => ({
   aggregations: {
     projects: {
       buckets: [{
         key: 'flowera.entities',
-        ftm_employee: { buckets: [{ key: 'NK-1', types: { buckets: [{ key: 'Employment', doc_count: docCount, edges: { hits: { hits } } }] } }] }
+        ftm_employee: { buckets: [typeBucket(hits, docCount)] },
+        ftm_employer: { buckets: employerCount ? [typeBucket(employerHits, employerCount)] : [] },
+        selfEdges: { buckets: { Employment: { doc_count: self } } }
       }]
     }
   }
+})
+
+const selfEmployment = entityId => ({
+  _id: `ftm_${entityId}`,
+  _index: 'flowera.entities',
+  _source: { entityId, model: 'ftm', entityType: 'Employment', properties: { ftm_employee: ['NK-1'], ftm_employer: ['NK-1'] } }
 })
 
 const person = (entityId, addressId) => ({
@@ -219,6 +230,33 @@ describe('useEntityRelations', () => {
       await flushPromises()
       expect(edgeRows.value.map(row => row.edgeType)).toEqual(['Employment'])
       expect(count.value).toBe(2)
+    })
+
+    it('asks for the edges holding the entity on both ends', async () => {
+      useEntityRelations(ref('flowera'), ref(person('NK-1', 'addr-1')))
+      await flushPromises()
+      expect(fetchEdges).toHaveBeenCalledWith(expect.objectContaining({ selfOf: { entityId: 'NK-1', schemata: [{ type: 'Employment', source: 'employee', target: 'employer' }] } }))
+    })
+
+    it('counts no edge holding the entity on both ends', async () => {
+      const self = selfEmployment('emp-self')
+      fetchEdges.mockResolvedValue(edges([employment('emp-1', 'co-1'), self], 2, { employerHits: [self], self: 1 }))
+      const { count, edgeRows } = useEntityRelations(ref('flowera'), ref(person('NK-1', 'addr-1')))
+      await flushPromises()
+      // The address link and the one edge to a company, not 4.
+      expect(count.value).toBe(2)
+      expect(edgeRows.value.map(row => row.farId)).toEqual(['co-1'])
+    })
+
+    it('leaves the edges holding the entity on both ends out of "+ N more"', async () => {
+      const read = Array.from({ length: 50 }, (_, position) => employment(`emp-${position}`, 'co-1'))
+      const selves = ['emp-x', 'emp-y', 'emp-z'].map(selfEmployment)
+      fetchEdges.mockResolvedValue(edges(read, 60, { employerHits: selves, self: 3 }))
+      const { count, edgeRows } = useEntityRelations(ref('flowera'), ref(person('NK-1', 'addr-1')))
+      await flushPromises()
+      // 1 link + (60 - 3) on the employee end + (3 - 3) on the employer end.
+      expect(count.value).toBe(58)
+      expect(edgeRows.value.filter(row => row.leftOut)).toEqual([expect.objectContaining({ property: 'employer', leftOut: 7 })])
     })
 
     it('counts the edges past the cap', async () => {

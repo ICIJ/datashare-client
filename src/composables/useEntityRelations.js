@@ -5,7 +5,7 @@ import uniq from 'lodash/uniq'
 
 import { elasticsearch } from '@/api/elasticsearch'
 import { edgeSchemata, linkedEntityIds } from '@/composables/useEntityProperties'
-import { edgeEndProperties, edgeTypeBuckets, farEnd } from '@/store/modules/entity'
+import { edgeEndProperties, edgeTypeBuckets, farEnd, selfEdgeCounts } from '@/store/modules/entity'
 
 /**
  * How many edges of one type and end the panel reads. The rest are counted, not loaded.
@@ -21,18 +21,21 @@ function fetchEdges(indices, current, schemata, signal) {
   if (!schemata.length || !current?.entityId) return Promise.resolve({ aggregations: null })
   const types = schemata.map(schema => schema.type)
   const properties = edgeEndProperties(schemata)
-  return elasticsearch.getEdgesTo({ indices, entityIds: [current.entityId], types, properties, sizePerRow: MAX_EDGES_PER_ROW, signal })
+  const selfOf = { entityId: current.entityId, schemata }
+  return elasticsearch.getEdgesTo({ indices, entityIds: [current.entityId], types, properties, sizePerRow: MAX_EDGES_PER_ROW, selfOf, signal })
 }
 
-// One row per edge and far end, then one "+ N more" item per bucket the cap cut.
-function rowsOf(typeBuckets, current, schemaByType) {
-  return typeBuckets.flatMap(({ key: edgeType, doc_count: total, edges }) => {
+// One row per edge and far end, then one "+ N more" item per bucket the cap cut. An edge holding
+// the entity on both ends has no far end: no row, and no place in "+ N more".
+function rowsOf(typeBuckets, current, schemaByType, selfCount) {
+  return typeBuckets.flatMap((bucket) => {
+    const { key: edgeType, doc_count: total, edges } = bucket
     const read = edges?.hits?.hits ?? []
-    const rows = read.flatMap((edge) => {
-      const far = farEnd(edge, current.entityId, schemaByType)
-      return far ? far.ids.map(farId => ({ key: `${edge._id}/${farId}`, edgeType, property: far.property, edge, farId })) : []
+    const resolved = read.map(edge => [edge, farEnd(edge, current.entityId, schemaByType)]).filter(([, far]) => far)
+    const rows = resolved.flatMap(([edge, far]) => {
+      return far.ids.map(farId => ({ key: `${edge._id}/${farId}`, edgeType, property: far.property, edge, farId }))
     })
-    const leftOut = total - read.length
+    const leftOut = Math.max(0, total - selfCount(bucket) - resolved.length)
     const property = rows[0]?.property
     return leftOut > 0 && property ? [...rows, { key: `${edgeType}/${property}/more`, edgeType, property, leftOut }] : rows
   })
@@ -53,7 +56,10 @@ async function fetchRelations({ indices, current, schemata, signal }) {
   })
   const [linked, edgesResult] = await Promise.all([fetchEntities(indices, linkIds, signal), edgesOrNone])
   const typeBuckets = edgeTypeBuckets(edgesResult, schemaByType)
-  const rows = rowsOf(typeBuckets, current, schemaByType)
+  const selfCounts = selfEdgeCounts(edgesResult)
+  // A self-edge sits in the bucket of each of its ends, and comes out of both.
+  const selfCount = bucket => selfCounts[bucket.project]?.[bucket.key] ?? 0
+  const rows = rowsOf(typeBuckets, current, schemaByType, selfCount)
   const farIds = uniq(rows.map(row => row.farId).filter(id => id && !linkIds.includes(id)))
   let farError = null
   const far = await fetchEntities(indices, farIds, signal).catch((e) => {
@@ -63,7 +69,7 @@ async function fetchRelations({ indices, current, schemata, signal }) {
   return {
     hits: keyBy([...linked, ...far], hit => hit._source?.entityId),
     rows,
-    total: edgeError ? null : linkIds.length + sumBy(typeBuckets, 'doc_count'),
+    total: edgeError ? null : linkIds.length + sumBy(typeBuckets, bucket => bucket.doc_count - selfCount(bucket)),
     error: edgeError ?? farError
   }
 }
@@ -88,7 +94,8 @@ export function useEntityRelations(project, entity) {
   const edgeRows = shallowRef([])
   const isLoading = ref(false)
   const error = ref(null)
-  // The links plus every edge, the ones past the cap included. Null until known.
+  // The links plus every edge, the ones past the cap included, but not the edges holding the
+  // entity on both ends, which link it to nothing. Null until known.
   const total = ref(null)
   const count = readonly(total)
 
