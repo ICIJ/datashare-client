@@ -84,6 +84,19 @@ function withFilters(body, selection, facets) {
 
 const propertyField = key => `properties.${key}`
 
+function selfEdgesAggregation({ entityId, schemata }) {
+  const filters = schemata.map(({ type, source, target }) => [type, {
+    bool: {
+      filter: [
+        { term: { [ENTITY_FIELD.ENTITY_TYPE]: type } },
+        { term: { [propertyField(`ftm_${source}`)]: entityId } },
+        { term: { [propertyField(`ftm_${target}`)]: entityId } }
+      ]
+    }
+  }])
+  return { filters: { filters: Object.fromEntries(filters) } }
+}
+
 // An empty index list would search every index of the cluster, so no request is sent for it.
 function noHits() {
   return Promise.resolve({ hits: { hits: [], total: { value: 0 } } })
@@ -222,12 +235,14 @@ export function entitiesPlugin(Client) {
    * @param {string[]} [options.properties=[]] - The namespaced end properties, e.g. `ftm_employee`
    * @param {number} [options.sizePerRow=0] - How many edges to return at most for each project,
    *   entity, end property and edge type
+   * @param {Object} [options.selfOf] - `{ entityId, schemata }`: also count, per project and edge
+   *   type, the edges holding `entityId` on both of their own ends (`aggregations.projects.buckets[].selfEdges`)
    * @param {AbortSignal} [options.signal] - Aborts the request
    * @returns {Promise<Object>} The raw elasticsearch response: the edges sit in the `top_hits` of
    *   one bucket per project (`projects`), then per end property, keyed by the property, then per
    *   entity id, then per edge type (`types`)
    */
-  Client.prototype.getEdgesTo = function ({ indices = [], entityIds = [], types = [], properties = [], sizePerRow = 0, signal } = {}) {
+  Client.prototype.getEdgesTo = function ({ indices = [], entityIds = [], types = [], properties = [], sizePerRow = 0, selfOf = null, signal } = {}) {
     if (!indices.length || !entityIds.length || !types.length) {
       return Promise.resolve({ aggregations: { projects: { buckets: [] } } })
     }
@@ -246,7 +261,10 @@ export function entitiesPlugin(Client) {
       aggs: { types: byType }
     }])
     const byEnd = Object.fromEntries(endEntries)
-    const aggs = { projects: { terms: { field: '_index', size: indices.length }, aggs: byEnd } }
+    // An edge holding `selfOf.entityId` on both of its own ends sits in two end buckets but links
+    // the entity to nothing: counted per type so the panel can leave it out.
+    const self = selfOf ? { selfEdges: selfEdgesAggregation(selfOf) } : {}
+    const aggs = { projects: { terms: { field: '_index', size: indices.length }, aggs: { ...byEnd, ...self } } }
     return this._search({
       index: indices.map(entitiesIndex).join(','),
       size: 0,

@@ -560,13 +560,23 @@ export function edgeEndProperties(schemata) {
 export function edgeTypeBuckets(result, schemaByType) {
   return (result?.aggregations?.projects?.buckets ?? []).flatMap((projectBucket) => {
     return Object.entries(projectBucket)
-      .filter(([, endBucket]) => endBucket?.buckets)
+      // The self-edge count sits here too; its keyed buckets are an object, not end buckets.
+      .filter(([, endBucket]) => Array.isArray(endBucket?.buckets))
       .flatMap(([property, endBucket]) => endBucket.buckets.flatMap((idBucket) => {
         return (idBucket.types?.buckets ?? [])
           .filter(typeBucket => isEndProperty(schemaByType[typeBucket.key], property))
           .map(typeBucket => ({ ...typeBucket, project: projectBucket.key, property, entityId: idBucket.key }))
       }))
   })
+}
+
+// How many edges of each type hold the entity on both ends, per project, when `getEdgesTo` was
+// asked through `selfOf`. Empty otherwise.
+export function selfEdgeCounts(result) {
+  return Object.fromEntries((result?.aggregations?.projects?.buckets ?? []).map((projectBucket) => {
+    const byType = Object.entries(projectBucket.selfEdges?.buckets ?? {}).map(([type, bucket]) => [type, bucket.doc_count])
+    return [projectBucket.key, Object.fromEntries(byType)]
+  }))
 }
 
 function isEndProperty(schema, property) {
