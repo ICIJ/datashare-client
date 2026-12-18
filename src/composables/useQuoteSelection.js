@@ -56,7 +56,7 @@ function virtualElementFor({ range, body, selectionRange }) {
  * Track the text selected inside the body of one DocumentContent.
  *
  * @param {MaybeRefOrGetter<HTMLElement|null>} container - The `.document-content` root whose body scopes the selection.
- * @returns {{ quote: ShallowRef<string|null>, reference: ShallowRef<object|null>, isTouch: ShallowRef<boolean> }} The normalized quote, a floating-ui virtual element on the selection, and whether the last pointer was a touch.
+ * @returns {{ quote: ShallowRef<string|null>, reference: ShallowRef<object|null>, isTouch: ShallowRef<boolean> }} The normalized quote, a floating-ui virtual element on the selection, and whether the last pointer was not a mouse (touch or pen).
  */
 export function useQuoteSelection(container) {
   const quote = shallowRef(null)
@@ -127,7 +127,7 @@ export function useQuoteSelection(container) {
   }
 
   function trackPointerType(event) {
-    isTouch.value = event.pointerType === 'touch'
+    isTouch.value = event.pointerType !== 'mouse'
   }
 
   useEventListener(window.document, 'pointerdown', trackPointerType)

@@ -82,6 +82,12 @@ describe('DocumentContentQuotePopover.vue', () => {
     return new URLSearchParams(search)
   }
 
+  async function dispatchPointerdown(pointerType) {
+    const event = new PointerEvent('pointerdown', { bubbles: true, pointerType })
+    window.document.dispatchEvent(event)
+    await flushPromises()
+  }
+
   beforeEach(() => {
     Range.prototype.getBoundingClientRect = () => ({ x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 })
     const core = CoreSetup.init().useAll().useRouterWithoutGuards()
@@ -313,5 +319,17 @@ describe('DocumentContentQuotePopover.vue', () => {
     wrapper.find('a[target="_blank"]').element.focus()
     await dispatch('keydown', { key: 'Escape' })
     expect(window.document.activeElement).toBe(body)
+  })
+
+  it('shows the bar once a pen selection settles', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    mountPopover()
+    await dispatchPointerdown('pen')
+    selectNode(body.firstChild)
+    await dispatch('selectionchange')
+    await vi.advanceTimersByTimeAsync(300)
+    vi.useRealTimers()
+    await flushPromises()
+    expect(findPopover().exists()).toBe(true)
   })
 })
