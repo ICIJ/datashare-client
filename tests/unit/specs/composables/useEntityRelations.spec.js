@@ -266,5 +266,105 @@ describe('useEntityRelations', () => {
       await flushPromises()
       expect(edgeRows.value.filter(row => row.leftOut)).toEqual([expect.objectContaining({ edgeType: 'Employment', property: 'employer', leftOut: 10 })])
     })
+
+    describe('past the cap', () => {
+      let fetchMore
+
+      // Zero-padded, so the ids sort like the edges they stand for.
+      const employments = (from, to, companyId = 'co-1') => Array.from({ length: to - from }, (_, i) => employment(`emp-${String(from + i).padStart(3, '0')}`, companyId))
+      const page = hits => ({ hits: { hits } })
+      const moreRow = edgeRows => edgeRows.value.find(row => row.leftOut)
+      const edgeKeys = edgeRows => edgeRows.value.filter(row => !row.leftOut).map(row => row.key)
+
+      beforeEach(() => {
+        fetchEdges.mockImplementation(() => Promise.resolve(edges(employments(0, 50), fetchEdges.total ?? 60)))
+        fetchMore = vi.spyOn(elasticsearch, 'getEdgesOf').mockResolvedValue(page(employments(50, 60, 'co-2')))
+      })
+
+      it('keeps the end and the last edge on the "+ N more" item', async () => {
+        const { edgeRows } = useEntityRelations(ref('flowera'), ref(person('NK-1', 'addr-1')))
+        await flushPromises()
+        expect(moreRow(edgeRows)).toEqual(expect.objectContaining({ nearProperty: 'ftm_employee', after: 'emp-049', leftOut: 10, loading: false }))
+      })
+
+      it('loads the next page of a capped relation', async () => {
+        const { edgeRows, linkedHit, loadMore } = useEntityRelations(ref('flowera'), ref(person('NK-1', 'addr-1')))
+        await flushPromises()
+        await loadMore(moreRow(edgeRows))
+        expect(fetchMore).toHaveBeenCalledWith(expect.objectContaining({ index: 'flowera', entityId: 'NK-1', type: 'Employment', property: 'ftm_employee', size: 10, searchAfter: 'emp-049' }))
+        expect(edgeKeys(edgeRows)).toHaveLength(60)
+        expect(moreRow(edgeRows)).toBeUndefined()
+        expect(linkedHit('co-2')._source.entityId).toBe('co-2')
+      })
+
+      it('keeps the "+ N more" item until the last page', async () => {
+        fetchEdges.total = 130
+        fetchMore.mockResolvedValue(page(employments(50, 100)))
+        const { edgeRows, loadMore } = useEntityRelations(ref('flowera'), ref(person('NK-1', 'addr-1')))
+        await flushPromises()
+        await loadMore(moreRow(edgeRows))
+        expect(fetchMore).toHaveBeenCalledWith(expect.objectContaining({ size: 50 }))
+        expect(edgeKeys(edgeRows)).toHaveLength(100)
+        expect(moreRow(edgeRows)).toEqual(expect.objectContaining({ leftOut: 30, after: 'emp-099', loading: false }))
+        expect(edgeRows.value.at(-1)).toBe(moreRow(edgeRows))
+      })
+
+      // It links the entity to nothing: it is not one of the edges left out.
+      it('does not count an edge holding the entity on both ends as loaded', async () => {
+        fetchEdges.total = 130
+        const self = { ...employment('emp-050', 'NK-1'), _id: 'ftm_emp-050' }
+        fetchMore.mockResolvedValue(page([self, ...employments(51, 100)]))
+        const { edgeRows, loadMore } = useEntityRelations(ref('flowera'), ref(person('NK-1', 'addr-1')))
+        await flushPromises()
+        await loadMore(moreRow(edgeRows))
+        expect(edgeKeys(edgeRows)).toHaveLength(99)
+        expect(moreRow(edgeRows)).toEqual(expect.objectContaining({ leftOut: 31, after: 'emp-099' }))
+      })
+
+      it('fetches a page once on a double click', async () => {
+        const { edgeRows, loadMore } = useEntityRelations(ref('flowera'), ref(person('NK-1', 'addr-1')))
+        await flushPromises()
+        const first = loadMore(moreRow(edgeRows))
+        const second = loadMore(moreRow(edgeRows))
+        await Promise.all([first, second])
+        expect(fetchMore).toHaveBeenCalledTimes(1)
+        expect(edgeKeys(edgeRows)).toHaveLength(60)
+      })
+
+      it('drops a page that lands after another entity opens', async () => {
+        let settle
+        fetchMore.mockReturnValue(new Promise((resolve) => {
+          settle = resolve
+        }))
+        const entity = ref(person('NK-1', 'addr-1'))
+        const { edgeRows, loadMore } = useEntityRelations(ref('flowera'), entity)
+        await flushPromises()
+        const loading = loadMore(moreRow(edgeRows))
+        entity.value = person('NK-2', 'addr-2')
+        await flushPromises()
+        settle(page(employments(50, 60, 'co-2')))
+        await loading
+        await flushPromises()
+        expect(edgeKeys(edgeRows).some(key => key.startsWith('ftm_emp-05'))).toBe(false)
+      })
+
+      it('keeps the rows and the item when a page fails', async () => {
+        fetchMore.mockRejectedValue(new Error('Bad gateway'))
+        const { edgeRows, loadMore } = useEntityRelations(ref('flowera'), ref(person('NK-1', 'addr-1')))
+        await flushPromises()
+        await expect(loadMore(moreRow(edgeRows))).rejects.toThrow('Bad gateway')
+        expect(edgeKeys(edgeRows)).toHaveLength(50)
+        expect(moreRow(edgeRows)).toEqual(expect.objectContaining({ leftOut: 10, loading: false }))
+      })
+
+      it('does not fetch a far end already resolved', async () => {
+        fetchMore.mockResolvedValue(page(employments(50, 60, 'co-1')))
+        const { edgeRows, loadMore } = useEntityRelations(ref('flowera'), ref(person('NK-1', 'addr-1')))
+        await flushPromises()
+        fetch.mockClear()
+        await loadMore(moreRow(edgeRows))
+        expect(fetch).not.toHaveBeenCalled()
+      })
+    })
   })
 })
