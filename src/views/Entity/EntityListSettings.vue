@@ -3,6 +3,10 @@ import noop from 'lodash/noop'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import IPhList from '~icons/ph/list'
+import IPhDotsNine from '~icons/ph/dots-nine'
+import IPhTable from '~icons/ph/table'
+
 import PageSettings from '@/components/PageSettings/PageSettings'
 import PageSettingsSection from '@/components/PageSettings/PageSettingsSection'
 import { useEntityProperties } from '@/composables/useEntityProperties'
@@ -11,6 +15,7 @@ import { useUrlParamsWithStore } from '@/composables/useUrlParamsWithStore'
 import { useUrlPageParam } from '@/composables/useUrlPageParam'
 import { useViewSettings, INPUT_RADIO } from '@/composables/useViewSettings'
 import { ENTITY_LIST_ROUTE, ENTITY_LIST_VIEW as VIEW } from '@/enums/entityList'
+import { LAYOUTS } from '@/enums/layouts'
 import { PAGE_SIZE_OPTIONS } from '@/enums/pageSizes'
 import { useAppStore } from '@/store/modules'
 import { parsePageSize } from '@/utils/pageSize'
@@ -18,7 +23,7 @@ import { parsePageSize } from '@/utils/pageSize'
 const { t } = useI18n()
 const appStore = useAppStore()
 const { sortByOptions } = useEntityProperties()
-const { perPageLabel } = useViewSettings()
+const { perPageLabel, tLayout } = useViewSettings()
 
 // Every binding below targets `entity.list`, like search's settings target `search`: a new sort or
 // page size is a new list, so it closes an open entity in one navigation, and the panel (which
@@ -33,6 +38,23 @@ const page = useUrlPageParam({ to: ENTITY_LIST_ROUTE })
 function resetPage() {
   page.value = 1
 }
+
+// A layout shows the same list differently: it is not a new list, so it keeps the page and the
+// open entity, and lives in the settings only, as search's does.
+const layout = ref({
+  label: tLayout.label,
+  type: INPUT_RADIO,
+  open: true,
+  modelValue: computed({
+    get: () => appStore.getSettings(VIEW, 'layout'),
+    set: layout => appStore.setSettings(VIEW, { layout })
+  }),
+  options: [
+    { value: LAYOUTS.LIST, text: tLayout.list, icon: IPhList },
+    { value: LAYOUTS.GRID, text: tLayout.grid, icon: IPhDotsNine },
+    { value: LAYOUTS.TABLE, text: tLayout.table, icon: IPhTable }
+  ]
+})
 
 const sortBy = ref({
   label: computed(() => t('viewSettings.sortBy.label')),
@@ -95,6 +117,14 @@ function reset() {
     route="entity.list"
     @reset="reset"
   >
+    <page-settings-section
+      v-model="layout.modelValue"
+      v-model:open="layout.open"
+      class="entity-list-settings__section entity-list-settings__section--layout"
+      :type="layout.type"
+      :options="layout.options"
+      :label="layout.label"
+    />
     <page-settings-section
       v-model="sortBy.modelValue"
       v-model:open="sortBy.open"
