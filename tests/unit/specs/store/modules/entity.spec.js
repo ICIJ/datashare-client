@@ -1,6 +1,6 @@
 import { setActivePinia, createPinia } from 'pinia'
 
-import { UnknownEntityFilterTypeError, useEntityStore } from '@/store/modules/entity'
+import { UnknownEntityFilterTypeError, edgeTypeBuckets, selfEdgeCounts, useEntityStore } from '@/store/modules/entity'
 import { elasticsearch } from '@/api/elasticsearch'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 
@@ -984,5 +984,20 @@ describe('useEntityStore addFilter and removeFilter', () => {
     expect(store.excludeFilters).not.toContain('country')
     expect(store.contextualizeFilters).not.toContain('country')
     expect(store.facets).not.toHaveProperty('country')
+  })
+})
+
+describe('edge buckets', () => {
+  const schemaByType = { Employment: { type: 'Employment', source: 'employee', target: 'employer' } }
+
+  it('skips the self-edge count when reading the type buckets', () => {
+    const result = { aggregations: { projects: { buckets: [{ key: 'flowera.entities', selfEdges: { buckets: { Employment: { doc_count: 1 } } }, ftm_employee: { buckets: [] } }] } } }
+    expect(edgeTypeBuckets(result, schemaByType)).toEqual([])
+  })
+
+  it('reads the self-edge count per project and type', () => {
+    const result = { aggregations: { projects: { buckets: [{ key: 'flowera.entities', selfEdges: { buckets: { Employment: { doc_count: 2 } } } }] } } }
+    expect(selfEdgeCounts(result)).toEqual({ 'flowera.entities': { Employment: 2 } })
+    expect(selfEdgeCounts({})).toEqual({})
   })
 })

@@ -380,6 +380,20 @@ describe('getEdgesTo', () => {
     expect(lastCall().index).toBe('banana-papers.entities,flowera.entities')
   })
 
+  it('counts the edges holding an entity on both ends when asked', async () => {
+    await edgesTo({ selfOf: { entityId: 'NK-1', schemata: [{ type: 'Employment', source: 'employee', target: 'employer' }] } })
+    expect(lastCall().body.aggs.projects.aggs.selfEdges.filters.filters.Employment.bool.filter).toEqual([
+      { term: { entityType: 'Employment' } },
+      { term: { 'properties.ftm_employee': 'NK-1' } },
+      { term: { 'properties.ftm_employer': 'NK-1' } }
+    ])
+  })
+
+  it('counts no self-edge unless asked', async () => {
+    await edgesTo()
+    expect(lastCall().body.aggs.projects.aggs).not.toHaveProperty('selfEdges')
+  })
+
   it('keeps only edge schemata', async () => {
     await edgesTo()
     expect(lastCall().body.query.bool.filter[0].terms.entityType).toEqual(['Employment', 'Ownership'])
