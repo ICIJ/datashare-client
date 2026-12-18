@@ -82,6 +82,19 @@ describe('DocumentContentQuotePopover.vue', () => {
     return new URLSearchParams(search)
   }
 
+  function mockSelectionRect({ top, left }) {
+    const width = 50
+    const height = 20
+    const rect = { x: left, y: top, top, left, right: left + width, bottom: top + height, width, height }
+    Range.prototype.getBoundingClientRect = () => rect
+  }
+
+  // jsdom has a 0x0 viewport, where floating-ui sees every selection as scrolled out of view.
+  function mockViewport() {
+    vi.spyOn(window.document.documentElement, 'clientWidth', 'get').mockReturnValue(1024)
+    vi.spyOn(window.document.documentElement, 'clientHeight', 'get').mockReturnValue(768)
+  }
+
   async function dispatchPointerdown(pointerType) {
     const event = new PointerEvent('pointerdown', { bubbles: true, pointerType })
     window.document.dispatchEvent(event)
@@ -89,7 +102,8 @@ describe('DocumentContentQuotePopover.vue', () => {
   }
 
   beforeEach(() => {
-    Range.prototype.getBoundingClientRect = () => ({ x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 })
+    mockSelectionRect({ top: 100, left: 100 })
+    mockViewport()
     const core = CoreSetup.init().useAll().useRouterWithoutGuards()
     core.mergeI18MurmurMessages('en')
     plugins = core.plugins
@@ -106,6 +120,7 @@ describe('DocumentContentQuotePopover.vue', () => {
     window.getSelection().removeAllRanges()
     window.document.body.innerHTML = ''
     delete Range.prototype.getBoundingClientRect
+    vi.restoreAllMocks()
   })
 
   it('shows the bar when a selection ends inside the body', async () => {
@@ -331,5 +346,17 @@ describe('DocumentContentQuotePopover.vue', () => {
     vi.useRealTimers()
     await flushPromises()
     expect(findPopover().exists()).toBe(true)
+  })
+
+  it('lets Escape through while the selection is scrolled out of view', async () => {
+    mockSelectionRect({ top: -500, left: 100 })
+    const windowKeydown = vi.fn()
+    window.addEventListener('keydown', windowKeydown)
+    mountPopover()
+    selectNode(body.firstChild)
+    await dispatch('pointerup')
+    await dispatch('keydown', { key: 'Escape' })
+    window.removeEventListener('keydown', windowKeydown)
+    expect(windowKeydown).toHaveBeenCalled()
   })
 })

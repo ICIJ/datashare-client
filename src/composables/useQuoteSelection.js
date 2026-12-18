@@ -56,9 +56,11 @@ function virtualElementFor({ range, body, selectionRange }) {
  * Track the text selected inside the body of one DocumentContent.
  *
  * @param {MaybeRefOrGetter<HTMLElement|null>} container - The `.document-content` root whose body scopes the selection.
+ * @param {object} [options]
+ * @param {MaybeRefOrGetter<boolean>} [options.isVisible=true] - Whether the bar is really on screen. Escape is only caught while it is.
  * @returns {{ quote: ShallowRef<string|null>, reference: ShallowRef<object|null>, isTouch: ShallowRef<boolean> }} The normalized quote, a floating-ui virtual element on the selection, and whether the last pointer was not a mouse (touch or pen).
  */
-export function useQuoteSelection(container) {
+export function useQuoteSelection(container, { isVisible = true } = {}) {
   const quote = shallowRef(null)
   const reference = shallowRef(null)
   const isTouch = shallowRef(false)
@@ -130,10 +132,12 @@ export function useQuoteSelection(container) {
     isTouch.value = event.pointerType !== 'mouse'
   }
 
+  const escapeTarget = () => (quote.value && toValue(isVisible) ? window.document : null)
+
   useEventListener(window.document, 'pointerdown', trackPointerType)
   useEventListener(window.document, 'pointerup', show)
   useEventListener(window.document, 'keyup', show)
-  useEventListener(() => (quote.value ? window.document : null), 'keydown', dismissOnEscape, { capture: true })
+  useEventListener(escapeTarget, 'keydown', dismissOnEscape, { capture: true })
   useEventListener(window.document, 'selectionchange', onSelectionChange)
 
   return { quote, reference, isTouch }
