@@ -215,6 +215,13 @@
       "project": "crwdns10979:0crwdne10979:0",
       "search": "crwdns10981:0crwdne10981:0"
     },
+    "table": {
+      "name": "crwdns11005:0crwdne11005:0",
+      "type": "crwdns11007:0crwdne11007:0",
+      "project": "crwdns11009:0crwdne11009:0",
+      "sourceDocuments": "crwdns11011:0crwdne11011:0",
+      "properties": "crwdns11013:0crwdne11013:0"
+    },
     "view": {
       "notFound": "crwdns10945:0crwdne10945:0",
       "error": "crwdns10947:0crwdne10947:0",
@@ -564,6 +571,11 @@
     "error": "crwdns10525:0crwdne10525:0",
     "retry": "crwdns10527:0crwdne10527:0",
     "fallback": "crwdns10529:0crwdne10529:0"
+  },
+  "documentContentQuotePopover": {
+    "label": "crwdns11015:0crwdne11015:0",
+    "search": "crwdns11017:0crwdne11017:0",
+    "copy": "crwdns11019:0crwdne11019:0"
   },
   "documentViewerArchive": {
     "empty": "crwdns10765:0crwdne10765:0",
