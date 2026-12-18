@@ -142,7 +142,7 @@ export function usePageRoute(page, totalPages, document) {
   const settleNavigation = (to, from, failure) => {
     if (isPageChangeOfDocument(to, from, failure)) {
       hasDeferredPage = false
-      armTarget(routeKey())
+      target.value = pageFromRoute(to) ?? 1
       return
     }
     writeDeferredPage()
