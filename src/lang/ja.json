@@ -244,6 +244,8 @@
       "next": "Next entity",
       "navigationError": "The page of that entity could not be loaded.",
       "relationsError": "The relations of this entity could not be loaded.",
+      "moreRelations": "Show {n} of {left} more",
+      "moreRelationsUnfiltered": "Show {n} of {left} more, not filtered",
       "filter": "Filter properties and relations",
       "noMatch": "No property or relation matches your filter"
     }
