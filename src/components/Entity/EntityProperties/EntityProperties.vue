@@ -12,6 +12,7 @@ import {
   edgeRowLabel,
   entityCaption,
   entityPropertyValues,
+  entityTypeFamily,
   linkProperties,
   panelProperties,
   propertyLabel,
@@ -71,6 +72,13 @@ function linkValue(entityId) {
 
 const links = computed(() => linkProperties(props.entity))
 
+// A link row takes the family icon of its target, as on the cards: its first resolved one, since
+// a property's range is one schema and its entities share a family.
+function linkIcon(entityIds) {
+  const hit = entityIds.map(entityId => props.relations?.linkedHit(entityId)).find(Boolean)
+  return hit ? entityTypeFamily(hit._source.model, hit._source.entityType).icon : undefined
+}
+
 const textValues = (source, key) => entityPropertyValues(source, key).map(text => ({ text }))
 
 function edgeRow(row) {
@@ -80,7 +88,7 @@ function edgeRow(row) {
   }
   const edge = row.edge._source
   const details = edgeDetails(edge).map(key => ({ label: propertyLabel(edge.entityType, key), values: textValues(edge, key) }))
-  return { key: row.key, label, far: linkValue(row.farId), details }
+  return { key: row.key, label, icon: linkIcon([row.farId]), far: linkValue(row.farId), details }
 }
 
 // After the properties, by label; a "+ N more" line closes the rows of its label.
@@ -90,19 +98,16 @@ const edgeRows = computed(() => {
     .sort((a, b) => a.label.localeCompare(b.label) || Number(!!a.leftOut) - Number(!!b.leftOut))
 })
 
-function values(key) {
+function propertyRow(key) {
+  const label = propertyLabel(props.entity.entityType, key)
+  if (!links.value.includes(key)) {
+    return { key, label, icon: item(key).icon, values: textValues(props.entity, key) }
+  }
   const raw = entityPropertyValues(props.entity, key)
-  return links.value.includes(key) ? raw.map(linkValue) : textValues(props.entity, key)
+  return { key, label, icon: linkIcon(raw) ?? item(key).icon, values: raw.map(linkValue) }
 }
 
-const rows = computed(() => {
-  return panelProperties(props.entity).map(key => ({
-    key,
-    label: propertyLabel(props.entity.entityType, key),
-    icon: item(key).icon,
-    values: values(key)
-  }))
-})
+const rows = computed(() => panelProperties(props.entity).map(propertyRow))
 
 const { term, visibleRows, visibleEdgeRows, hasNoMatch } = useEntityPropertiesFilter(rows, edgeRows, () => props.entity.entityId, props.filter)
 
@@ -173,6 +178,7 @@ function onFilterKeydown(event) {
       <entity-properties-edge
         v-else
         :label="row.label"
+        :icon="row.icon"
         :far="row.far"
         :tabindex="tabindex(row.key)"
         :details="row.details"
