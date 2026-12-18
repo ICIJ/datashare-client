@@ -49,6 +49,7 @@ export const useAppStore = defineStore(
           groupedContentTypeView: false
         },
         entityList: {
+          layout: LAYOUTS.LIST,
           orderBy: ['_score', 'desc'],
           perPage: '25'
         },

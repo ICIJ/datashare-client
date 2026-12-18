@@ -29,20 +29,23 @@ const settleUrl = async () => {
 const sectionLabels = wrapper =>
   wrapper.findAllComponents(PageSettingsSection).map(s => s.props('label'))
 
+const section = (wrapper, name) =>
+  wrapper.findAllComponents(PageSettingsSection).find(s => s.classes(`entity-list-settings__section--${name}`))
+
 describe('EntityListSettings.vue', () => {
   beforeEach(() => setActivePinia(createPinia()))
 
-  it('offers a sort section and a per-page section', () => {
-    expect(sectionLabels(mountSettings())).toHaveLength(2)
+  it('offers a layout, a sort and a per-page section', () => {
+    expect(sectionLabels(mountSettings())).toHaveLength(3)
   })
 
   it('labels the per-page section with the entities wording', () => {
-    const [, perPage] = mountSettings().findAllComponents(PageSettingsSection)
+    const perPage = section(mountSettings(), 'per-page')
     expect(perPage.text()).toContain('Entities per page')
   })
 
   it('offers relevance and entity id as the only sort options', () => {
-    const [sort] = mountSettings().findAllComponents(PageSettingsSection)
+    const sort = section(mountSettings(), 'sort-by')
     const keys = [...new Set(sort.props('options').map(({ value: [key] }) => key))]
     expect(keys).toEqual(['_score', 'entityId'])
   })
@@ -50,18 +53,44 @@ describe('EntityListSettings.vue', () => {
   // The entity id is an opaque hash, not a name: labelling its sort "Name" promised an
   // alphabetical order the list never had.
   it('labels the entity id sort after the entity id, not the name', () => {
-    const [sort] = mountSettings().findAllComponents(PageSettingsSection)
+    const sort = section(mountSettings(), 'sort-by')
     const texts = sort.props('options').filter(({ value: [key] }) => key === 'entityId').map(({ text }) => toValue(text))
     expect(texts.join(' ')).toContain('Entity ID')
     expect(texts.join(' ')).not.toContain('Name')
   })
 
-  // Layout arrives with ICIJ/datashare#2508; the property picker was removed by the decision that
-  // a card shows its own schema's featured properties.
-  it('offers no layout section and no property picker', () => {
+  // The property picker was removed by the decision that a card shows its own schema's featured
+  // properties.
+  it('offers no property picker', () => {
     const labels = sectionLabels(mountSettings()).join(' ').toLowerCase()
-    expect(labels).not.toContain('layout')
     expect(labels).not.toContain('propert')
+  })
+
+  it('offers the list, grid and table layouts', () => {
+    const layout = section(mountSettings(), 'layout')
+    expect(layout.props('options').map(({ value }) => value)).toEqual(['list', 'grid', 'table'])
+  })
+
+  it('writes the chosen layout into the entityList settings', async () => {
+    const layout = section(mountSettings(), 'layout')
+    await layout.vm.$emit('update:modelValue', 'table')
+    expect(useAppStore().getSettings('entityList', 'layout')).toBe('table')
+  })
+
+  // A layout shows the same list differently: unlike the sort or the page size, it is not a new list.
+  it('does not change the page when the layout changes', async () => {
+    const wrapper = mountSettings()
+    await wrapper.vm.$router.push({ name: 'entity.list', query: { page: '3' } })
+    await section(wrapper, 'layout').vm.$emit('update:modelValue', 'grid')
+    await settleUrl()
+    expect(wrapper.vm.$route.query.page).toBe('3')
+  })
+
+  it('goes back to the list layout on reset', async () => {
+    const wrapper = mountSettings()
+    await section(wrapper, 'layout').vm.$emit('update:modelValue', 'grid')
+    await wrapper.findComponent(PageSettings).vm.$emit('reset')
+    expect(useAppStore().getSettings('entityList', 'layout')).toBe('list')
   })
 
   // On page 3 of 25, switching to 100 per page would otherwise leave the offset at 50: the list
@@ -70,7 +99,7 @@ describe('EntityListSettings.vue', () => {
   it('returns to the first page when the page size changes', async () => {
     const wrapper = mountSettings()
     await wrapper.vm.$router.push({ name: 'entity.list', query: { page: '3' } })
-    const perPage = wrapper.findAllComponents(PageSettingsSection).at(1)
+    const perPage = section(wrapper, 'per-page')
     await perPage.vm.$emit('update:modelValue', 100)
     await settleUrl()
     expect(Number(wrapper.vm.$route.query.page ?? 1)).toBe(1)
@@ -79,7 +108,7 @@ describe('EntityListSettings.vue', () => {
   it('returns to the first page when the sort changes', async () => {
     const wrapper = mountSettings()
     await wrapper.vm.$router.push({ name: 'entity.list', query: { page: '3' } })
-    const [sort] = wrapper.findAllComponents(PageSettingsSection)
+    const sort = section(wrapper, 'sort-by')
     await sort.vm.$emit('update:modelValue', ['entityId', 'asc'])
     await settleUrl()
     expect(Number(wrapper.vm.$route.query.page ?? 1)).toBe(1)
@@ -109,7 +138,7 @@ describe('EntityListSettings.vue', () => {
 
   it('writes the chosen page size into the entityList settings', async () => {
     const wrapper = mountSettings()
-    const perPage = wrapper.findAllComponents(PageSettingsSection).at(1)
+    const perPage = section(wrapper, 'per-page')
     await perPage.vm.$emit('update:modelValue', 50)
     expect(useAppStore().getSettings('entityList', 'perPage')).toBe(50)
   })
@@ -118,7 +147,7 @@ describe('EntityListSettings.vue', () => {
     const wrapper = mountSettings()
     await wrapper.vm.$router.push({ name: 'entity.list', query: { perPage: 'abc' } })
     await flushPromises()
-    const perPage = wrapper.findAllComponents(PageSettingsSection).at(1)
+    const perPage = section(wrapper, 'per-page')
     expect(toValue(perPage.props('modelValue'))).toBe(25)
   }, 30000)
 
@@ -128,7 +157,7 @@ describe('EntityListSettings.vue', () => {
     const hide = vi.fn()
     const wrapper = mountSettings({ hide })
     await wrapper.vm.$router.push({ name: 'entity.view', params: { project: 'banana-papers', id: 'ftm_NK-1' } })
-    const perPage = wrapper.findAllComponents(PageSettingsSection).at(1)
+    const perPage = section(wrapper, 'per-page')
     await perPage.vm.$emit('update:modelValue', 50)
     await settleUrl()
     expect(wrapper.vm.$route.name).toBe('entity.list')
@@ -139,7 +168,7 @@ describe('EntityListSettings.vue', () => {
   it('returns to the list when the sort changes with an entity open', async () => {
     const wrapper = mountSettings()
     await wrapper.vm.$router.push({ name: 'entity.view', params: { project: 'banana-papers', id: 'ftm_NK-1' } })
-    const [sort] = wrapper.findAllComponents(PageSettingsSection)
+    const sort = section(wrapper, 'sort-by')
     await sort.vm.$emit('update:modelValue', ['entityId', 'asc'])
     await settleUrl()
     expect(wrapper.vm.$route.name).toBe('entity.list')
