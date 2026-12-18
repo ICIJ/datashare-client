@@ -89,7 +89,7 @@ export function trackPendingNavigation(router) {
  * written back to the URL without adding a history entry.
  *
  * @param {import('vue').Ref<number>} page - The page shown by the viewer.
- * @param {import('vue').MaybeRefOrGetter<number>} totalPages - The number of pages of the viewer.
+ * @param {import('vue').MaybeRefOrGetter<number>} totalPages - The number of pages of the viewer, `0` until that number is final.
  * @param {import('vue').MaybeRefOrGetter<{ index: string, id: string }>} document - The document shown.
  * @returns {void}
  */
@@ -105,13 +105,17 @@ export function usePageRoute(page, totalPages, document) {
     target.value = key === null ? null : pageFromRoute(route)
   }
 
+  // A page beyond the end, from an old link or a re-converted document, lands on the last page.
   const jumpToTarget = () => {
-    if (target.value !== null && toValue(totalPages) >= target.value) {
-      if (page.value !== target.value) {
-        page.value = target.value
-      }
-      target.value = null
+    const total = toValue(totalPages)
+    if (target.value === null || total === 0) {
+      return
     }
+    const value = Math.min(target.value, total)
+    if (page.value !== value) {
+      page.value = value
+    }
+    target.value = null
   }
 
   const writePage = (value) => {
@@ -160,8 +164,8 @@ export function usePageRoute(page, totalPages, document) {
   const removeAfterEach = router.afterEach(settleNavigation)
   onScopeDispose(removeAfterEach)
 
-  watch(routeKey, armTarget, { immediate: true })
-  watch([target, () => toValue(totalPages)], jumpToTarget, { flush: 'post', immediate: true })
   const writePageOnceSettled = useDebounceFn(writePage, PAGE_WRITE_DELAY)
   watch(page, writePageOnceSettled)
+  watch(routeKey, armTarget, { immediate: true })
+  watch([target, () => toValue(totalPages)], jumpToTarget, { flush: 'post', immediate: true })
 }
