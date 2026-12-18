@@ -219,7 +219,13 @@
       "notFound": "This entity cannot be found.",
       "error": "The entity could not be loaded.",
       "tabs": {
-        "metadata": "Metadata"
+        "properties": "Properties and relations",
+        "documents": "Source documents",
+        "metadata": "Creation details"
+      },
+      "sourceDocuments": {
+        "empty": "This entity has no source document.",
+        "error": "The source documents could not be loaded."
       },
       "metadata": {
         "entityId": "Entity id",
@@ -229,7 +235,10 @@
       },
       "previous": "Previous entity",
       "next": "Next entity",
-      "navigationError": "The page of that entity could not be loaded."
+      "navigationError": "The page of that entity could not be loaded.",
+      "relationsError": "The relations of this entity could not be loaded.",
+      "filter": "Filter properties and relations",
+      "noMatch": "No property or relation matches your filter"
     }
   },
   "entityCard": {
@@ -1715,7 +1724,10 @@
     "activateSearchBar": "文書内を探す",
     "deactivateSearchBar": "ドキュメント検索を終了",
     "findPreviousOccurrence": "検索結果のうち直前の語に移動",
-    "findNextOccurrence": "検索結果のうち次の語に移動"
+    "findNextOccurrence": "検索結果のうち次の語に移動",
+    "goToPreviousEntityTab": "Go to previous entity tab",
+    "goToNextEntityTab": "Go to next entity tab",
+    "backToEntities": "Go back to the entities"
   },
   "settings": {
     "layout": {
