@@ -4,6 +4,9 @@ import CoreSetup from '~tests/unit/CoreSetup'
 import EntityProperties from '@/components/Entity/EntityProperties/EntityProperties'
 import EntityPropertiesEdge from '@/components/Entity/EntityProperties/EntityPropertiesEdge'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
+import IPhMapPin from '~icons/ph/map-pin'
+import IPhBuildings from '~icons/ph/buildings'
+import IPhTag from '~icons/ph/tag'
 
 const ONTOLOGY = {
   types: {
@@ -18,7 +21,7 @@ const ONTOLOGY = {
         employers: { label: 'Employers', range: 'Employment', stub: true }
       }
     },
-    Company: { name: 'Company', label: 'Company', caption: ['name'], properties: { name: { label: 'Name', range: null, stub: false } } },
+    Company: { name: 'Company', label: 'Company', ancestors: ['Company'], caption: ['name'], properties: { name: { label: 'Name', range: null, stub: false } } },
     Employment: {
       name: 'Employment',
       label: 'Employment',
@@ -32,7 +35,7 @@ const ONTOLOGY = {
         startDate: { label: 'Start date', range: null, stub: false }
       }
     },
-    Address: { name: 'Address', label: 'Address', caption: ['city'], properties: { city: { label: 'City', range: null, stub: false } } }
+    Address: { name: 'Address', label: 'Address', ancestors: ['Address'], caption: ['city'], properties: { city: { label: 'City', range: null, stub: false } } }
   }
 }
 
@@ -92,6 +95,18 @@ describe('EntityProperties.vue', () => {
       expect(wrapper.findComponent({ name: 'RouterLink' }).props('to').query).toEqual({ 'q': 'jane', 'f[type]': 'Person' })
     })
 
+    it('shows the icon of the family of its target', () => {
+      const wrapper = mountProperties({ entity: linked, relations: relations([address('addr-1', 'Greenville')]) })
+      const row = wrapper.findAllComponents({ name: 'EntityPropertiesEntry' }).find(entry => entry.props('label') === 'Address')
+      expect(row.props('icon')).toBe(IPhMapPin)
+    })
+
+    it('keeps the property icon while no target is resolved', () => {
+      const wrapper = mountProperties({ entity: linked, relations: relations([]) })
+      const row = wrapper.findAllComponents({ name: 'EntityPropertiesEntry' }).find(entry => entry.props('label') === 'Address')
+      expect(row.props('icon')).toBe(IPhTag)
+    })
+
     it('shows a link without a target as its id', () => {
       const wrapper = mountProperties({ entity: linked, relations: relations([address('addr-1', 'Greenville')]) })
       expect(wrapper.find('.entity-properties-entry__values').text()).not.toBe('')
@@ -138,6 +153,11 @@ describe('EntityProperties.vue', () => {
         { label: 'Role', values: [{ text: 'Director' }] },
         { label: 'Start date', values: [{ text: '2019-03' }] }
       ])
+    })
+
+    it('shows the icon of the family of the employer', () => {
+      const edge = mountProperties({ relations: relations([acme], { edgeRows }) }).findComponent(EntityPropertiesEdge)
+      expect(edge.props('icon')).toBe(IPhBuildings)
     })
 
     it('says how many edges were left out', () => {
