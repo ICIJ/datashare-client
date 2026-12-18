@@ -33,6 +33,12 @@ const props = defineProps({
   project: {
     type: String,
     required: true
+  },
+  /**
+   * Leaves the source document out, for a layout that shows it elsewhere (the table has a column).
+   */
+  noSource: {
+    type: Boolean
   }
 })
 
@@ -101,6 +107,7 @@ const hasHidden = computed(() => hiddenCount.value > 0)
       {{ t('entityCard.moreProperties', { n: hiddenCount }, hiddenCount) }}
     </p>
     <entity-card-source
+      v-if="!noSource"
       :entity="entity"
       :index="index"
     />
