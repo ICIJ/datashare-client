@@ -152,7 +152,7 @@ describe('DocumentViewerDocx.vue', () => {
     wrapper.findComponent(DismissableContentWarningToggler).vm.$emit('update:modelValue', false)
     await flushPromises()
     expect(toolbox.props('page')).toBe(2)
-    expect(core.router.currentRoute.value.query).toEqual({ page: '2' })
+    expect(core.router.currentRoute.value.query).toEqual({ tab: 'viewer', page: '2' })
   })
 
   it('opens at the page of the URL once a document rendered behind its warning is split', async () => {
@@ -176,7 +176,7 @@ describe('DocumentViewerDocx.vue', () => {
     wrapper.findComponent(DismissableContentWarningToggler).vm.$emit('update:modelValue', false)
     await flushPromises()
     expect(wrapper.findComponent(DocumentToolbox).props('page')).toBe(2)
-    expect(core.router.currentRoute.value.query).toEqual({ page: '2' })
+    expect(core.router.currentRoute.value.query).toEqual({ tab: 'viewer', page: '2' })
   })
 
   it('counts one page when nothing was rendered', async () => {

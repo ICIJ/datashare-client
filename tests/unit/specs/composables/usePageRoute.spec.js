@@ -59,6 +59,13 @@ describe('usePageRoute', () => {
     expect(push).not.toHaveBeenCalled()
   })
 
+  it('writes the viewer tab next to the page', async () => {
+    const { router, page } = await setup('/ds/foo/doc', { pages: 5 })
+    page.value = 4
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ tab: 'viewer', page: '4' })
+  })
+
   it('removes the page from the URL on page 1', async () => {
     const { router, page } = await setup('/ds/foo/doc?tab=viewer&page=3', { pages: 5 })
     page.value = 1
@@ -140,7 +147,7 @@ describe('usePageRoute', () => {
     }
     await flushPromises()
     expect(page.value).toBe(5)
-    expect(router.currentRoute.value.query).toEqual({ page: '5' })
+    expect(router.currentRoute.value.query).toEqual({ tab: 'viewer', page: '5' })
   })
 
   describe('while a navigation waits on a guard', () => {

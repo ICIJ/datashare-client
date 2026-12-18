@@ -117,7 +117,7 @@ export function usePageRoute(page, totalPages, document) {
     let query = omit(route.query, 'page')
     if (value > 1) {
       const pageParam = String(value)
-      query = { ...query, page: pageParam }
+      query = { tab: 'viewer', ...query, page: pageParam }
     }
     const { fullPath } = router.resolve({ query })
     ownPaths.add(fullPath)
