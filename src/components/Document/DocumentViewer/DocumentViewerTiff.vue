@@ -56,7 +56,7 @@
 
 <script>
 import { encodeDataURL, getImageFromIFD } from 'image-js'
-import { toRef } from 'vue'
+import { ref, toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import * as tiff from 'tiff'
 
@@ -64,6 +64,7 @@ import IPhArrowCounterClockwise from '~icons/ph/arrow-counter-clockwise'
 import IPhArrowClockwise from '~icons/ph/arrow-clockwise'
 
 import { useDocumentBlur } from '@/composables/useDocumentBlur'
+import { usePageRoute } from '@/composables/usePageRoute'
 import AppOverlay from '@/components/AppOverlay/AppOverlay'
 import ButtonRowAction from '@/components/Button/ButtonRowAction/ButtonRowAction'
 import DismissableContentWarning from '@/components/Dismissable/DismissableContentWarning'
@@ -94,14 +95,17 @@ export default {
     const currentDocument = toRef(props, 'document')
     const { blurred, blurredContent, error: blurError } = useDocumentBlur(currentDocument, { initial: true })
     const { t } = useI18n()
-    return { blurred, blurredContent, blurError, t, IPhArrowCounterClockwise, IPhArrowClockwise }
+    const active = ref(1)
+    const pages = ref([])
+    const isDecoded = ref(false)
+    const totalPages = () => (isDecoded.value ? pages.value.length : 0)
+    usePageRoute(active, totalPages, currentDocument)
+    return { active, pages, isDecoded, blurred, blurredContent, blurError, t, IPhArrowCounterClockwise, IPhArrowClockwise }
   },
   data() {
     return {
       error: null,
-      tiffData: null,
-      active: 1,
-      pages: []
+      tiffData: null
     }
   },
   computed: {
@@ -127,6 +131,7 @@ export default {
       for (const index in this.tiffData) {
         this.pages.push(await this.renderPage(index))
       }
+      this.isDecoded = true
     }
     catch (error) {
       this.error = error.message

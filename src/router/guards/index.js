@@ -1,12 +1,16 @@
 import get from 'lodash/get'
 import isString from 'lodash/isString'
 import isFunction from 'lodash/isFunction'
+import isEqual from 'lodash/isEqual'
+import omit from 'lodash/omit'
 import { useAppStore } from '@/store/modules'
 import { useNProgress } from '@/composables/useNProgress'
 import { usePolicies } from '@/composables/usePolicies.js'
 import useMode from '@/composables/useMode.js'
 import { useFeatures } from '@/composables/useFeatures'
 import { errorLocation } from '@/router/errorLocation'
+import { trackPendingNavigation } from '@/composables/usePageRoute'
+import { DOCUMENT_ROUTES } from '@/enums/documentRoutes'
 
 export default (core) => {
   const { router, auth, config, i18n } = core
@@ -242,9 +246,31 @@ export default (core) => {
   }
 
   /**
+   * Whether a navigation only changes the page of the document shown, as the viewer does while the
+   * reader scrolls.
+   * @param {import('vue-router').RouteLocationNormalized} to
+   * @param {import('vue-router').RouteLocationNormalized} from
+   * @returns {boolean}
+   */
+  function isDocumentPageChange(to, from) {
+    const isDocumentRoute = DOCUMENT_ROUTES.includes(to.name)
+    const samePath = to.path === from.path
+    // The viewer writes its tab next to the first page it writes, which a tab click never does.
+    const addsViewerTab = !from.query.tab && to.query.tab === 'viewer' && !!to.query.page
+    const ignoredKeys = addsViewerTab ? ['page', 'tab'] : ['page']
+    const toQuery = omit(to.query, ignoredKeys)
+    const fromQuery = omit(from.query, ignoredKeys)
+    const sameQuery = isEqual(toQuery, fromQuery)
+    return isDocumentRoute && samePath && sameQuery
+  }
+
+  /**
    * Starts the NProgress loading bar at the beginning of each navigation.
    */
-  function startProgress() {
+  function startProgress(to, from) {
+    if (isDocumentPageChange(to, from)) {
+      return
+    }
     const { start } = useNProgress()
     start()
   }
@@ -252,11 +278,15 @@ export default (core) => {
   /**
    * Completes the NProgress loading bar after navigation settles.
    */
-  function endProgress() {
+  function endProgress(to, from) {
+    if (isDocumentPageChange(to, from)) {
+      return
+    }
     const { done } = useNProgress()
     setTimeout(done, 200)
   }
 
+  trackPendingNavigation(router)
   router.beforeEach(checkMode)
   router.beforeEach(checkExperimental)
   router.beforeEach(checkUserAuthentication)

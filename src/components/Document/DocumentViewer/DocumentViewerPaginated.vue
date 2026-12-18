@@ -64,6 +64,7 @@ import { useConfig } from '@/composables/useConfig'
 
 import { useWait } from '@/composables/useWait'
 import { useDocumentPreview } from '@/composables/useDocumentPreview'
+import { usePageRoute } from '@/composables/usePageRoute'
 import { usePageTracking } from '@/composables/usePageTracking'
 import { useToolboxOffset } from '@/composables/useToolboxOffset'
 import AppWait from '@/components/AppWait/AppWait'
@@ -82,13 +83,14 @@ const props = defineProps({
 
 const { t } = useI18n()
 const { getPreviewMetaUrl, sessionIdHeaderName, sessionIdHeaderValue } = useDocumentPreview()
-const { waitFor, loaderId } = useWait()
+const { waitFor, loaderId, isReady } = useWait()
 const config = useConfig()
 
 const errored = ref(false)
 const meta = ref({
   pages: 1
 })
+const isMetaFetched = ref(false)
 
 const hasPreviewHost = computed(() => {
   return !!config.get('previewHost')
@@ -132,6 +134,12 @@ function getPageElement(value) {
 
 const { page, trackPage } = usePageTracking({ getPageElement })
 
+const drawnPages = () => {
+  const isDrawn = isReady.value && isMetaFetched.value
+  return isDrawn ? meta.value.pages : 0
+}
+usePageRoute(page, drawnPages, () => props.document)
+
 function onPageIntersectionObserver([entry]) {
   const value = parseInt(entry.target.getAttribute('data-page'), 10)
   trackPage(value, entry.intersectionRatio >= 0.5)
@@ -142,6 +150,7 @@ onMounted(async () => {
     await waitFor(async () => {
       try {
         meta.value = await fetchMeta()
+        isMetaFetched.value = true
       }
       catch {
         throw Error('Unable to fetch the thumbnail informations')

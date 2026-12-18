@@ -1,4 +1,4 @@
-import { nextTick, shallowRef, toValue, watch } from 'vue'
+import { computed, nextTick, shallowRef, toValue, watch } from 'vue'
 import { renderAsync } from 'docx-preview'
 import { useI18n } from 'vue-i18n'
 
@@ -23,7 +23,7 @@ const RENDER_OPTIONS = { ignoreLastRenderedPageBreak: false, inWrapper: true }
  * @param {Function} hooks.onRendered - Called once the sections in the container are final.
  * @param {Function} hooks.onFailed - Called when a render fails, to drop the previous sections.
  * @param {Function} hooks.onBeforePaginate - Called before the sections on screen are split.
- * @returns {Object} `{ error, render }`
+ * @returns {Object} `{ error, render, isPaginationPending }`
  */
 export function useDocxRender({ document, container, blurred }, hooks) {
   const { fetchSource } = useDocumentSource()
@@ -34,7 +34,8 @@ export function useDocxRender({ document, container, blurred }, hooks) {
   let lastRender = 0
   // A hidden container measures every block at 0, so a render painted behind the
   // blur warning is split once the warning is dismissed.
-  let unpaginatedRender = null
+  const unpaginatedRender = shallowRef(null)
+  const isPaginationPending = computed(() => unpaginatedRender.value !== null)
 
   function failRender(message) {
     error.value = message
@@ -88,7 +89,7 @@ export function useDocxRender({ document, container, blurred }, hooks) {
       return
     }
     if (blurred.value) {
-      unpaginatedRender = id
+      unpaginatedRender.value = id
     }
     else {
       paginateDocx(container.value)
@@ -97,6 +98,7 @@ export function useDocxRender({ document, container, blurred }, hooks) {
 
   async function render() {
     const id = ++lastRender
+    unpaginatedRender.value = null
     error.value = null
     const blob = await fetchDocx(id)
     if (!blob) {
@@ -120,10 +122,10 @@ export function useDocxRender({ document, container, blurred }, hooks) {
     }
     // Waits for `v-show` to show the container, and for a swapped document's render to start.
     await nextTick()
-    if (unpaginatedRender !== lastRender) {
+    if (unpaginatedRender.value !== lastRender) {
       return
     }
-    unpaginatedRender = null
+    unpaginatedRender.value = null
     hooks.onBeforePaginate()
     paginateDocx(container.value)
     await hooks.onRendered()
@@ -132,5 +134,5 @@ export function useDocxRender({ document, container, blurred }, hooks) {
   watch(blurred, paginateUnblurred)
   watch(document, render, { immediate: true, flush: 'post' })
 
-  return { error, render }
+  return { error, render, isPaginationPending }
 }

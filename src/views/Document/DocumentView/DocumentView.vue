@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, markRaw, onBeforeMount, ref, useTemplateRef, watch } from 'vue'
+import { computed, inject, markRaw, onBeforeMount, provide, ref, toRef, useTemplateRef, watch } from 'vue'
 import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import matches from 'lodash/matches'
@@ -25,11 +25,13 @@ import ParentOverflow from '@/components/ParentOverflow/ParentOverflow'
 import { replaceUrlParamValue } from '@/composables/replaceUrlParamValue'
 import { useSearchNav } from '@/composables/useSearchNav'
 import { useDocument } from '@/composables/useDocument'
+import { DOCUMENT_VIEW_NO_ROUTE_KEY } from '@/composables/usePageRoute'
 import { useUrlParamWithStore } from '@/composables/useUrlParamWithStore'
 import { useAppStore, useDocumentStore } from '@/store/modules'
 import { errorLocation } from '@/router/errorLocation'
 import { useWait } from '@/composables/useWait'
 import { useScrollParent } from '@/composables/useScrollParent'
+import { DOCUMENT_ROUTES } from '@/enums/documentRoutes'
 import { SIZE } from '@/enums/sizes'
 
 const props = defineProps({
@@ -71,6 +73,8 @@ const { waitFor: tabWaitFor, loaderId: tabLoaderId } = useWait()
 const { whenSearchHasNoEntries } = useSearchNav()
 const { document, fetchDocumentOnce, loaderId } = useDocument(elementRef)
 const { t } = useI18n()
+
+provide(DOCUMENT_VIEW_NO_ROUTE_KEY, toRef(props, 'noRoute'))
 
 // Ensure legacy tab names are replaced with new ones for backward compatibility
 if (!props.noRoute) {
@@ -141,7 +145,7 @@ const tab = useTab()
 
 const component = ref(null)
 
-const isDocumentRoute = ({ name }) => ['document', 'document-standalone'].includes(name)
+const isDocumentRoute = ({ name }) => DOCUMENT_ROUTES.includes(name)
 
 // Only the document's own route, once reached, holds a history entry worth replacing:
 // a modal shows the document over another page, and a pending navigation has no entry yet.
@@ -174,9 +178,9 @@ const fetchTabComponent = tabWaitFor(async (tab) => {
 const redirectToDocumentStandalone = () => {
   if (route.name === 'document') {
     const { index, id, routing } = route.params
-    const { tab } = route.query
+    const { tab, page } = route.query
     const params = { index, id, routing }
-    const query = { tab }
+    const query = { tab, page }
     return router.replace({ name: 'document-standalone', params, query })
   }
 }

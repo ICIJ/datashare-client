@@ -28,7 +28,7 @@ describe('DocumentViewerTiff.vue', () => {
   let core
 
   beforeAll(() => {
-    core = CoreSetup.init().useAll()
+    core = CoreSetup.init().useAll().useRouter()
   })
 
   afterAll(() => {
@@ -66,6 +66,16 @@ describe('DocumentViewerTiff.vue', () => {
       const wrapper = await mountViewer()
       await wrapper.findComponent(DocumentToolbox).vm.$emit('update:page', 2)
       expect(wrapper.vm.active).toBe(2)
+    })
+
+    it('opens at the page of the URL once that page is decoded', async () => {
+      const routes = [{ path: '/ds/:index/:id/:routing?', name: 'document-standalone', component: { render: () => null } }]
+      const routedCore = CoreSetup.init().useAll().useRouter(routes)
+      await routedCore.router.push('/ds/test-project/image-id?page=2')
+      const document = { index: 'test-project', id: 'image-id', url: 'image.tiff', project: 'test-project', path: '/image.tiff' }
+      const wrapper = mount(DocumentViewerTiff, { global: { plugins: routedCore.plugins }, props: { document } })
+      await flushPromises()
+      expect(wrapper.findComponent(DocumentToolbox).props('page')).toBe(2)
     })
 
     it('displays an 8-bit greyscale page', async () => {

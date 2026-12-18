@@ -5,12 +5,15 @@ import CoreSetup from '~tests/unit/CoreSetup'
 import DocumentViewerPdf from '@/components/Document/DocumentViewer/DocumentViewerPdf'
 import DocumentToolbox from '@/components/Document/DocumentToolbox/DocumentToolbox'
 import DocumentViewerPdfEmbedded from '@/components/Document/DocumentViewer/DocumentViewerPdf/DocumentViewerPdfEmbedded'
+import DocumentViewerPdfDropdown from '@/components/Document/DocumentViewer/DocumentViewerPdf/DocumentViewerPdfDropdown/DocumentViewerPdfDropdown'
 import { useDocumentViewStore } from '@/store/modules/documentView'
+import { DOCUMENT_VIEW_NO_ROUTE_KEY } from '@/composables/usePageRoute'
 
 const findHighlights = vi.fn().mockResolvedValue([])
 const pdf = ref(null)
 const sizes = ref([])
 const error = ref(null)
+const isPdfLoading = ref(false)
 let usePDFSrc = null
 let usePDFOptions = null
 
@@ -36,7 +39,7 @@ vi.mock('@/composables/usePDF', () => {
         error,
         findHighlights,
         load: vi.fn(),
-        isLoading: { value: false },
+        isLoading: isPdfLoading,
         loaderId: 'pdf',
         pdf,
         pdfDoc: { value: null },
@@ -58,7 +61,7 @@ describe('DocumentViewerPdf.vue', () => {
   }
 
   function mountViewer(stubs = {}, props = {}) {
-    const { plugins } = CoreSetup.init().useAll()
+    const { plugins } = CoreSetup.init().useAll().useRouter()
     return shallowMount(DocumentViewerPdf, {
       props: { document, ...props },
       global: { plugins, renderStubDefaultSlot: true, stubs: { DocumentToolbox: false, ...stubs } }
@@ -71,6 +74,7 @@ describe('DocumentViewerPdf.vue', () => {
     pdf.value = null
     sizes.value = []
     error.value = null
+    isPdfLoading.value = false
     usePDFSrc = null
     findHighlights.mockResolvedValue([])
   })
@@ -178,19 +182,171 @@ describe('DocumentViewerPdf.vue', () => {
     })
 
     it('renders the embedded viewer for the document URL', () => {
-      const { plugins } = CoreSetup.init().useAll()
+      const { plugins } = CoreSetup.init().useAll().useRouter()
       useDocumentViewStore().embeddedPdf = true
       const wrapper = shallowMount(DocumentViewerPdf, { props: { document }, global: { plugins } })
       expect(wrapper.findComponent(DocumentViewerPdfEmbedded).exists()).toBe(true)
     })
 
     it('loads the given src with PDF.js instead of embedding it', () => {
-      const { plugins } = CoreSetup.init().useAll()
+      const { plugins } = CoreSetup.init().useAll().useRouter()
       useDocumentViewStore().embeddedPdf = true
       const props = { document, src: 'http://preview/api/v1/pdf/foo/doc-id?routing=root-id' }
       const wrapper = shallowMount(DocumentViewerPdf, { props, global: { plugins } })
       expect(wrapper.findComponent(DocumentViewerPdfEmbedded).exists()).toBe(false)
       expect(usePDFSrc.value).toBe('http://preview/api/v1/pdf/foo/doc-id?routing=root-id')
+    })
+  })
+
+  describe('with a page in the URL', () => {
+    const routes = [{ path: '/ds/:index/:id/:routing?', name: 'document-standalone', component: { render: () => null } }]
+    const threePages = [1, 2, 3].map(page => ({ page, width: 10, height: 10, ratio: 1 }))
+    let core
+
+    async function mountAt(location, { embeddedPdf = false, noRoute = false } = {}) {
+      core = CoreSetup.init().useAll().useRouter(routes)
+      useDocumentViewStore().embeddedPdf = embeddedPdf
+      await core.router.push(location)
+      const wrapper = shallowMount(DocumentViewerPdf, {
+        props: { document },
+        global: {
+          plugins: core.plugins,
+          provide: { [DOCUMENT_VIEW_NO_ROUTE_KEY]: noRoute },
+          renderStubDefaultSlot: true,
+          stubs: { DocumentToolbox: false }
+        }
+      })
+      await flushPromises()
+      return wrapper
+    }
+
+    async function drawPages() {
+      pdf.value = {}
+      sizes.value = threePages
+      await flushPromises()
+    }
+
+    beforeEach(() => {
+      Element.prototype.scrollIntoView = vi.fn()
+    })
+
+    afterEach(() => {
+      useDocumentViewStore().embeddedPdf = false
+    })
+
+    it('jumps to the page of the URL once its pages are drawn', async () => {
+      const wrapper = await mountAt('/ds/foo/doc-id/root-id?page=2')
+      await drawPages()
+      expect(wrapper.findComponent(DocumentToolbox).props('page')).toBe(2)
+    })
+
+    it('waits for the PDF to finish loading', async () => {
+      isPdfLoading.value = true
+      const wrapper = await mountAt('/ds/foo/doc-id/root-id?page=2')
+      await drawPages()
+      expect(wrapper.findComponent(DocumentToolbox).props('page')).toBe(1)
+      isPdfLoading.value = false
+      await flushPromises()
+      expect(wrapper.findComponent(DocumentToolbox).props('page')).toBe(2)
+    })
+
+    it('writes the page picked in the toolbox to the URL', async () => {
+      const wrapper = await mountAt('/ds/foo/doc-id/root-id')
+      await drawPages()
+      wrapper.findComponent(DocumentToolbox).vm.$emit('update:page', 3)
+      await flushPromises()
+      await vi.advanceTimersByTimeAsync(300)
+      expect(core.router.currentRoute.value.query).toEqual({ tab: 'viewer', page: '3' })
+    })
+
+    describe('and the browser viewer saved', () => {
+      const mountEmbeddedAt = location => mountAt(location, { embeddedPdf: true })
+
+      it('shows our viewer so the link lands on its page', async () => {
+        const wrapper = await mountEmbeddedAt('/ds/foo/doc-id/root-id?page=2')
+        expect(wrapper.findComponent(DocumentViewerPdfEmbedded).exists()).toBe(false)
+        expect(usePDFSrc.value).toBe('http://localhost/doc.pdf')
+      })
+
+      it('keeps the browser viewer for a link to page 1', async () => {
+        const wrapper = await mountEmbeddedAt('/ds/foo/doc-id/root-id?page=1')
+        expect(wrapper.findComponent(DocumentViewerPdfEmbedded).exists()).toBe(true)
+      })
+
+      it('keeps our viewer once the reader scrolls back to page 1', async () => {
+        const wrapper = await mountEmbeddedAt('/ds/foo/doc-id/root-id?page=2')
+        await drawPages()
+        wrapper.findComponent(DocumentToolbox).vm.$emit('update:page', 1)
+        await flushPromises()
+        await vi.advanceTimersByTimeAsync(300)
+        expect(core.router.currentRoute.value.query).toEqual({})
+        expect(wrapper.findComponent(DocumentViewerPdfEmbedded).exists()).toBe(false)
+      })
+
+      it('goes to the browser viewer when the reader picks it, without writing the setting', async () => {
+        const wrapper = await mountEmbeddedAt('/ds/foo/doc-id/root-id?page=2')
+        expect(wrapper.findComponent(DocumentViewerPdfDropdown).props('embed')).toBe(false)
+        wrapper.findComponent(DocumentViewerPdfDropdown).vm.$emit('update:embed', true)
+        await flushPromises()
+        expect(wrapper.findComponent(DocumentViewerPdfEmbedded).exists()).toBe(true)
+        expect(useDocumentViewStore().embeddedPdf).toBe(true)
+      })
+
+      it('opens the browser viewer at the page shown', async () => {
+        const wrapper = await mountEmbeddedAt('/ds/foo/doc-id/root-id?page=2')
+        await drawPages()
+        wrapper.findComponent(DocumentViewerPdfDropdown).vm.$emit('update:embed', true)
+        await flushPromises()
+        expect(wrapper.findComponent(DocumentViewerPdfEmbedded).props('page')).toBe(2)
+      })
+
+      it('drops the page from the URL in the browser viewer', async () => {
+        const wrapper = await mountEmbeddedAt('/ds/foo/doc-id/root-id?page=2')
+        await drawPages()
+        wrapper.findComponent(DocumentViewerPdfDropdown).vm.$emit('update:embed', true)
+        await flushPromises()
+        await vi.advanceTimersByTimeAsync(300)
+        expect(core.router.currentRoute.value.query.page).toBeUndefined()
+      })
+
+      it('writes the page back to the URL when the reader leaves the browser viewer', async () => {
+        const wrapper = await mountEmbeddedAt('/ds/foo/doc-id/root-id?page=2')
+        await drawPages()
+        wrapper.findComponent(DocumentViewerPdfDropdown).vm.$emit('update:embed', true)
+        await flushPromises()
+        await vi.advanceTimersByTimeAsync(300)
+        wrapper.findComponent(DocumentViewerPdfEmbedded).vm.$emit('update:modelValue', false)
+        await flushPromises()
+        await vi.advanceTimersByTimeAsync(300)
+        expect(core.router.currentRoute.value.query.page).toBe('2')
+      })
+
+      it('shows our viewer for a link to a page of the document already open', async () => {
+        const wrapper = await mountEmbeddedAt('/ds/foo/doc-id/root-id')
+        await core.router.push('/ds/foo/doc-id/root-id?page=3')
+        await drawPages()
+        expect(wrapper.findComponent(DocumentViewerPdfEmbedded).exists()).toBe(false)
+        expect(wrapper.findComponent(DocumentToolbox).props('page')).toBe(3)
+      })
+
+      it('ends the override on another document', async () => {
+        const wrapper = await mountEmbeddedAt('/ds/foo/doc-id/root-id?page=2')
+        await wrapper.setProps({ document: { ...document, id: 'other-id' } })
+        expect(wrapper.findComponent(DocumentViewerPdfEmbedded).exists()).toBe(true)
+      })
+
+      it('shows our viewer for the next document once the route shows it on a page', async () => {
+        const wrapper = await mountEmbeddedAt('/ds/foo/doc-id/root-id')
+        await wrapper.setProps({ document: { ...document, id: 'other-id' } })
+        await core.router.push('/ds/foo/other-id/root-id?page=2')
+        await flushPromises()
+        expect(wrapper.findComponent(DocumentViewerPdfEmbedded).exists()).toBe(false)
+      })
+
+      it('keeps the browser viewer in a viewer that does not own the route', async () => {
+        const wrapper = await mountAt('/ds/foo/doc-id/root-id?page=2', { embeddedPdf: true, noRoute: true })
+        expect(wrapper.findComponent(DocumentViewerPdfEmbedded).exists()).toBe(true)
+      })
     })
   })
 })
