@@ -123,8 +123,10 @@ describe('SettingsViewApiKeyCreated', () => {
     expect(hrefs).not.toContain('https://icij.gitbook.io/datashare/developers/api-keys')
   })
 
+  // A locale with no messages at all: one Crowdin translates would stop falling back on the hint.
+  // Not through loadI18Locale, which swaps an unknown locale for the default one.
   it('should tell users of an untranslated locale to paste their key', async () => {
-    await core.loadI18Locale('fr')
+    core.setI18nLocale('it')
     const wrapper = await mountUnfolded()
     await flushPromises()
 
