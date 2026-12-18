@@ -230,6 +230,52 @@ describe('usePageRoute', () => {
     })
   })
 
+  describe('when a navigation held by a guard fails on an error', () => {
+    const error = new Error('Failed to fetch dynamically imported module')
+    const holds = []
+
+    // Holds every navigation to the search until the test settles it.
+    function guard(to) {
+      if (to.name !== 'search') {
+        return true
+      }
+      return new Promise((resolve, reject) => holds.push({ resolve, reject }))
+    }
+
+    beforeEach(() => {
+      holds.length = 0
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+    })
+
+    it('writes the page deferred during that navigation', async () => {
+      const { router, page } = await setup('/ds/foo/doc', { pages: 5, guard })
+      const navigation = router.push('/search').catch(() => {})
+      await flushPromises()
+      page.value = 3
+      await vi.advanceTimersByTimeAsync(300)
+      holds[0].reject(error)
+      await navigation
+      await flushPromises()
+      expect(router.currentRoute.value.query).toEqual({ tab: 'viewer', page: '3' })
+    })
+
+    it('lets a newer navigation land before writing the page', async () => {
+      const { router, page } = await setup('/ds/foo/doc', { pages: 5, guard })
+      const older = router.push('/search').catch(() => {})
+      await flushPromises()
+      const newer = router.push('/search?q=foo')
+      await flushPromises()
+      holds[0].reject(error)
+      await older
+      page.value = 3
+      await vi.advanceTimersByTimeAsync(300)
+      holds[1].resolve()
+      await newer
+      await flushPromises()
+      expect(router.currentRoute.value.fullPath).toBe('/search?q=foo')
+    })
+  })
+
   describe('while a navigation waits on a guard', () => {
     let release
     let holding
