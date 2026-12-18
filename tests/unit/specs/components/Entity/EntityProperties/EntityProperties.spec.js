@@ -68,11 +68,11 @@ const entity = {
 }
 
 describe('EntityProperties.vue', () => {
-  const mountProperties = (props = {}) => {
+  const mountProperties = (props = {}, options = {}) => {
     const routes = [{ path: '/', name: 'entity.list' }, { path: '/:project/:id', name: 'entity.view' }]
     const { plugins } = CoreSetup.init().useAll().useRouter(routes)
     useStructuredEntityModelStore().model = ONTOLOGY
-    return mount(EntityProperties, { global: { plugins }, props: { entity, project: 'banana-papers', ...props } })
+    return mount(EntityProperties, { global: { plugins }, props: { entity, project: 'banana-papers', ...props }, ...options })
   }
 
   it('lists a row per property holding a value', () => {
@@ -178,9 +178,26 @@ describe('EntityProperties.vue', () => {
       expect(loadMore).toHaveBeenCalledWith(expect.objectContaining({ key: 'Employment/employer/more', nearProperty: 'ftm_employee' }))
     })
 
-    it('disables the button while a page loads', () => {
+    // Disabled, the focused button would drop the focus to the body.
+    it('keeps the button focusable while a page loads', () => {
       const loading = [edgeRows[0], { ...edgeRows[1], loading: true }]
-      expect(moreButton(mountProperties({ relations: withMore({}, loading) })).attributes()).toHaveProperty('disabled')
+      const button = moreButton(mountProperties({ relations: withMore({}, loading) }))
+      expect(button.attributes()).not.toHaveProperty('disabled')
+      expect(button.attributes('aria-disabled')).toBe('true')
+    })
+
+    it('moves the focus to the first loaded row once the last page is in', async () => {
+      const other = { ...employment, _id: 'ftm_emp-2', _source: { ...employment._source, entityId: 'emp-2' } }
+      const loaded = [edgeRows[0], { key: 'ftm_emp-2/co-1', edgeType: 'Employment', property: 'employer', edge: other, farId: 'co-1' }]
+      let wrapper = null
+      const loadMore = vi.fn(() => wrapper.setProps({ relations: withMore({ loadMore }, loaded) }))
+      wrapper = mountProperties({ relations: withMore({ loadMore }) }, { attachTo: document.body })
+      moreButton(wrapper).element.focus()
+      await moreButton(wrapper).trigger('click')
+      await flushPromises()
+      const rows = wrapper.findAll('.entity-properties > .entity-properties-entry')
+      expect(document.activeElement).toBe(rows.at(-1).element)
+      wrapper.unmount()
     })
 
     it('says the edges left out are not filtered', () => {
