@@ -255,8 +255,11 @@ export default (core) => {
   function isDocumentPageChange(to, from) {
     const isDocumentRoute = DOCUMENT_ROUTES.includes(to.name)
     const samePath = to.path === from.path
-    const toQuery = omit(to.query, 'page')
-    const fromQuery = omit(from.query, 'page')
+    // The viewer writes its tab next to the first page it writes, which a tab click never does.
+    const addsViewerTab = !from.query.tab && to.query.tab === 'viewer' && !!to.query.page
+    const ignoredKeys = addsViewerTab ? ['page', 'tab'] : ['page']
+    const toQuery = omit(to.query, ignoredKeys)
+    const fromQuery = omit(from.query, ignoredKeys)
     const sameQuery = isEqual(toQuery, fromQuery)
     return isDocumentRoute && samePath && sameQuery
   }
