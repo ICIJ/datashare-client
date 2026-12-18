@@ -256,6 +256,50 @@ describe('searchEntities filters and facets', () => {
   })
 })
 
+describe('getEdgesOf', () => {
+  let spy
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    spy = vi.spyOn(elasticsearch, 'search').mockResolvedValue({ hits: { hits: [], total: { value: 0 } } })
+  })
+
+  afterEach(() => spy.mockRestore())
+
+  const lastCall = () => spy.mock.calls.at(-1)[0]
+
+  const edgesOf = (options = {}) => elasticsearch.getEdgesOf({
+    index: 'banana-papers',
+    entityId: 'NK-1',
+    type: 'Employment',
+    property: 'ftm_employee',
+    size: 50,
+    searchAfter: 'emp-49',
+    ...options
+  })
+
+  it('looks in the entities index of the project', async () => {
+    await edgesOf()
+    expect(lastCall().index).toBe('banana-papers.entities')
+  })
+
+  it('keeps the edges of one type holding the entity in one end', async () => {
+    await edgesOf()
+    expect(lastCall().body.query.bool.filter).toEqual([
+      { term: { entityType: 'Employment' } },
+      { term: { 'properties.ftm_employee': 'NK-1' } }
+    ])
+  })
+
+  // The same sort as the top hits of getEdgesTo: the next page starts where the first one stops.
+  it('continues after the last edge, by entity id', async () => {
+    await edgesOf()
+    expect(lastCall().body.sort).toEqual([{ entityId: 'asc' }])
+    expect(lastCall().body.search_after).toEqual(['emp-49'])
+    expect(lastCall().size).toBe(50)
+  })
+})
+
 describe('getEntitiesByIds', () => {
   let spy
 
@@ -487,7 +531,7 @@ describe('the entity requests', () => {
 
   afterEach(() => spy.mockRestore())
 
-  const options = { indices: ['banana-papers'], entityIds: ['NK-1'], types: ['Employment'], project: 'banana-papers', id: 'ftm_NK-1' }
+  const options = { indices: ['banana-papers'], entityIds: ['NK-1'], types: ['Employment'], index: 'banana-papers', entityId: 'NK-1', type: 'Employment', property: 'ftm_employee', project: 'banana-papers', id: 'ftm_NK-1' }
 
   const pendingSearch = () => {
     let settle
@@ -499,7 +543,7 @@ describe('the entity requests', () => {
     return { request, resolve: settle }
   }
 
-  it.each(['searchEntities', 'getEntityById', 'getEntityIdsMatching', 'getEdgesTo', 'getEntitiesByIds'])('aborts the search of %s when its signal aborts', async (method) => {
+  it.each(['searchEntities', 'getEntityById', 'getEntityIdsMatching', 'getEdgesTo', 'getEdgesOf', 'getEntitiesByIds'])('aborts the search of %s when its signal aborts', async (method) => {
     const { request, resolve } = pendingSearch()
     const controller = new AbortController()
     const call = elasticsearch[method]({ ...options, signal: controller.signal })

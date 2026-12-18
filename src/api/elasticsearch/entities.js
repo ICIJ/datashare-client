@@ -275,6 +275,33 @@ export function entitiesPlugin(Client) {
   }
 
   /**
+   * Retrieves one page of the edges of one type holding the given entity in one end, in one
+   * project: the edges past the cap of `getEdgesTo`, whose `top_hits` cannot page far.
+   * @param {Object} options
+   * @param {string} options.index - The project name
+   * @param {string} options.entityId - The entity id the end must hold
+   * @param {string} options.type - The edge schema name
+   * @param {string} options.property - The namespaced end property, e.g. `ftm_employee`
+   * @param {number} [options.size=0] - How many edges to return at most
+   * @param {string} [options.searchAfter] - The entity id of the last edge already loaded
+   * @param {AbortSignal} [options.signal] - Aborts the request
+   * @returns {Promise<Object>} The raw elasticsearch response
+   */
+  Client.prototype.getEdgesOf = function ({ index, entityId, type, property, size = 0, searchAfter, signal } = {}) {
+    const filter = [{ term: { [ENTITY_FIELD.ENTITY_TYPE]: type } }, { term: { [propertyField(property)]: entityId } }]
+    // The sort of the top hits of getEdgesTo: the next page starts where they stop.
+    const sort = [{ [ENTITY_FIELD.ENTITY_ID]: ORDER_BY.ASC }]
+    const after = searchAfter ? { search_after: [searchAfter] } : {}
+    return this._search({
+      index: entitiesIndex(index),
+      size,
+      body: { query: { bool: { filter } }, sort, ...after },
+      signal,
+      ...IGNORE_MISSING_INDEX
+    })
+  }
+
+  /**
    * Retrieves the entities with the given ids from the entities index of each project.
    *
    * Matches `entityId` rather than `_id`: a link property holds the bare entity id, and the
