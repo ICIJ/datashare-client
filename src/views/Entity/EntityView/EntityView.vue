@@ -113,6 +113,8 @@ async function load(value, previous, onCleanup) {
 }
 
 watch(() => [props.project, props.id], load, { immediate: true })
+// Another entity opens at its top, not at the scroll the previous one was left at
+watch(() => [props.project, props.id], () => window.scrollTo({ top: 0 }))
 
 const errorMessage = computed(() => error.value?.message ?? String(error.value ?? ''))
 

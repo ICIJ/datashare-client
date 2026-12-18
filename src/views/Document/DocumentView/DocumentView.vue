@@ -194,6 +194,9 @@ function scrollToTop() {
   scrollY.value = 0
 }
 
+// Another document opens at its top, not at the scroll the previous one was left at
+watch(() => [props.index, props.id], scrollToTop)
+
 // Ensure the selected tab's component is loaded and in sync with the route
 watch(tab, fetchTabComponent, { immediate: true })
 
