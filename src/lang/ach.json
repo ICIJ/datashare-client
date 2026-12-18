@@ -204,6 +204,17 @@
       "label": "crwdns10909:0crwdne10909:0",
       "placeholder": "crwdns10911:0crwdne10911:0"
     },
+    "filters": {
+      "all": "crwdns10969:0crwdne10969:0",
+      "sections": {
+        "entityInfo": "crwdns10971:0crwdne10971:0",
+        "sourceDocument": "crwdns10973:0crwdne10973:0",
+        "userData": "crwdns10975:0crwdne10975:0"
+      },
+      "entityType": "crwdns10977:0crwdne10977:0",
+      "project": "crwdns10979:0crwdne10979:0",
+      "search": "crwdns10981:0crwdne10981:0"
+    },
     "view": {
       "notFound": "crwdns10945:0crwdne10945:0",
       "error": "crwdns10947:0crwdne10947:0",
