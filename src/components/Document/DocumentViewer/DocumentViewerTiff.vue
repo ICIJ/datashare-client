@@ -97,9 +97,10 @@ export default {
     const { t } = useI18n()
     const active = ref(1)
     const pages = ref([])
-    const totalPages = () => pages.value.length
+    const isDecoded = ref(false)
+    const totalPages = () => (isDecoded.value ? pages.value.length : 0)
     usePageRoute(active, totalPages, currentDocument)
-    return { active, pages, blurred, blurredContent, blurError, t, IPhArrowCounterClockwise, IPhArrowClockwise }
+    return { active, pages, isDecoded, blurred, blurredContent, blurError, t, IPhArrowCounterClockwise, IPhArrowClockwise }
   },
   data() {
     return {
@@ -130,6 +131,7 @@ export default {
       for (const index in this.tiffData) {
         this.pages.push(await this.renderPage(index))
       }
+      this.isDecoded = true
     }
     catch (error) {
       this.error = error.message

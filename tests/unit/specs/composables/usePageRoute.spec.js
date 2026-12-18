@@ -37,12 +37,19 @@ describe('usePageRoute', () => {
     return { router, page, totalPages, document }
   }
 
-  it('jumps to the page of the URL once the viewer has that many pages', async () => {
-    const { page, totalPages } = await setup('/ds/foo/doc?page=3', { pages: 2 })
+  it('jumps to the page of the URL once the viewer knows its page count', async () => {
+    const { page, totalPages } = await setup('/ds/foo/doc?page=3', { pages: 0 })
     expect(page.value).toBe(1)
     totalPages.value = 3
     await flushPromises()
     expect(page.value).toBe(3)
+  })
+
+  it('goes to the last page for a page beyond the end', async () => {
+    const { router, page } = await setup('/ds/foo/doc?page=40', { pages: 12 })
+    expect(page.value).toBe(12)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(router.currentRoute.value.query).toEqual({ tab: 'viewer', page: '12' })
   })
 
   it('jumps only once', async () => {
@@ -84,7 +91,7 @@ describe('usePageRoute', () => {
     expect(router.currentRoute.value.query).toEqual({ tab: 'viewer' })
   })
 
-  it.each(['abc', '0', '-2', '2.5', '', '12'])('ignores page=%s', async (value) => {
+  it.each(['abc', '0', '-2', '2.5', ''])('ignores page=%s', async (value) => {
     const { page } = await setup(`/ds/foo/doc?page=${value}`, { pages: 10 })
     expect(page.value).toBe(1)
   })
