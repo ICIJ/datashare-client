@@ -54,6 +54,11 @@ const pageLink = shallowRef(false)
 watch(routeKey, (key) => {
   pageLink.value = key !== null && pageFromRoute(route) > 1
 }, { immediate: true })
+watch(() => pageFromRoute(route), (value) => {
+  if (routeKey() !== null && value > 1) {
+    pageLink.value = true
+  }
+})
 const embedded = computed(() => documentViewStore.embeddedPdf && !isConverted.value && !pageLink.value)
 const embed = computed({
   get: () => embedded.value,
