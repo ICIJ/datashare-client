@@ -219,7 +219,13 @@
       "notFound": "crwdns10945:0crwdne10945:0",
       "error": "crwdns10947:0crwdne10947:0",
       "tabs": {
-        "metadata": "crwdns10949:0crwdne10949:0"
+        "properties": "crwdns10983:0crwdne10983:0",
+        "documents": "crwdns10985:0crwdne10985:0",
+        "metadata": "crwdns10987:0crwdne10987:0"
+      },
+      "sourceDocuments": {
+        "empty": "crwdns10989:0crwdne10989:0",
+        "error": "crwdns10991:0crwdne10991:0"
       },
       "metadata": {
         "entityId": "crwdns10951:0crwdne10951:0",
@@ -229,7 +235,10 @@
       },
       "previous": "crwdns10959:0crwdne10959:0",
       "next": "crwdns10961:0crwdne10961:0",
-      "navigationError": "crwdns10963:0crwdne10963:0"
+      "navigationError": "crwdns10963:0crwdne10963:0",
+      "relationsError": "crwdns10993:0crwdne10993:0",
+      "filter": "crwdns10995:0crwdne10995:0",
+      "noMatch": "crwdns10997:0crwdne10997:0"
     }
   },
   "entityCard": {
@@ -1715,7 +1724,10 @@
     "activateSearchBar": "crwdns9332:0crwdne9332:0",
     "deactivateSearchBar": "crwdns9334:0crwdne9334:0",
     "findPreviousOccurrence": "crwdns9924:0crwdne9924:0",
-    "findNextOccurrence": "crwdns9926:0crwdne9926:0"
+    "findNextOccurrence": "crwdns9926:0crwdne9926:0",
+    "goToPreviousEntityTab": "crwdns10999:0crwdne10999:0",
+    "goToNextEntityTab": "crwdns11001:0crwdne11001:0",
+    "backToEntities": "crwdns11003:0crwdne11003:0"
   },
   "settings": {
     "layout": {
