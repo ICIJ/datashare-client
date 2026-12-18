@@ -31,6 +31,7 @@ import { useAppStore, useDocumentStore } from '@/store/modules'
 import { errorLocation } from '@/router/errorLocation'
 import { useWait } from '@/composables/useWait'
 import { useScrollParent } from '@/composables/useScrollParent'
+import { DOCUMENT_ROUTES } from '@/enums/documentRoutes'
 import { SIZE } from '@/enums/sizes'
 
 const props = defineProps({
@@ -144,7 +145,7 @@ const tab = useTab()
 
 const component = ref(null)
 
-const isDocumentRoute = ({ name }) => ['document', 'document-standalone'].includes(name)
+const isDocumentRoute = ({ name }) => DOCUMENT_ROUTES.includes(name)
 
 // Only the document's own route, once reached, holds a history entry worth replacing:
 // a modal shows the document over another page, and a pending navigation has no entry yet.
