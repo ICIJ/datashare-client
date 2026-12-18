@@ -75,6 +75,12 @@ export function trackPendingNavigation(router) {
       pendingNavigations.delete(router)
     }
   })
+  // A navigation failing on an error never reaches `afterEach`. Listening to the errors stops the
+  // router from logging them, so this listener logs them instead.
+  router.onError((error) => {
+    pendingNavigations.delete(router)
+    console.error(error)
+  })
 }
 
 /**
