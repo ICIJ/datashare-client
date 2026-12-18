@@ -70,6 +70,11 @@ describe('DocumentViewerPaginated.vue', () => {
     expect(wrapper.findComponent(DocumentToolbox).props('page')).toBe(2)
   })
 
+  it('renders the pages of a URL pointing at the first page', async () => {
+    const wrapper = await mountViewer({ pages: 3, previewable: true }, '/ds/local/doc/root?page=1')
+    expect(wrapper.findAll('.paginated-viewer__preview__page')).toHaveLength(3)
+  })
+
   it('renders every page', async () => {
     const wrapper = await mountViewer({ pages: 3, previewable: true })
     expect(wrapper.findAll('.paginated-viewer__preview__page')).toHaveLength(3)
