@@ -391,5 +391,22 @@ describe('guards', () => {
       await router.replace({ name: 'document-standalone', params: { ...params, id: 'other-id' }, query: { tab: 'viewer', page: '2' } })
       expect(startProgress).toHaveBeenCalled()
     })
+
+    describe('on a document opened without a tab', () => {
+      beforeEach(async () => {
+        await router.replace({ name: 'document-standalone', params })
+        startProgress.mockClear()
+      })
+
+      it('should not start the progress bar when the page comes with the viewer tab', async () => {
+        await router.replace({ query: { tab: 'viewer', page: '2' } })
+        expect(startProgress).not.toHaveBeenCalled()
+      })
+
+      it('should start the progress bar when the viewer tab opens', async () => {
+        await router.replace({ query: { tab: 'viewer' } })
+        expect(startProgress).toHaveBeenCalled()
+      })
+    })
   })
 })
