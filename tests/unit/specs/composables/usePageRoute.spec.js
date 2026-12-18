@@ -139,6 +139,13 @@ describe('usePageRoute', () => {
     expect(page.value).toBe(7)
   })
 
+  it('goes back to page 1 on a navigation to the same document without a page', async () => {
+    const { router, page } = await setup('/ds/foo/doc?page=7', { pages: 10 })
+    await router.push('/ds/foo/doc')
+    await flushPromises()
+    expect(page.value).toBe(1)
+  })
+
   it('keeps the last page of a fast scroll', async () => {
     const { router, page } = await setup('/ds/foo/doc', { pages: 10 })
     for (const value of [2, 3, 4, 5]) {
