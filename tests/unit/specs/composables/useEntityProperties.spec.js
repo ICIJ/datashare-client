@@ -328,6 +328,12 @@ describe('the ontology-backed helpers', () => {
       expect(panelProperties(entity)).toEqual(['ftm_name', 'ftm_birthDate', 'ftm_addressEntity', 'ftm_custom'])
     })
 
+    it('puts the featured properties before the others, in the card order', () => {
+      withOntology()
+      const entity = person({ ftm_alias: ['JD'], ftm_birthDate: ['1970-01-01'], ftm_name: ['Jane Doe'], ftm_nationality: ['lu'] })
+      expect(panelProperties(entity)).toEqual(['ftm_name', 'ftm_nationality', 'ftm_birthDate', 'ftm_alias'])
+    })
+
     it('leaves out a property holding no value', () => {
       withOntology()
       expect(panelProperties(person({ ftm_name: ['Jane Doe'], ftm_alias: [''] }))).toEqual(['ftm_name'])

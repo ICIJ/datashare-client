@@ -179,15 +179,16 @@ export function featuredProperties(entity) {
 
 /**
  * Every namespaced key of the entity holding a value, in the order the panel lists them: the
- * property the caption used, then the schema's properties in ontology order, then the keys the
- * ontology does not know. Stubs are inferred from a relation rather than written: never a row.
+ * property the caption used, then the schema's featured ones in the card's order, then the rest of
+ * its properties in ontology order, then the keys the ontology does not know. Stubs are inferred
+ * from a relation rather than written: never a row.
  */
 export function panelProperties(entity) {
   const type = useStructuredEntityModelStore().type(entity?.entityType)
   const properties = type?.properties ?? {}
   const known = Object.keys(properties).filter(property => !properties[property].stub)
   const stubs = Object.keys(properties).filter(property => properties[property].stub).map(property => namespaced(entity, property))
-  const ordered = uniq([captionProperty(entity, type), ...known].filter(Boolean).map(property => namespaced(entity, property)))
+  const ordered = uniq([captionProperty(entity, type), ...(type?.featured ?? []), ...known].filter(Boolean).map(property => namespaced(entity, property)))
   const unknown = Object.keys(entity?.properties ?? {}).filter(key => !ordered.includes(key) && !stubs.includes(key))
   return [...ordered, ...unknown].filter(key => entityPropertyValues(entity, key).length)
 }
