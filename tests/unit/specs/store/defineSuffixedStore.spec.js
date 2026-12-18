@@ -1,4 +1,6 @@
 import { setActivePinia, getActivePinia, createPinia, mapStores, mapState } from 'pinia'
+import piniaPluginPersistedstate from 'pinia-plugin-persistedstate'
+import { createApp, nextTick, ref } from 'vue'
 import { flushPromises, shallowMount } from '@vue/test-utils'
 
 import { defineSuffixedStore } from '@/store/defineSuffixedStore'
@@ -115,6 +117,50 @@ describe('store/defineSuffixedStore', () => {
     expect(getActivePinia()._s.has(wrapper.vm.storeId)).toBe(true)
     await wrapper.unmount()
     expect(getActivePinia()._s.has(wrapper.vm.storeId)).toBe(false)
+  })
+
+  it('should drop the state of a disposable store after component is unmounted', async () => {
+    const setup = () => ({ storeId: useFooStore.disposable().$id })
+    const wrapper = shallowMount({ setup })
+    expect(getActivePinia().state.value).toHaveProperty(wrapper.vm.storeId)
+    await wrapper.unmount()
+    expect(getActivePinia().state.value).not.toHaveProperty(wrapper.vm.storeId)
+  })
+
+  describe('with a persisted setup store', () => {
+    let usePersistedStore
+
+    beforeEach(() => {
+      localStorage.clear()
+      const pinia = createPinia().use(piniaPluginPersistedstate)
+      // Pinia only applies plugins once installed in an app
+      createApp({}).use(pinia)
+      setActivePinia(pinia)
+      usePersistedStore = defineSuffixedStore('persisted', () => ({ count: ref(0) }), { persist: true })
+    })
+
+    it('should persist a suffixed store', async () => {
+      const store = usePersistedStore.create('bar')
+      store.count = 1
+      await nextTick()
+      expect(localStorage.getItem(store.$id)).toBe('{"count":1}')
+    })
+
+    it('should not persist a disposable store', async () => {
+      const setup = () => ({ store: usePersistedStore.disposable() })
+      const { vm: { store } } = shallowMount({ setup })
+      store.count = 1
+      await nextTick()
+      expect(localStorage.getItem(store.$id)).toBeNull()
+    })
+
+    it('should not hydrate a disposable store from storage', () => {
+      const setup = () => ({ store: usePersistedStore.disposable() })
+      const [, id] = /(\d+)$/.exec(shallowMount({ setup }).vm.store.$id)
+      localStorage.setItem(`persistedDisposable${+id + 1}`, '{"count":42}')
+      const { vm: { store } } = shallowMount({ setup })
+      expect(store.count).toBe(0)
+    })
   })
 
   it('should create a store factory that can be used with `mapStores`', () => {

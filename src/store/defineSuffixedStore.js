@@ -1,7 +1,7 @@
 import camelCase from 'lodash/camelCase'
 import uniqueId from 'lodash/uniqueId'
 import { provide, inject, onUnmounted } from 'vue'
-import { defineStore } from 'pinia'
+import { defineStore, getActivePinia } from 'pinia'
 
 /**
  * Generate a store id with a suffix. If no suffix is provided the default
@@ -29,11 +29,12 @@ export const defineSuffixedStore = (id, storeSetup, options) => {
    * the default store is used instead.
    *
    * @param {string} suffix - The suffix to append to the store id.
+   * @param {object} storeOptions - The options of the store (setup stores only).
    * @returns {Store} - The unique store instance.
    */
-  const createSuffixedStore = (suffix) => {
+  const createSuffixedStore = (suffix, storeOptions = options) => {
     const suffixedId = storeSuffix(id, suffix)
-    const useStore = defineStore(suffixedId, storeSetup, options)
+    const useStore = defineStore(suffixedId, storeSetup, storeOptions)
     // Return the store with an additional property to identify it
     // in the store registry. It is important to assign this property
     // after the store is created so Pinia can properly retreive it
@@ -115,12 +116,18 @@ export const defineSuffixedStore = (id, storeSetup, options) => {
    */
   useSuffixedStore.disposable = (provideKey = defaultProvideKey) => {
     const suffix = uniqueId('disposable')
-    const store = useSuffixedStore.create(suffix)
-    // Dispose the store when the component is unmounted.
-    onUnmounted(store.$dispose)
     // Provide the suffix in the component to allow other components
     // to use the same store instance.
     provide(provideKey, suffix)
+    // Suffixes restart at 1 on every page load: a persisted disposable store
+    // would hydrate the state of an unrelated store from a previous page.
+    const store = createSuffixedStore(suffix, { ...options, persist: false }).call()
+    const pinia = getActivePinia()
+    // Dispose the store and drop its state when the component is unmounted.
+    onUnmounted(() => {
+      store.$dispose()
+      delete pinia.state.value[store.$id]
+    })
     return store
   }
 
