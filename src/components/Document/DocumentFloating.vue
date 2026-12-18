@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, useTemplateRef, watch } from 'vue'
-import { useElementBounding } from '@vueuse/core'
+import { useElementBounding, useWindowScroll } from '@vueuse/core'
 
 import { useDocument } from '@/composables/useDocument'
 import { useQueryObserver } from '@/composables/useQueryObserver'
@@ -57,6 +57,7 @@ const elementRef = useTemplateRef('element')
 const { querySelectorAll } = useQueryObserver(elementRef)
 const { state: elementState } = useResizeObserver(elementRef)
 const { top, left } = useElementBounding(elementRef)
+const { y: windowScrollY } = useWindowScroll()
 const { provideDocumentViewFloatingId } = useDocument()
 const documentViewFloatingId = provideDocumentViewFloatingId()
 
@@ -108,7 +109,9 @@ const classList = computed(() => {
 
 const style = computed(() => {
   return {
-    '--document-floating-top': `${top.value}px`,
+    // From the page top, not the viewport: a viewport top drops as the page scrolls, so the
+    // "fill" min-height would grow with it and the page could never get shorter than its scroll.
+    '--document-floating-top': `${top.value + windowScrollY.value}px`,
     '--document-floating-left': `${left.value}px`
   }
 })
