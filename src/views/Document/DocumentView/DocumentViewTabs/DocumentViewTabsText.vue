@@ -29,7 +29,6 @@ const { document } = useDocument()
       v-else
       share-local-search
       :document="document"
-      :q="q"
     />
   </div>
 </template>
