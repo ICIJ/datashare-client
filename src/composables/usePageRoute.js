@@ -116,6 +116,9 @@ export function usePageRoute(page, totalPages, document) {
     if (page.value !== value) {
       page.value = value
     }
+    else if (value !== target.value) {
+      writePageOnceSettled(value)
+    }
     target.value = null
   }
 
