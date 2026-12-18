@@ -1,5 +1,5 @@
 <script setup>
-import { computed, useTemplateRef } from 'vue'
+import { computed, nextTick, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import omit from 'lodash/omit'
@@ -127,8 +127,21 @@ function moreLabel(row) {
   return t(key, { n: Math.min(MAX_EDGES_PER_ROW, row.leftOut), left: row.leftOut })
 }
 
-function loadMore(row) {
-  return props.relations.loadMore(row.source).catch(() => toast.error(t('entity.view.relationsError')))
+// Once the last page is in, the button goes: its focus moves on to the first row loaded rather than
+// to the body.
+async function loadMore(row, event) {
+  const before = rowKeys.value
+  const hadFocus = event?.currentTarget === document.activeElement
+  try {
+    await props.relations.loadMore(row.source)
+  }
+  catch {
+    return toast.error(t('entity.view.relationsError'))
+  }
+  await nextTick()
+  const stillThere = visibleEdgeRows.value.some(item => item.key === row.key)
+  const first = rowKeys.value.findIndex(key => !before.includes(key))
+  if (hadFocus && !stillThere && first > -1) focusRow(first)
 }
 
 // Typed keys stay here: the panel shortcuts (Escape, "t" then an arrow) listen on the window. Down
@@ -196,8 +209,8 @@ function onFilterKeydown(event) {
           size="sm"
           class="entity-properties__left-out text-nowrap"
           :loading="row.loading"
-          :disabled="row.loading"
-          @click="loadMore(row)"
+          :aria-disabled="row.loading"
+          @click="loadMore(row, $event)"
         >
           {{ moreLabel(row) }}
         </button-icon>
