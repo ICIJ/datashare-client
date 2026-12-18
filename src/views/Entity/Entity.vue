@@ -7,6 +7,7 @@ import { ButtonIcon } from '@icij/murmur'
 import isNil from 'lodash/isNil'
 import iteratee from 'lodash/iteratee'
 import omitBy from 'lodash/omitBy'
+import without from 'lodash/without'
 import zipObject from 'lodash/zipObject'
 
 import IPhCaretLeft from '~icons/ph/caret-left'
@@ -30,6 +31,7 @@ import { PAGE_QUERY_KEY, useUrlPageParam } from '@/composables/useUrlPageParam'
 import { useUrlParam } from '@/composables/useUrlParam'
 import { useViews } from '@/composables/useViews'
 import { DISPLAY as ENTRIES_DISPLAY } from '@/enums/documentFloating'
+import { ENTITY_FIELD } from '@/enums/entityFields'
 import { ENTITY_LIST_ROUTE, ENTITY_LIST_VIEW as VIEW } from '@/enums/entityList'
 import { LAYOUTS } from '@/enums/layouts'
 import { ORDER_BY } from '@/enums/pathTree'
@@ -47,7 +49,7 @@ const appStore = useAppStore()
 const entityStore = useEntityStore()
 const modelStore = useStructuredEntityModelStore()
 const { toggleSidebar, toggleSettings, toggleFilters } = useViews()
-const { values: filterValues, excludeFilters, queryKeys } = useEntityFilters()
+const { values: filterValues, excludeFilters, queryKeys, setFilter } = useEntityFilters()
 
 // The URL parameters this page owns: they describe the list, whichever entity is open.
 // The filter keys follow the filters of the entity store, a plugin's included.
@@ -93,6 +95,26 @@ const entries = computed(() => {
  * the store skip the request rather than let elasticsearch read the whole cluster.
  */
 const userProjects = computed(() => core.config.get('projects', []).map(iteratee('name')))
+
+// The projects dropdown is a second view of the "Projects" filter, so both always agree. No
+// selection is every project, an excluded one every other project; picking them all clears it.
+const selectedProjects = computed({
+  get() {
+    const values = filterValues.value[ENTITY_FIELD.PROJECT] ?? []
+    if (!values.length) {
+      return userProjects.value
+    }
+    if (excludeFilters.value.includes(ENTITY_FIELD.PROJECT)) {
+      return without(userProjects.value, ...values)
+    }
+    return values
+  },
+  set(projects) {
+    const isEveryProject = userProjects.value.every(project => projects.includes(project))
+    const values = isEveryProject ? [] : projects
+    setFilter(ENTITY_FIELD.PROJECT, { values, exclude: false })
+  }
+})
 
 // The page lives in the URL, not in component state: a reload, a browser back, or a shared link
 // must open the page it names. `useUrlPageParam` is what every other paginated list here uses.
@@ -294,9 +316,9 @@ const errorMessage = computed(() => entityStore.error?.message ?? String(entityS
           v-model:toggle-sidebar="toggleSidebar"
           v-model:toggle-filters="toggleFilters"
           v-model:toggle-settings="toggleSettings"
+          v-model:projects="selectedProjects"
           class="entity__toolbar"
           :query="route.query.q ?? ''"
-          :projects="userProjects"
           @submit="searchEntities"
         />
         <empty-state
