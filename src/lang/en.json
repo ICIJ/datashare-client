@@ -215,6 +215,13 @@
       "project": "Projects",
       "search": "Search"
     },
+    "table": {
+      "name": "Name",
+      "type": "Type",
+      "project": "Project",
+      "sourceDocuments": "Source documents",
+      "properties": "Properties"
+    },
     "view": {
       "notFound": "This entity cannot be found.",
       "error": "The entity could not be loaded.",
