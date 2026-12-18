@@ -3,6 +3,9 @@ import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import omit from 'lodash/omit'
+import { ButtonIcon } from '@icij/murmur'
+
+import IPhCaretDown from '~icons/ph/caret-down'
 
 import EntityPropertiesEdge from './EntityPropertiesEdge'
 import EntityPropertiesEntry from './EntityPropertiesEntry'
@@ -19,6 +22,8 @@ import {
   useEntityProperties
 } from '@/composables/useEntityProperties'
 import { useEntityPropertiesFilter } from '@/composables/useEntityPropertiesFilter'
+import { MAX_EDGES_PER_ROW } from '@/composables/useEntityRelations'
+import { useToast } from '@/composables/useToast'
 import { useRovingRows } from '@/composables/useRovingRows'
 import FormControlSearch from '@/components/Form/FormControl/FormControlSearch'
 import { ENTITY_VIEW_QUERY_KEYS } from '@/enums/entityList'
@@ -56,6 +61,7 @@ const props = defineProps({
 })
 
 const { t } = useI18n()
+const { toast } = useToast()
 const route = useRoute()
 const { item } = useEntityProperties()
 
@@ -84,7 +90,7 @@ const textValues = (source, key) => entityPropertyValues(source, key).map(text =
 function edgeRow(row) {
   const label = edgeRowLabel(props.entity, row.edgeType, row.property)
   if (row.leftOut) {
-    return { key: row.key, label, leftOut: row.leftOut }
+    return { key: row.key, label, leftOut: row.leftOut, loading: row.loading, source: row }
   }
   const edge = row.edge._source
   const details = edgeDetails(edge).map(key => ({ label: propertyLabel(edge.entityType, key), values: textValues(edge, key) }))
@@ -114,6 +120,16 @@ const { term, visibleRows, visibleEdgeRows, hasNoMatch } = useEntityPropertiesFi
 // One tab stop for the rows; a "+ N more" line is not a row.
 const rowKeys = computed(() => [...visibleRows.value, ...visibleEdgeRows.value.filter(row => !row.leftOut)].map(row => row.key))
 const { focusedKey, tabindex, focusRow, onRowKeydown } = useRovingRows(useTemplateRef('root'), ':scope > .entity-properties-entry', rowKeys)
+
+// The filter only sees the rows loaded: past the cap, it says the rest is not filtered.
+function moreLabel(row) {
+  const key = term.value.trim() ? 'entity.view.moreRelationsUnfiltered' : 'entity.view.moreRelations'
+  return t(key, { n: Math.min(MAX_EDGES_PER_ROW, row.leftOut), left: row.leftOut })
+}
+
+function loadMore(row) {
+  return props.relations.loadMore(row.source).catch(() => toast.error(t('entity.view.relationsError')))
+}
 
 // Typed keys stay here: the panel shortcuts (Escape, "t" then an arrow) listen on the window. Down
 // goes on to the rows.
@@ -169,12 +185,23 @@ function onFilterKeydown(event) {
       v-for="row in visibleEdgeRows"
       :key="row.key"
     >
-      <p
+      <div
         v-if="row.leftOut"
-        class="entity-properties__left-out text-secondary-emphasis"
+        class="entity-properties__more"
       >
-        {{ t('entityCard.moreLinks', { n: row.leftOut }) }}
-      </p>
+        <button-icon
+          :icon-left="IPhCaretDown"
+          icon-left-variant="primary"
+          variant="outline-tertiary"
+          size="sm"
+          class="entity-properties__left-out text-nowrap"
+          :loading="row.loading"
+          :disabled="row.loading"
+          @click="loadMore(row)"
+        >
+          {{ moreLabel(row) }}
+        </button-icon>
+      </div>
       <entity-properties-edge
         v-else
         :label="row.label"
@@ -209,7 +236,8 @@ function onFilterKeydown(event) {
 }
 
 // Under the values it adds to, past the start padding of the rows.
-.entity-properties__left-out {
+.entity-properties__more {
+  padding-block: $spacer-xs;
   margin-inline-start: calc(#{$spacer-xxs} + #{$entity-properties-value-offset});
 }
 </style>

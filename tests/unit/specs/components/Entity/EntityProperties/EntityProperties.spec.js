@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 
 import CoreSetup from '~tests/unit/CoreSetup'
 import EntityProperties from '@/components/Entity/EntityProperties/EntityProperties'
@@ -7,6 +7,11 @@ import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityM
 import IPhMapPin from '~icons/ph/map-pin'
 import IPhBuildings from '~icons/ph/buildings'
 import IPhTag from '~icons/ph/tag'
+
+const mockToast = { error: vi.fn() }
+vi.mock('@/composables/useToast', () => ({
+  useToast: () => ({ toast: mockToast })
+}))
 
 const ONTOLOGY = {
   types: {
@@ -142,8 +147,10 @@ describe('EntityProperties.vue', () => {
     }
     const edgeRows = [
       { key: 'ftm_emp-1/co-1', edgeType: 'Employment', property: 'employer', edge: employment, farId: 'co-1' },
-      { key: 'Employment/employer/more', edgeType: 'Employment', property: 'employer', leftOut: 10 }
+      { key: 'Employment/employer/more', edgeType: 'Employment', property: 'employer', nearProperty: 'ftm_employee', after: 'emp-1', leftOut: 10, loading: false }
     ]
+    const withMore = (extra = {}, rows = edgeRows) => relations([acme], { edgeRows: rows, loadMore: vi.fn().mockResolvedValue(), ...extra })
+    const moreButton = wrapper => wrapper.find('.entity-properties__left-out')
 
     it('shows the role under the employer', () => {
       const edge = mountProperties({ relations: relations([acme], { edgeRows }) }).findComponent(EntityPropertiesEdge)
@@ -160,8 +167,32 @@ describe('EntityProperties.vue', () => {
       expect(edge.props('icon')).toBe(IPhBuildings)
     })
 
-    it('says how many edges were left out', () => {
-      expect(mountProperties({ relations: relations([acme], { edgeRows }) }).find('.entity-properties__left-out').text()).toBe('+ 10 more')
+    it('offers to show the edges left out', () => {
+      expect(moreButton(mountProperties({ relations: withMore() })).text()).toBe('Show 10 of 10 more')
+    })
+
+    it('loads the edges left out on click', async () => {
+      const loadMore = vi.fn().mockResolvedValue()
+      await moreButton(mountProperties({ relations: withMore({ loadMore }) })).trigger('click')
+      expect(loadMore).toHaveBeenCalledTimes(1)
+      expect(loadMore).toHaveBeenCalledWith(expect.objectContaining({ key: 'Employment/employer/more', nearProperty: 'ftm_employee' }))
+    })
+
+    it('disables the button while a page loads', () => {
+      const loading = [edgeRows[0], { ...edgeRows[1], loading: true }]
+      expect(moreButton(mountProperties({ relations: withMore({}, loading) })).attributes()).toHaveProperty('disabled')
+    })
+
+    it('says the edges left out are not filtered', () => {
+      expect(moreButton(mountProperties({ relations: withMore(), filter: 'acme' })).text()).toBe('Show 10 of 10 more, not filtered')
+    })
+
+    it('says when a page fails', async () => {
+      mockToast.error.mockClear()
+      const loadMore = vi.fn().mockRejectedValue(new Error('Bad gateway'))
+      await moreButton(mountProperties({ relations: withMore({ loadMore }) })).trigger('click')
+      await flushPromises()
+      expect(mockToast.error).toHaveBeenCalledWith('The relations of this entity could not be loaded.')
     })
   })
 
