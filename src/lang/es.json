@@ -215,6 +215,13 @@
       "project": "Projects",
       "search": "Search"
     },
+    "table": {
+      "name": "Name",
+      "type": "Type",
+      "project": "Project",
+      "sourceDocuments": "Source documents",
+      "properties": "Properties"
+    },
     "view": {
       "notFound": "This entity cannot be found.",
       "error": "The entity could not be loaded.",
@@ -564,6 +571,11 @@
     "error": "No se ha podido cargar la vista con formato de esta página.",
     "retry": "Intentar de nuevo",
     "fallback": "Ver como texto sin formato"
+  },
+  "documentContentQuotePopover": {
+    "label": "Quote actions",
+    "search": "Search in new tab",
+    "copy": "Copy quote"
   },
   "documentViewerArchive": {
     "empty": "Este archivo no tiene archivos extraídos.",
