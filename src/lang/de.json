@@ -228,7 +228,7 @@
       "tabs": {
         "properties": "Properties and relations",
         "documents": "Source documents",
-        "metadata": "Creation details"
+        "metadata": "Metadata"
       },
       "sourceDocuments": {
         "empty": "This entity has no source document.",
