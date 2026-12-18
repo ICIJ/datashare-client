@@ -321,6 +321,14 @@ describe('DocumentViewerPdf.vue', () => {
         expect(core.router.currentRoute.value.query.page).toBe('2')
       })
 
+      it('shows our viewer for a link to a page of the document already open', async () => {
+        const wrapper = await mountEmbeddedAt('/ds/foo/doc-id/root-id')
+        await core.router.push('/ds/foo/doc-id/root-id?page=3')
+        await drawPages()
+        expect(wrapper.findComponent(DocumentViewerPdfEmbedded).exists()).toBe(false)
+        expect(wrapper.findComponent(DocumentToolbox).props('page')).toBe(3)
+      })
+
       it('ends the override on another document', async () => {
         const wrapper = await mountEmbeddedAt('/ds/foo/doc-id/root-id?page=2')
         await wrapper.setProps({ document: { ...document, id: 'other-id' } })
