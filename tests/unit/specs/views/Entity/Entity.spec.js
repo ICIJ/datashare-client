@@ -327,6 +327,63 @@ describe('Entity.vue', () => {
     expect(toolbar.props('projects')).toEqual(['banana-papers', 'flowera'])
   })
 
+  describe('projects dropdown', () => {
+    const toolbarProjects = wrapper => wrapper.findComponent(EntityToolbar).props('projects')
+    const pick = async (wrapper, projects) => {
+      await wrapper.findComponent(EntityToolbar).vm.$emit('update:projects', projects)
+      await settle()
+    }
+
+    it('ticks every project without a project filter', async () => {
+      const { wrapper } = await mountView()
+      expect(toolbarProjects(wrapper)).toEqual(['banana-papers', 'flowera'])
+    })
+
+    it('ticks the included projects', async () => {
+      const { wrapper } = await mountView({ query: { 'f[project]': ['flowera', 'gone'] } })
+      expect(toolbarProjects(wrapper)).toEqual(['flowera', 'gone'])
+    })
+
+    it('ticks every project but the excluded ones', async () => {
+      const { wrapper } = await mountView({ query: { 'f[-project]': 'flowera' } })
+      expect(toolbarProjects(wrapper)).toEqual(['banana-papers'])
+    })
+
+    it('follows a project filter set after mount, from the filters panel', async () => {
+      const { wrapper, core } = await mountView()
+      await core.router.push({ name: 'entity.list', query: { 'f[project]': 'flowera' } })
+      await flushPromises()
+      expect(toolbarProjects(wrapper)).toEqual(['flowera'])
+    })
+
+    it('filters the list on the projects picked', async () => {
+      const { wrapper, core } = await mountView({ query: { page: '2' } })
+      await pick(wrapper, ['flowera'])
+      const { query } = core.router.currentRoute.value
+      expect([query['f[project]']].flat()).toEqual(['flowera'])
+      expect(query).not.toHaveProperty('f[-project]')
+      expect(query.page ?? '1').toBe('1')
+    })
+
+    it('clears the filter when every project is picked', async () => {
+      const { wrapper, core } = await mountView({ query: { 'f[-project]': 'flowera' } })
+      await pick(wrapper, ['banana-papers', 'flowera'])
+      const { query } = core.router.currentRoute.value
+      expect(query).not.toHaveProperty('f[project]')
+      expect(query).not.toHaveProperty('f[-project]')
+    })
+
+    it('goes back to the list in one navigation when projects change with an entity open', async () => {
+      const params = { project: 'banana-papers', id: 'ftm_NK-1' }
+      const { wrapper, core } = await mountView({ hits: [hit('ftm_NK-1')], params })
+      await pick(wrapper, ['flowera'])
+      expect(core.router.currentRoute.value.name).toBe('entity.list')
+      core.router.back()
+      await settle()
+      expect(core.router.currentRoute.value.name).toBe('entity.view')
+    })
+  })
+
   it('searches the submitted query from page 1', async () => {
     const { wrapper, core, store } = await mountView({ hits: [hit('ftm_NK-1')], query: { page: '3' } })
     await wrapper.findComponent(EntityToolbar).vm.$emit('submit', 'Jane')
