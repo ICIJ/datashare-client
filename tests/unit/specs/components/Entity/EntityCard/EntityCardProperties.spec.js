@@ -4,6 +4,7 @@ import CoreSetup from '~tests/unit/CoreSetup'
 import EntityCardProperties from '@/components/Entity/EntityCard/EntityCardProperties'
 import EntityCardPropertiesEntry from '@/components/Entity/EntityCard/EntityCardPropertiesEntry'
 import EntityCardLinkEntry from '@/components/Entity/EntityCard/EntityCardLinkEntry'
+import EntityCardSource from '@/components/Entity/EntityCard/EntityCardSource'
 import { useEntityStore } from '@/store/modules/entity'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 
@@ -57,6 +58,15 @@ describe('EntityCardProperties.vue', () => {
   it('shows no count when nothing else holds a value', () => {
     const wrapper = mountProperties(['ftm_name', 'ftm_country', 'ftm_email', 'ftm_phone'])
     expect(wrapper.find('.entity-card-properties__more').exists()).toBe(false)
+  })
+
+  it('shows the source document', () => {
+    expect(mountProperties(['ftm_country']).findComponent(EntityCardSource).exists()).toBe(true)
+  })
+
+  // A table gives the source documents a column of their own.
+  it('leaves the source document out when asked', () => {
+    expect(mountProperties(['ftm_country'], { noSource: true }).findComponent(EntityCardSource).exists()).toBe(false)
   })
 
   it('renders no row for an empty property list', () => {
