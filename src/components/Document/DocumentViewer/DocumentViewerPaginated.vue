@@ -90,6 +90,7 @@ const errored = ref(false)
 const meta = ref({
   pages: 1
 })
+const isMetaFetched = ref(false)
 
 const hasPreviewHost = computed(() => {
   return !!config.get('previewHost')
@@ -133,7 +134,10 @@ function getPageElement(value) {
 
 const { page, trackPage } = usePageTracking({ getPageElement })
 
-const drawnPages = () => (isReady.value ? meta.value.pages : 0)
+const drawnPages = () => {
+  const isDrawn = isReady.value && isMetaFetched.value
+  return isDrawn ? meta.value.pages : 0
+}
 usePageRoute(page, drawnPages, () => props.document)
 
 function onPageIntersectionObserver([entry]) {
@@ -146,6 +150,7 @@ onMounted(async () => {
     await waitFor(async () => {
       try {
         meta.value = await fetchMeta()
+        isMetaFetched.value = true
       }
       catch {
         throw Error('Unable to fetch the thumbnail informations')
