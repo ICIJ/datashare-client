@@ -3,7 +3,8 @@ import { useDebounceFn } from '@vueuse/core'
 import { inject, onScopeDispose, shallowRef, toValue, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-export const DOCUMENT_ROUTES = ['document', 'document-standalone']
+import { DOCUMENT_ROUTES } from '@/enums/documentRoutes'
+
 export const DOCUMENT_VIEW_NO_ROUTE_KEY = 'documentViewNoRoute'
 // Safari throws after 100 history replacements in a short window, which a fast scroll can reach.
 const PAGE_WRITE_DELAY = 300

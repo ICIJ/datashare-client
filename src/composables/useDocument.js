@@ -9,6 +9,7 @@ import { useCore } from '@/composables/useCore'
 import { useMode } from '@/composables/useMode'
 import { useWait } from '@/composables/useWait'
 import DocumentViewerModal from '@/components/Document/DocumentViewerModal/DocumentViewerModal'
+import { DOCUMENT_ROUTES } from '@/enums/documentRoutes'
 import { useDocumentStore } from '@/store/modules'
 
 export const useDocument = function (element) {
@@ -56,7 +57,7 @@ export const useDocument = function (element) {
 
   const documentRoute = computed(() => {
     const { matched } = router.currentRoute.value ?? []
-    const predicates = ['document', 'document-standalone'].map(name => matches({ name }))
+    const predicates = DOCUMENT_ROUTES.map(name => matches({ name }))
     return find(matched, overSome(predicates))
   })
 
