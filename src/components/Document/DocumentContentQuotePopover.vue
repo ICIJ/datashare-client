@@ -31,7 +31,8 @@ const router = useRouter()
 const searchStore = useSearchStore.disposable()
 const lockedFiltersStore = useLockedFiltersStore()
 
-const { quote, reference, isTouch } = useQuoteSelection(() => props.container)
+const isVisible = () => !isReferenceHidden.value
+const { quote, reference, isTouch } = useQuoteSelection(() => props.container, { isVisible })
 const copyStatus = shallowRef(null)
 const floating = useTemplateRef('floating')
 
@@ -45,9 +46,10 @@ const { floatingStyles, middlewareData } = useFloating(reference, floating, {
   middleware: [offset(POPOVER_GAP), flip(), shift({ padding: POPOVER_GAP }), hide()]
 })
 
+const isReferenceHidden = computed(() => middlewareData.value.hide?.referenceHidden ?? false)
+
 const popoverStyle = computed(() => {
-  const isReferenceHidden = middlewareData.value.hide?.referenceHidden
-  const visibility = isReferenceHidden ? 'hidden' : 'visible'
+  const visibility = isReferenceHidden.value ? 'hidden' : 'visible'
   return { ...floatingStyles.value, visibility }
 })
 
