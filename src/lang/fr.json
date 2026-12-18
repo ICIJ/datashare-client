@@ -204,6 +204,17 @@
       "label": "Search entities",
       "placeholder": "Type entities"
     },
+    "filters": {
+      "all": "All",
+      "sections": {
+        "entityInfo": "Entity info",
+        "sourceDocument": "Source document",
+        "userData": "User(s) data"
+      },
+      "entityType": "Entity types",
+      "project": "Projects",
+      "search": "Search"
+    },
     "view": {
       "notFound": "This entity cannot be found.",
       "error": "The entity could not be loaded.",
