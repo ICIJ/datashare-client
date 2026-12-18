@@ -630,6 +630,7 @@ async function loadContentSliceAround(desiredOffset) {
         v-if="isMarkdownMode"
         ref="markdownContent"
         class="document-content__body document-content__body--markdown"
+        tabindex="-1"
         :document="document"
         :page="markdownPage"
         :term="localSearchAppliedTerm"
@@ -644,6 +645,7 @@ async function loadContentSliceAround(desiredOffset) {
       <div
         v-else-if="hasExtractedContent"
         class="document-content__body"
+        tabindex="-1"
         v-html="currentContentPage"
       />
       <div

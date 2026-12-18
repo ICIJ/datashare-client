@@ -24,6 +24,7 @@ describe('DocumentContentQuotePopover.vue', () => {
     box.textContent = 'Toolbox'
     const content = window.document.createElement('div')
     content.classList.add('document-content__body')
+    content.tabIndex = -1
     content.append(window.document.createTextNode('  Hello\n  world '), window.document.createTextNode('  \n '))
     const after = window.document.createElement('div')
     after.classList.add('document-attachments')
@@ -303,5 +304,14 @@ describe('DocumentContentQuotePopover.vue', () => {
     await flushPromises()
     const query = searchQuery()
     expect(query.get('f[contentType]')).toBe('application/pdf')
+  })
+
+  it('moves the focus back to the body when Escape hides the focused bar', async () => {
+    mountPopover()
+    selectNode(body.firstChild)
+    await dispatch('pointerup')
+    wrapper.find('a[target="_blank"]').element.focus()
+    await dispatch('keydown', { key: 'Escape' })
+    expect(window.document.activeElement).toBe(body)
   })
 })

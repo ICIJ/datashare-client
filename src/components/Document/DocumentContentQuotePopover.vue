@@ -62,6 +62,18 @@ watch(searchSources, ([value]) => {
   searchStore.resetFilterValuesPreservingLocks()
 }, { deep: true })
 
+function focusBodyIfBarHasFocus(value) {
+  const hasFocus = floating.value?.contains(window.document.activeElement)
+  if (value || !hasFocus) {
+    return
+  }
+  const body = props.container?.querySelector('.document-content__body')
+  body?.focus({ preventScroll: true })
+}
+
+// Before the bar unmounts, so a focused button does not send the focus back to the page.
+watch(quote, focusBodyIfBarHasFocus, { flush: 'pre' })
+
 const searchHref = computed(() => {
   const query = searchStore.toBaseRouteQuery
   return router.resolve({ name: 'search', query }).href
