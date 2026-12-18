@@ -183,6 +183,39 @@ describe('usePageRoute', () => {
     expect(replace).toHaveBeenCalledTimes(1)
   })
 
+  describe('after a navigation failed on an error', () => {
+    let failing
+    const error = new Error('Failed to fetch dynamically imported module')
+
+    function guard() {
+      if (failing) {
+        failing = false
+        throw error
+      }
+    }
+
+    beforeEach(() => {
+      failing = false
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+    })
+
+    it('writes the page again', async () => {
+      const { router, page } = await setup('/ds/foo/doc', { pages: 5, guard })
+      failing = true
+      await router.push('/search').catch(() => {})
+      page.value = 3
+      await vi.advanceTimersByTimeAsync(300)
+      expect(router.currentRoute.value.query).toEqual({ tab: 'viewer', page: '3' })
+    })
+
+    it('still logs the error', async () => {
+      const { router } = await setup('/ds/foo/doc', { pages: 5, guard })
+      failing = true
+      await router.push('/search').catch(() => {})
+      expect(console.error).toHaveBeenCalledWith(error)
+    })
+  })
+
   describe('while a navigation waits on a guard', () => {
     let release
     let holding
