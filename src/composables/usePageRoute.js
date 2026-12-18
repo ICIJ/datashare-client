@@ -1,9 +1,12 @@
 import omit from 'lodash/omit'
+import { useDebounceFn } from '@vueuse/core'
 import { inject, onScopeDispose, shallowRef, toValue, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 export const DOCUMENT_ROUTES = ['document', 'document-standalone']
 export const DOCUMENT_VIEW_NO_ROUTE_KEY = 'documentViewNoRoute'
+// Safari throws after 100 history replacements in a short window, which a fast scroll can reach.
+const PAGE_WRITE_DELAY = 300
 
 /**
  * Whether a route shows the given document.
@@ -153,5 +156,6 @@ export function usePageRoute(page, totalPages, document) {
 
   watch(routeKey, armTarget, { immediate: true })
   watch([target, () => toValue(totalPages)], jumpToTarget, { flush: 'post', immediate: true })
-  watch(page, writePage)
+  const writePageOnceSettled = useDebounceFn(writePage, PAGE_WRITE_DELAY)
+  watch(page, writePageOnceSettled)
 }
