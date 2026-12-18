@@ -239,6 +239,11 @@ watch(localSearchIndex, () => updateContent())
 watch(toRef(props, 'targetLanguage'), async (value) => {
   await loadMaxOffset(value)
   await activateContentSlice({ offset: 0 })
+  // The markdown search ignores the language, and the `isMarkdownMode` watcher
+  // already searches again when the translation is turned off.
+  if (!isMarkdownMode.value && hasLocalSearchTerms.value) {
+    await refreshLocalSearch()
+  }
 })
 
 watch(page, async () => {
@@ -253,7 +258,8 @@ watch(isMarkdownMode, async (markdown) => {
   await syncPagePosition(markdown)
   // `hasMarkdown` flips during `onMounted`'s manifest probe, so without this gate
   // that flip would duplicate the search the mount is about to issue itself.
-  if (isMounted && hasLocalSearchTerms.value) {
+  // A translation searches again from the `targetLanguage` watcher, once its slice is loaded.
+  if (isMounted && !isTranslation.value && hasLocalSearchTerms.value) {
     await refreshLocalSearch()
   }
 })
