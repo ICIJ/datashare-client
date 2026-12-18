@@ -198,7 +198,7 @@ function scrollToTop() {
 watch(tab, fetchTabComponent, { immediate: true })
 
 watch([() => documentStore.idAndRouting, () => props.q], () => {
-  documentStore.localSearchTerm = props.q
+  documentStore.localSearchTerm = props.q ?? ''
 }, { immediate: true })
 
 // Ensure we do not display the document in the context of the search, when there is actually no search

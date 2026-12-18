@@ -190,6 +190,13 @@ describe('DocumentView.vue', () => {
     expect(documentStore.localSearchTerm).toBe('foo')
   })
 
+  it('should set an empty local search term when q is null', async () => {
+    const global = { plugins: core.plugins }
+    shallowMount(DocumentView, { global, props: { ...props, q: null } })
+    await flushPromises()
+    expect(documentStore.localSearchTerm).toBe('')
+  })
+
   it('should set the local search term back to q for the next document', async () => {
     const routes = [{ path: '/ds/:index/:id/:routing?', name: 'document-standalone', component: DocumentView, props: route => ({ ...route.params, q: 'foo' }) }]
     const core = CoreSetup.init().useAll().useRouter(routes)
