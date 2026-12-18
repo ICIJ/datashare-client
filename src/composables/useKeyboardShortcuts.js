@@ -21,13 +21,16 @@ const isEditable = element => !!element?.isContentEditable || isTextInput(elemen
  */
 export const useKeyboardShortcuts = (magicKeysOptions = {}) => {
   const route = useRoute()
-  // Whether the last key went to a text field. Read from the event, not from the focus: a field can
-  // blur itself on the key (FormControlSearch does on Escape) before the watchers run.
-  const isTyping = ref(false)
+  // Whether the last key went to a text field or a modal rather than the page. Read on the event, not
+  // when the watchers run: a field can blur itself on the key (FormControlSearch does on Escape), and
+  // the Escape that closes a modal has closed it by then.
+  const isElsewhere = ref(false)
   const keys = useMagicKeys({
     ...magicKeysOptions,
     onEventFired(event) {
-      if (event.type === 'keydown') isTyping.value = isEditable(event.target)
+      if (event.type === 'keydown') {
+        isElsewhere.value = isEditable(event.target) || document.body.classList.contains('modal-open')
+      }
       magicKeysOptions.onEventFired?.(event)
     }
   })
@@ -113,8 +116,8 @@ export const useKeyboardShortcuts = (magicKeysOptions = {}) => {
   function watchRouteActionShortcut(action, callback = noop, options = {}) {
     const key = findRouteActionKey(action)
     // `key` is a ref, set to false if the key is not found. A route shortcut moves around the page
-    // (back, previous, next, tabs): never while the user types in a text field.
-    return watch(key, (...args) => !isTyping.value && callback(...args), options)
+    // (back, previous, next, tabs): never while the user types in a text field or works in a modal.
+    return watch(key, (...args) => !isElsewhere.value && callback(...args), options)
   }
 
   /**

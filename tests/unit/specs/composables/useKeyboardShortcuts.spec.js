@@ -88,7 +88,7 @@ describe('useKeyboardShortcuts', () => {
     expect(drifted).toEqual([])
   })
 
-  describe('typed in a text field', () => {
+  describe('typed in a text field or a modal', () => {
     // Pressed then released on a later tick: a press and a release in the same tick never reach
     // the watchers.
     async function press(element, key) {
@@ -135,6 +135,17 @@ describe('useKeyboardShortcuts', () => {
       input.focus()
       await press(input, 'Escape')
       expect(back).toHaveBeenCalledOnce()
+    })
+
+    it('does not go back on the Escape that closes a modal', async () => {
+      const back = await onDocument('back')
+      document.body.classList.add('modal-open')
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      document.body.classList.remove('modal-open')
+      await flushPromises()
+      document.body.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape', bubbles: true }))
+      await flushPromises()
+      expect(back).not.toHaveBeenCalled()
     })
 
     it('still finds the next occurrence on Enter typed in the search in the document', async () => {
