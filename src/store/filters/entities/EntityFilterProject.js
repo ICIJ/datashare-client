@@ -20,4 +20,10 @@ export default class EntityFilterProject extends EntityFilterText {
   bucketValue(key) {
     return hitProject({ _index: key })
   }
+
+  // A searched project without entities has no bucket, yet the panel still lists it.
+  facet(result, selected = [], indices = []) {
+    const listed = [...selected, ...indices]
+    return super.facet(result, listed)
+  }
 }

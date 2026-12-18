@@ -266,7 +266,7 @@ export const useEntityStore = defineStore('entity', () => {
 
   function readFacets(result) {
     const names = filterNames()
-    const read = filter => filter.facet(result, values.value[filter.name])
+    const read = filter => filter.facet(result, values.value[filter.name], projects.value)
     const entries = instantiatedFilters.value.map(read)
     return zipObject(names, entries)
   }
