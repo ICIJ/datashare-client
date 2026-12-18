@@ -78,8 +78,10 @@ export function trackPendingNavigation(router) {
   })
   // A navigation failing on an error never reaches `afterEach`. Listening to the errors stops the
   // router from logging them, so this listener logs them instead.
-  router.onError((error) => {
-    pendingNavigations.delete(router)
+  router.onError((error, to) => {
+    if (pendingNavigations.get(router) === to) {
+      pendingNavigations.delete(router)
+    }
     console.error(error)
   })
 }
@@ -167,6 +169,8 @@ export function usePageRoute(page, totalPages, document) {
 
   const removeAfterEach = router.afterEach(settleNavigation)
   onScopeDispose(removeAfterEach)
+  const removeOnError = router.onError(writeDeferredPage)
+  onScopeDispose(removeOnError)
 
   const writePageOnceSettled = useDebounceFn(writePage, PAGE_WRITE_DELAY)
   watch(page, writePageOnceSettled)
