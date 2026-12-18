@@ -188,7 +188,11 @@ export function panelProperties(entity) {
   const properties = type?.properties ?? {}
   const known = Object.keys(properties).filter(property => !properties[property].stub)
   const stubs = Object.keys(properties).filter(property => properties[property].stub).map(property => namespaced(entity, property))
-  const ordered = uniq([captionProperty(entity, type), ...(type?.featured ?? []), ...known].filter(Boolean).map(property => namespaced(entity, property)))
+  const caption = captionProperty(entity, type)
+  const captioned = caption ? [namespaced(entity, caption)] : []
+  const featured = featuredProperties(entity)
+  const rest = known.map(property => namespaced(entity, property))
+  const ordered = uniq([...captioned, ...featured, ...rest])
   const unknown = Object.keys(entity?.properties ?? {}).filter(key => !ordered.includes(key) && !stubs.includes(key))
   return [...ordered, ...unknown].filter(key => entityPropertyValues(entity, key).length)
 }

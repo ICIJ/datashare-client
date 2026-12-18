@@ -334,6 +334,18 @@ describe('the ontology-backed helpers', () => {
       expect(panelProperties(entity)).toEqual(['ftm_name', 'ftm_nationality', 'ftm_birthDate', 'ftm_alias'])
     })
 
+    it('leaves out a featured stub holding a value', () => {
+      withOntology()
+      const stubby = { ...person(), entityType: 'Stubby', properties: { ftm_agencyClient: ['rep-1'], ftm_birthDate: ['1970-01-01'] } }
+      expect(panelProperties(stubby)).toEqual(['ftm_birthDate'])
+    })
+
+    it('puts the featured links after the featured text, like the card', () => {
+      withOntology()
+      const ownership = { ...person(), entityType: 'Ownership', properties: { ftm_owner: ['NK-1'], ftm_asset: ['NK-2'], ftm_percentage: ['50'] } }
+      expect(panelProperties(ownership)).toEqual(['ftm_percentage', 'ftm_owner', 'ftm_asset'])
+    })
+
     it('leaves out a property holding no value', () => {
       withOntology()
       expect(panelProperties(person({ ftm_name: ['Jane Doe'], ftm_alias: [''] }))).toEqual(['ftm_name'])
