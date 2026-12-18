@@ -1,4 +1,5 @@
 <script setup>
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ButtonIcon } from '@icij/murmur'
 
@@ -9,14 +10,24 @@ import DismissableContentWarningToggler from '@/components/Dismissable/Dismissab
 const modelValue = defineModel({ type: Boolean, default: false })
 const blurred = defineModel('blurred', { type: Boolean, default: true })
 
-defineProps({
+const props = defineProps({
   document: {
     type: Object,
     required: true
+  },
+  page: {
+    type: Number,
+    default: 1
   }
 })
 
 const { t } = useI18n()
+
+// The PDF open parameters of Chrome, Firefox and Safari read the page from the hash.
+const src = computed(() => {
+  const url = props.document.inlineFullUrl
+  return props.page > 1 ? `${url}#page=${props.page}` : url
+})
 </script>
 
 <template>
@@ -33,7 +44,7 @@ const { t } = useI18n()
     />
     <iframe
       v-else
-      :src="document.inlineFullUrl"
+      :src="src"
       class="document-viewer-pdf-embedded__iframe rounded"
       frameborder="0"
       allowfullscreen

@@ -306,6 +306,35 @@ describe('DocumentViewerPdf.vue', () => {
         expect(useDocumentViewStore().embeddedPdf).toBe(true)
       })
 
+      it('opens the browser viewer at the page shown', async () => {
+        const wrapper = await mountEmbeddedAt('/ds/foo/doc-id/root-id?page=2')
+        await drawPages()
+        wrapper.findComponent(DocumentViewerPdfDropdown).vm.$emit('update:embed', true)
+        await flushPromises()
+        expect(wrapper.findComponent(DocumentViewerPdfEmbedded).props('page')).toBe(2)
+      })
+
+      it('drops the page from the URL in the browser viewer', async () => {
+        const wrapper = await mountEmbeddedAt('/ds/foo/doc-id/root-id?page=2')
+        await drawPages()
+        wrapper.findComponent(DocumentViewerPdfDropdown).vm.$emit('update:embed', true)
+        await flushPromises()
+        await vi.advanceTimersByTimeAsync(300)
+        expect(core.router.currentRoute.value.query.page).toBeUndefined()
+      })
+
+      it('writes the page back to the URL when the reader leaves the browser viewer', async () => {
+        const wrapper = await mountEmbeddedAt('/ds/foo/doc-id/root-id?page=2')
+        await drawPages()
+        wrapper.findComponent(DocumentViewerPdfDropdown).vm.$emit('update:embed', true)
+        await flushPromises()
+        await vi.advanceTimersByTimeAsync(300)
+        wrapper.findComponent(DocumentViewerPdfEmbedded).vm.$emit('update:modelValue', false)
+        await flushPromises()
+        await vi.advanceTimersByTimeAsync(300)
+        expect(core.router.currentRoute.value.query.page).toBe('2')
+      })
+
       it('ends the override on another document', async () => {
         const wrapper = await mountEmbeddedAt('/ds/foo/doc-id/root-id?page=2')
         await wrapper.setProps({ document: { ...document, id: 'other-id' } })
