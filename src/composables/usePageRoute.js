@@ -98,7 +98,9 @@ export function usePageRoute(page, totalPages, document) {
 
   const jumpToTarget = () => {
     if (target.value !== null && toValue(totalPages) >= target.value) {
-      page.value = target.value
+      if (page.value !== target.value) {
+        page.value = target.value
+      }
       target.value = null
     }
   }
