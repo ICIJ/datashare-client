@@ -200,10 +200,8 @@ watch(() => [props.index, props.id], scrollToTop)
 // Ensure the selected tab's component is loaded and in sync with the route
 watch(tab, fetchTabComponent, { immediate: true })
 
-const initialLocalSearchTerm = computed(() => props.q ?? route.query.q ?? '')
-
-watch([() => documentStore.idAndRouting, initialLocalSearchTerm], () => {
-  documentStore.localSearchTerm = initialLocalSearchTerm.value
+watch([() => documentStore.idAndRouting, () => props.q], () => {
+  documentStore.localSearchTerm = props.q
 }, { immediate: true })
 
 // Ensure we do not display the document in the context of the search, when there is actually no search
