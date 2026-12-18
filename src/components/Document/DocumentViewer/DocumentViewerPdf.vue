@@ -83,7 +83,14 @@ const drawnPages = computed(() => {
   }
   return sizes.value.length
 })
-usePageRoute(page, drawnPages, currentDocument)
+// The browser viewer hides its page from us, so the URL drops the page while it shows.
+const routePage = computed({
+  get: () => (embedded.value ? 1 : page.value),
+  set: (value) => {
+    page.value = value
+  }
+})
+usePageRoute(routePage, drawnPages, currentDocument)
 const {
   term: highlightText,
   debouncedTerm: highlightTextDebounced,
@@ -151,6 +158,7 @@ watch(error, (value) => {
     v-model="embed"
     v-model:blurred="blurred"
     :document="document"
+    :page="page"
   />
   <div
     v-else
