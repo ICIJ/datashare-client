@@ -254,6 +254,52 @@ describe('DocumentContent.vue', () => {
       })
     })
 
+    describe('with a shared local search term', () => {
+      beforeEach(() => {
+        api.searchDocument.mockImplementation(async () => ({ count: 2, offsets: [10, 15] }))
+      })
+
+      it('searches the shared term on mount', async () => {
+        const { document } = await mockDocumentContentSlice('this is a full full content')
+        documentStore.localSearchTerm = 'full'
+        const { plugins } = core
+        const wrapper = mount(DocumentContent, { props: { document, shareLocalSearch: true }, global: { plugins } })
+        await flushLocalSearch()
+        expect(wrapper.findAll('.local-search-term')).not.toHaveLength(0)
+      })
+
+      it('does not overwrite the shared term with q when it mounts again', async () => {
+        const { document } = await mockDocumentContentSlice('this is a full full content')
+        documentStore.localSearchTerm = 'full'
+        const { plugins } = core
+        const wrapper = mount(DocumentContent, { props: { document, q: '', shareLocalSearch: true }, global: { plugins } })
+        await flushLocalSearch()
+        expect(wrapper.findComponent(DocumentToolbox).props('modelValue')).toBe('full')
+        expect(documentStore.localSearchTerm).toBe('full')
+      })
+
+      it('searches the shared term again in the new language when the translation loads', async () => {
+        const { document } = await mockDocumentContentSlice('this is a full full content')
+        documentStore.localSearchTerm = 'full'
+        const { plugins } = core
+        const wrapper = mount(DocumentContent, { props: { document, shareLocalSearch: true, targetLanguage: null }, global: { plugins } })
+        await flushLocalSearch()
+        api.searchDocument.mockClear()
+        await wrapper.setProps({ targetLanguage: 'ENGLISH' })
+        await flushLocalSearch()
+        const languages = api.searchDocument.mock.calls.map(call => call[3])
+        expect(languages).toContain('ENGLISH')
+      })
+
+      it('keeps its own term when it does not share it', async () => {
+        const { document } = await mockDocumentContentSlice('this is a full full content')
+        const { plugins } = core
+        const wrapper = mount(DocumentContent, { props: { document }, global: { plugins } })
+        await wrapper.findComponent(DocumentToolbox).vm.$emit('update:modelValue', 'full')
+        expect(documentStore.localSearchTerm).toBe('')
+      })
+    })
+
     it('activates a content slice when the search resolves before the document is loaded', async () => {
       api.getStructureManifest.mockResolvedValue(null)
       api.searchDocument.mockResolvedValue({ count: 1, offsets: [0] })
@@ -905,6 +951,34 @@ describe('DocumentContent.vue', () => {
         await flushPromises()
         const [project, documentId, query] = api.searchDocument.mock.calls[0]
         expect([project, documentId, query]).toEqual([index, 'document', 'hello'])
+      })
+
+      it('searches only once in the translation when it forces plain text', async () => {
+        api.searchDocument.mockResolvedValue({ count: 1, offsets: [0] })
+        const { document } = await mockDocumentContentSlice('Hello world')
+        const { plugins } = core
+        const wrapper = shallowMount(DocumentContent, { props: { document, q: 'hello' }, global: { plugins } })
+        await flushLocalSearch()
+        api.searchDocument.mockClear()
+        await wrapper.setProps({ targetLanguage: 'ENGLISH' })
+        await flushLocalSearch()
+        const languages = api.searchDocument.mock.calls.map(call => call[3])
+        expect(languages).toEqual(['ENGLISH'])
+      })
+
+      it('searches only once in the markdown when the translation is turned off', async () => {
+        api.searchDocument.mockResolvedValue({ count: 1, offsets: [0] })
+        const { document } = await mockDocumentContentSlice('Hello world')
+        const { plugins } = core
+        const wrapper = shallowMount(DocumentContent, { props: { document, q: 'hello', targetLanguage: 'ENGLISH' }, global: { plugins } })
+        await flushLocalSearch()
+        api.searchDocument.mockClear()
+        api.searchStructurePages.mockClear()
+        await wrapper.setProps({ targetLanguage: null })
+        await flushLocalSearch()
+        expect(wrapper.vm.isMarkdownMode).toBe(true)
+        expect(api.searchDocument).not.toBeCalled()
+        expect(api.searchStructurePages).toHaveBeenCalledTimes(1)
       })
 
       // Ruling 1's actual scenario: a translation forces text mode (rather than

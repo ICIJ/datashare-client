@@ -67,6 +67,7 @@ export const useDocumentStore = defineSuffixedStore(
     const showTranslatedContent = toRef(session, 'showTranslatedContent')
     // Array of tags.
     const tags = ref([])
+    const localSearchTerm = ref('')
     // Tag labels added during this session, keyed by index. Elasticsearch is
     // near-real-time, so a freshly added tag is not yet returned by the tags
     // aggregation that powers the suggestion list. Keeping the labels here lets
@@ -122,6 +123,7 @@ export const useDocumentStore = defineSuffixedStore(
       rootDocument.value = null
       recommendedBy.value = []
       tags.value = []
+      localSearchTerm.value = ''
     }
 
     /**
@@ -645,6 +647,7 @@ export const useDocumentStore = defineSuffixedStore(
       idAndRouting,
       isContentLoaded,
       isRecommended,
+      localSearchTerm,
       namedEntitiesPaginatedByCategories,
       parentDocument,
       recommendedBy,

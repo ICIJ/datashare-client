@@ -9,6 +9,7 @@ import DocumentViewerArchiveFolder from '@/components/Document/DocumentViewer/Do
 import PathTreeViewEntry from '@/components/PathTree/PathTreeView/PathTreeViewEntry'
 import PathTreeViewDocument from '@/components/PathTree/PathTreeView/PathTreeViewDocument'
 import PathTreeViewEntryMore from '@/components/PathTree/PathTreeView/PathTreeViewEntryMore'
+import { useDocumentStore } from '@/store/modules'
 
 function createArchive(id = 'zip-id', index = 'idx', contentType = 'application/zip') {
   return new Document({ _id: id, _routing: id, _index: index, _source: { contentType } })
@@ -51,6 +52,7 @@ describe('DocumentViewerArchive.vue', () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
+    useDocumentStore().reset()
     delete globalThis.CSS
   })
 
@@ -259,6 +261,15 @@ describe('DocumentViewerArchive.vue', () => {
       expect(wrapper.findComponent(DocumentToolbox).exists()).toBe(true)
     })
 
+    it('searches the shared term once the document is shown', async () => {
+      search.mockResolvedValue(createResponse([createHit('a', 'reports/q1.pdf'), createHit('b', 'notes.txt'), createHit('c', 'q1/x.txt')]))
+      const { plugins } = CoreSetup.init().useAll()
+      useDocumentStore().localSearchTerm = 'q1'
+      const wrapper = mount(DocumentViewerArchive, { global: { plugins }, props: { document: createArchive() } })
+      await flushPromises()
+      expect(wrapper.findComponent(DocumentToolbox).props('occurrences')).toBe(2)
+    })
+
     it('counts the matching folders and files', async () => {
       search.mockResolvedValue(createResponse([createHit('a', 'reports/q1.pdf'), createHit('b', 'notes.txt'), createHit('c', 'q1/x.txt')]))
       const wrapper = await mountViewer()
@@ -419,7 +430,7 @@ describe('DocumentViewerArchive.vue', () => {
         search.mockResolvedValueOnce(createResponse([createHit('a', 'apple.txt')]))
         search.mockResolvedValueOnce(createResponse([createHit('b', 'pear.txt')]))
         const first = await mountViewer()
-        const second = await mountViewer(createArchive('zip-2'))
+        const second = await mountViewer(createArchive('zip-2'), { [useDocumentStore.provideKey]: 'zip-2' })
         await searchFor(first, 'apple')
         await searchFor(second, 'pear')
         expect(highlightedTexts().sort()).toEqual(['apple', 'pear'])

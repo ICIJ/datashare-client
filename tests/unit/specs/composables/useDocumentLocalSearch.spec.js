@@ -223,4 +223,23 @@ describe('useDocumentLocalSearch', () => {
     await nextTick()
     expect(matches.value).toEqual([])
   })
+
+  it('searches a term written to the ref it is given', async () => {
+    const findMatches = vi.fn().mockResolvedValue([{ page: 1 }])
+    const shared = ref('')
+    useDocumentLocalSearch({ findMatches, term: shared })
+    shared.value = 'foo'
+    await settle()
+    expect(findMatches).toHaveBeenCalledWith('foo')
+  })
+
+  it('searches the term already in the ref it is given on refresh', async () => {
+    const findMatches = vi.fn().mockResolvedValue([{ page: 1 }])
+    const shared = ref('foo')
+    const { term, refresh, occurrences } = useDocumentLocalSearch({ findMatches, term: shared })
+    await refresh()
+    expect(term).toBe(shared)
+    expect(findMatches).toHaveBeenCalledWith('foo')
+    expect(occurrences.value).toBe(1)
+  })
 })

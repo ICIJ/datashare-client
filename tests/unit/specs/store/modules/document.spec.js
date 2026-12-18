@@ -39,6 +39,17 @@ describe('DocumentStore', () => {
     vi.resetAllMocks()
   })
 
+  it('should clear the local search term on reset', () => {
+    documentStore.localSearchTerm = 'foo'
+    documentStore.reset()
+    expect(documentStore.localSearchTerm).toBe('')
+  })
+
+  it('should keep the local search term of each suffixed store apart', () => {
+    documentStore.localSearchTerm = 'foo'
+    expect(useDocumentStore.use('modal').localSearchTerm).toBe('')
+  })
+
   it('should define a store module', () => {
     expect(documentStore).toBeDefined()
     expect(documentStore.document).toBeDefined()

@@ -7,6 +7,7 @@ import { syntaxHighlighting } from '@codemirror/language'
 import { classHighlighter } from '@lezer/highlight'
 
 import { useDocumentLocalSearch } from '@/composables/useDocumentLocalSearch'
+import { useDocumentStore } from '@/store/modules'
 import { useDocumentBlur } from '@/composables/useDocumentBlur'
 import { useDocumentSource } from '@/composables/useDocumentSource'
 import { findLanguage } from '@/utils/codeLanguage'
@@ -69,6 +70,8 @@ const { blurred, blurredContent } = useDocumentBlur(currentDocument)
 const downloadTooLarge = ref(false)
 const tooLarge = computed(() => isTooLarge(props.document) || downloadTooLarge.value)
 
+const documentStore = useDocumentStore.inject()
+const localSearchTerm = toRef(documentStore, 'localSearchTerm')
 const {
   term,
   activeIndex,
@@ -76,7 +79,7 @@ const {
   occurrences,
   isLoading,
   refresh
-} = useDocumentLocalSearch({ findMatches })
+} = useDocumentLocalSearch({ findMatches, term: localSearchTerm })
 
 let view = null
 let searchableDoc = null

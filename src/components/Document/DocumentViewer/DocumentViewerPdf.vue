@@ -9,6 +9,7 @@ import DocumentViewerPdfPage from './DocumentViewerPdf/DocumentViewerPdfPage'
 
 import { SCALE_FIT, SCALE_WIDTH } from '@/enums/documentViewerPdf'
 import { useDocumentLocalSearch } from '@/composables/useDocumentLocalSearch'
+import { useDocumentStore } from '@/store/modules'
 import { useDocumentPreview } from '@/composables/useDocumentPreview'
 import { useDocumentBlur } from '@/composables/useDocumentBlur'
 import { usePageTracking } from '@/composables/usePageTracking'
@@ -62,6 +63,8 @@ const { toolboxHeight, toolboxStyle } = useToolboxOffset(toolboxElement)
 const { page, trackPage, holdPageTracking, reset: resetPageTracking } = usePageTracking({
   getPageElement: value => pageElements.value[value - 1]?.$el
 })
+const documentStore = useDocumentStore.inject()
+const localSearchTerm = toRef(documentStore, 'localSearchTerm')
 const {
   term: highlightText,
   debouncedTerm: highlightTextDebounced,
@@ -71,7 +74,7 @@ const {
   activePage: highlightPage,
   isLoading: isHighlightLoading,
   refresh: refreshHighlights
-} = useDocumentLocalSearch({ findMatches: term => findHighlights(term) })
+} = useDocumentLocalSearch({ findMatches: term => findHighlights(term), term: localSearchTerm })
 
 const pageScale = computed(() => (isNaN(scale.value) ? 1 : Number(scale.value)))
 const pageFitParent = computed(() => scale.value === SCALE_FIT || scale.value === SCALE_WIDTH)
