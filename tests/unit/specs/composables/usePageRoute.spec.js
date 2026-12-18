@@ -52,6 +52,13 @@ describe('usePageRoute', () => {
     expect(router.currentRoute.value.query).toEqual({ tab: 'viewer', page: '12' })
   })
 
+  it('removes a page beyond the end when the last page is already shown', async () => {
+    const { router, page } = await setup('/ds/foo/doc?tab=viewer&page=9', { pages: 1 })
+    expect(page.value).toBe(1)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(router.currentRoute.value.query).toEqual({ tab: 'viewer' })
+  })
+
   it('jumps only once', async () => {
     const { page, totalPages } = await setup('/ds/foo/doc?page=3', { pages: 3 })
     page.value = 2
