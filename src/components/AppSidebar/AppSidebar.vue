@@ -212,6 +212,14 @@ defineExpose({
               {{ t('appSidebar.searchDocuments') }}
             </app-sidebar-section-entry>
             <app-sidebar-section-entry
+              v-if="isExperimental()"
+              :icon="IPhStack"
+              :to="{ name: 'entity.list' }"
+              :badge="t('appSidebar.beta')"
+            >
+              {{ t('appSidebar.entities') }}
+            </app-sidebar-section-entry>
+            <app-sidebar-section-entry
               :icon="IPhClockCounterClockwise"
               :to="{ name: 'search.history.list' }"
             >
@@ -222,14 +230,6 @@ defineExpose({
               :to="{ name: 'search.saved.list' }"
             >
               {{ t('appSidebar.savedSearches') }}
-            </app-sidebar-section-entry>
-            <app-sidebar-section-entry
-              v-if="isExperimental()"
-              :icon="IPhStack"
-              :to="{ name: 'entity.list' }"
-              :badge="t('appSidebar.beta')"
-            >
-              {{ t('appSidebar.entities') }}
             </app-sidebar-section-entry>
           </app-sidebar-section>
           <app-sidebar-section
