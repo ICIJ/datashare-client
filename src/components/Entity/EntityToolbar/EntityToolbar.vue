@@ -13,13 +13,18 @@ import { useCompact } from '@/composables/useCompact'
 /**
  * The entities page toolbar, laid out like the document search one. It owns no URL or store
  * state: it shows the submitted query and emits what the user submits, and the page navigates.
- * Search breadcrumb and projects are shown disabled until entities support them.
+ * The projects dropdown picks the projects the list shows; the search breadcrumb is shown disabled
+ * until entities support it.
  */
 defineOptions({ name: 'EntityToolbar' })
 
 const toggleSidebar = defineModel('toggleSidebar', { type: Boolean })
 const toggleFilters = defineModel('toggleFilters', { type: Boolean })
 const toggleSettings = defineModel('toggleSettings', { type: Boolean })
+/**
+ * Names of the projects ticked in the projects dropdown.
+ */
+const projects = defineModel('projects', { type: Array, default: () => [] })
 
 const props = defineProps({
   /**
@@ -29,13 +34,6 @@ const props = defineProps({
   query: {
     type: String,
     default: ''
-  },
-  /**
-   * Names of the projects the list searches, shown in the disabled projects dropdown.
-   */
-  projects: {
-    type: Array,
-    default: () => []
   },
   /**
    * Width under which the toolbar wraps and hides the submit button.
@@ -59,7 +57,10 @@ watch(() => props.query, (query) => {
   typedQuery.value = query
 }, { immediate: true })
 
-const projectOptions = computed(() => props.projects.map(name => ({ name })))
+const projectOptions = computed({
+  get: () => projects.value.map(name => ({ name })),
+  set: options => (projects.value = options.map(({ name }) => name))
+})
 
 const classList = computed(() => ({
   'entity-toolbar--compact': compact.value
@@ -110,11 +111,7 @@ function clear() {
         @submit="submit"
       >
         <template #addons>
-          <search-bar-input-dropdown-for-projects
-            :model-value="projectOptions"
-            disabled
-            no-caret
-          />
+          <search-bar-input-dropdown-for-projects v-model="projectOptions" />
         </template>
       </search-bar-input>
       <button-toggle-settings v-model:active="toggleSettings" />

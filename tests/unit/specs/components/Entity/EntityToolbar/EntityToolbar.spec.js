@@ -73,15 +73,21 @@ describe('EntityToolbar.vue', () => {
     expect(wrapper.emitted('update:toggleFilters')).toEqual([[true]])
   })
 
-  it('disables search breadcrumb and projects', () => {
+  it('disables the search breadcrumb only', () => {
     const wrapper = mountToolbar({ projects: ['banana-papers'] })
     expect(wrapper.find('.button-toggle-search-breadcrumb').attributes()).toHaveProperty('disabled')
-    expect(wrapper.findComponent(SearchBarInputDropdownForProjects).find('button').attributes()).toHaveProperty('disabled')
+    expect(wrapper.findComponent(SearchBarInputDropdownForProjects).find('button').attributes()).not.toHaveProperty('disabled')
   })
 
   it('shows the user projects in the projects dropdown', () => {
     const wrapper = mountToolbar({ projects: ['banana-papers', 'flowera'] })
     expect(wrapper.findComponent(SearchBarInputDropdownForProjects).props('modelValue')).toEqual([{ name: 'banana-papers' }, { name: 'flowera' }])
+  })
+
+  it('emits the projects picked in the dropdown', async () => {
+    const wrapper = mountToolbar({ projects: ['banana-papers', 'flowera'] })
+    await wrapper.findComponent(SearchBarInputDropdownForProjects).vm.$emit('update:modelValue', [{ name: 'flowera' }])
+    expect(wrapper.emitted('update:projects')).toEqual([[['flowera']]])
   })
 
   it('toggles the settings', async () => {
