@@ -151,6 +151,7 @@ describe('DocumentViewerDocx.vue', () => {
     wrapper.findComponent(DismissableContentWarningToggler).vm.$emit('update:modelValue', false)
     await flushPromises()
     expect(toolbox.props('page')).toBe(2)
+    await vi.advanceTimersByTimeAsync(300)
     expect(core.router.currentRoute.value.query).toEqual({ tab: 'viewer', page: '2' })
   })
 
@@ -175,6 +176,7 @@ describe('DocumentViewerDocx.vue', () => {
     wrapper.findComponent(DismissableContentWarningToggler).vm.$emit('update:modelValue', false)
     await flushPromises()
     expect(wrapper.findComponent(DocumentToolbox).props('page')).toBe(2)
+    await vi.advanceTimersByTimeAsync(300)
     expect(core.router.currentRoute.value.query).toEqual({ tab: 'viewer', page: '2' })
   })
 

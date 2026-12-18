@@ -255,6 +255,7 @@ describe('DocumentViewerPdf.vue', () => {
       await drawPages()
       wrapper.findComponent(DocumentToolbox).vm.$emit('update:page', 3)
       await flushPromises()
+      await vi.advanceTimersByTimeAsync(300)
       expect(core.router.currentRoute.value.query).toEqual({ tab: 'viewer', page: '3' })
     })
 
@@ -277,7 +278,8 @@ describe('DocumentViewerPdf.vue', () => {
         await drawPages()
         wrapper.findComponent(DocumentToolbox).vm.$emit('update:page', 1)
         await flushPromises()
-        expect(core.router.currentRoute.value.query).toEqual({ tab: 'viewer' })
+        await vi.advanceTimersByTimeAsync(300)
+        expect(core.router.currentRoute.value.query).toEqual({})
         expect(wrapper.findComponent(DocumentViewerPdfEmbedded).exists()).toBe(false)
       })
 

@@ -12,6 +12,14 @@ describe('usePageRoute', () => {
     { path: '/search', name: 'search', component: Empty }
   ]
 
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   async function setup(location, { pages = 0, doc = { index: 'foo', id: 'doc' }, noRoute = false, guard = null } = {}) {
     const router = createRouter({ history: createMemoryHistory(), routes })
     trackPendingNavigation(router)
@@ -55,6 +63,7 @@ describe('usePageRoute', () => {
     const push = vi.spyOn(router, 'push')
     page.value = 4
     await flushPromises()
+    await vi.advanceTimersByTimeAsync(300)
     expect(router.currentRoute.value.query).toEqual({ tab: 'viewer', page: '4' })
     expect(push).not.toHaveBeenCalled()
   })
@@ -63,6 +72,7 @@ describe('usePageRoute', () => {
     const { router, page } = await setup('/ds/foo/doc', { pages: 5 })
     page.value = 4
     await flushPromises()
+    await vi.advanceTimersByTimeAsync(300)
     expect(router.currentRoute.value.query).toEqual({ tab: 'viewer', page: '4' })
   })
 
@@ -70,6 +80,7 @@ describe('usePageRoute', () => {
     const { router, page } = await setup('/ds/foo/doc?tab=viewer&page=3', { pages: 5 })
     page.value = 1
     await flushPromises()
+    await vi.advanceTimersByTimeAsync(300)
     expect(router.currentRoute.value.query).toEqual({ tab: 'viewer' })
   })
 
@@ -88,6 +99,7 @@ describe('usePageRoute', () => {
     expect(page.value).toBe(1)
     page.value = 2
     await flushPromises()
+    await vi.advanceTimersByTimeAsync(300)
     expect(router.currentRoute.value.query).toEqual({ page: '3' })
   })
 
@@ -96,6 +108,7 @@ describe('usePageRoute', () => {
     expect(page.value).toBe(1)
     page.value = 2
     await flushPromises()
+    await vi.advanceTimersByTimeAsync(300)
     expect(router.currentRoute.value.query).toEqual({ page: '3' })
   })
 
@@ -129,6 +142,7 @@ describe('usePageRoute', () => {
     expect(page.value).toBe(1)
     page.value = 2
     await flushPromises()
+    await vi.advanceTimersByTimeAsync(300)
     expect(router.currentRoute.value.query).toEqual({ page: '3' })
   })
 
@@ -154,7 +168,19 @@ describe('usePageRoute', () => {
     }
     await flushPromises()
     expect(page.value).toBe(5)
+    await vi.advanceTimersByTimeAsync(300)
     expect(router.currentRoute.value.query).toEqual({ tab: 'viewer', page: '5' })
+  })
+
+  it('writes only the page a fast scroll stops on', async () => {
+    const { router, page } = await setup('/ds/foo/doc', { pages: 10 })
+    const replace = vi.spyOn(router, 'replace')
+    for (const value of [2, 3, 4, 5]) {
+      page.value = value
+      await nextTick()
+    }
+    await vi.advanceTimersByTimeAsync(300)
+    expect(replace).toHaveBeenCalledTimes(1)
   })
 
   describe('while a navigation waits on a guard', () => {
@@ -186,6 +212,7 @@ describe('usePageRoute', () => {
       release()
       await navigation
       await flushPromises()
+      await vi.advanceTimersByTimeAsync(300)
       expect(router.currentRoute.value.query).toEqual({ tab: 'viewer', page: '3' })
     })
   })
