@@ -127,11 +127,13 @@ function moreLabel(row) {
   return t(key, { n: Math.min(MAX_EDGES_PER_ROW, row.leftOut), left: row.leftOut })
 }
 
-// Once the last page is in, the button goes: its focus moves on to the first row loaded rather than
-// to the body.
+// Once the last page is in, the button goes: its focus moves on to the first row loaded, or to the
+// row above when the filter hides every row loaded, rather than to the body.
 async function loadMore(row, event) {
   const before = rowKeys.value
   const hadFocus = event?.currentTarget === document.activeElement
+  const position = visibleEdgeRows.value.findIndex(item => item.key === row.key)
+  const aboveKey = visibleEdgeRows.value[position - 1]?.key
   try {
     await props.relations.loadMore(row.source)
   }
@@ -141,7 +143,11 @@ async function loadMore(row, event) {
   await nextTick()
   const stillThere = visibleEdgeRows.value.some(item => item.key === row.key)
   const first = rowKeys.value.findIndex(key => !before.includes(key))
-  if (hadFocus && !stillThere && first > -1) focusRow(first)
+  const above = rowKeys.value.indexOf(aboveKey)
+  const target = first > -1 ? first : above
+  if (hadFocus && !stillThere && target > -1) {
+    focusRow(target)
+  }
 }
 
 // Typed keys stay here: the panel shortcuts (Escape, "t" then an arrow) listen on the window. Down

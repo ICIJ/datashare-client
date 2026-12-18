@@ -200,6 +200,22 @@ describe('EntityProperties.vue', () => {
       wrapper.unmount()
     })
 
+    it('moves the focus to the row above once a last page brings no match', async () => {
+      const globex = { ...acme, _id: 'ftm_co-2', _source: { ...acme._source, entityId: 'co-2', properties: { ftm_name: ['Globex'] } } }
+      const other = { ...employment, _id: 'ftm_emp-2', _source: { ...employment._source, entityId: 'emp-2', properties: { ...employment._source.properties, ftm_employer: ['co-2'], ftm_role: ['Clerk'] } } }
+      const loaded = [edgeRows[0], { key: 'ftm_emp-2/co-2', edgeType: 'Employment', property: 'employer', edge: other, farId: 'co-2' }]
+      let wrapper = null
+      const loadMore = vi.fn(() => wrapper.setProps({ relations: relations([acme, globex], { edgeRows: loaded, loadMore }) }))
+      wrapper = mountProperties({ relations: withMore({ loadMore }), filter: 'acme' }, { attachTo: document.body })
+      moreButton(wrapper).element.focus()
+      await moreButton(wrapper).trigger('click')
+      await flushPromises()
+      const rows = wrapper.findAll('.entity-properties > .entity-properties-entry')
+      expect(rows).toHaveLength(1)
+      expect(document.activeElement).toBe(rows.at(0).element)
+      wrapper.unmount()
+    })
+
     it('says the edges left out are not filtered', () => {
       expect(moreButton(mountProperties({ relations: withMore(), filter: 'acme' })).text()).toBe('Show 10 of 10 more, not filtered')
     })
