@@ -293,4 +293,15 @@ describe('DocumentContentQuotePopover.vue', () => {
     await flushPromises()
     expect(findPopover().exists()).toBe(true)
   })
+
+  it('updates the search link when a filter is locked while the bar is open', async () => {
+    mountPopover()
+    selectNode(body.firstChild)
+    await dispatch('pointerup')
+    const lockedFiltersStore = useLockedFiltersStore()
+    lockedFiltersStore.lock({ name: 'contentType', value: 'application/pdf', label: 'PDF' })
+    await flushPromises()
+    const query = searchQuery()
+    expect(query.get('f[contentType]')).toBe('application/pdf')
+  })
 })

@@ -6,7 +6,7 @@ import { autoUpdate, flip, hide, offset, shift, useFloating } from '@floating-ui
 import { HapticCopy } from '@icij/murmur'
 
 import { useQuoteSelection } from '@/composables/useQuoteSelection'
-import { useSearchStore } from '@/store/modules'
+import { useLockedFiltersStore, useSearchStore } from '@/store/modules'
 import { quoteHtml, quotePlain, quoteSearchQuery } from '@/utils/quote'
 
 const props = defineProps({
@@ -29,6 +29,7 @@ const POPOVER_GAP = 8
 const { t } = useI18n()
 const router = useRouter()
 const searchStore = useSearchStore.disposable()
+const lockedFiltersStore = useLockedFiltersStore()
 
 const { quote, reference, isTouch } = useQuoteSelection(() => props.container)
 const copyStatus = shallowRef(null)
@@ -50,14 +51,16 @@ const popoverStyle = computed(() => {
   return { ...floatingStyles.value, visibility }
 })
 
-watch(quote, (value) => {
+const searchSources = [quote, () => props.document.index, () => lockedFiltersStore.entries]
+
+watch(searchSources, ([value]) => {
   if (!value) {
     return
   }
   searchStore.setIndex(props.document.index)
   searchStore.setQuery(quoteSearchQuery(value))
   searchStore.resetFilterValuesPreservingLocks()
-})
+}, { deep: true })
 
 const searchHref = computed(() => {
   const query = searchStore.toBaseRouteQuery
