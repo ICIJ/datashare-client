@@ -7,7 +7,9 @@ import Entity from '@/views/Entity/Entity'
 import EntityCard from '@/components/Entity/EntityCard/EntityCard'
 import EntityCardPlaceholder from '@/components/Entity/EntityCard/EntityCardPlaceholder'
 import EntityCardProperties from '@/components/Entity/EntityCard/EntityCardProperties'
+import EntityEntriesGrid from '@/components/Entity/EntityEntries/EntityEntriesGrid'
 import EntityEntriesList from '@/components/Entity/EntityEntries/EntityEntriesList'
+import EntityEntriesTable from '@/components/Entity/EntityEntries/EntityEntriesTable'
 import EntityToolbar from '@/components/Entity/EntityToolbar/EntityToolbar'
 import DocumentFloating from '@/components/Document/DocumentFloating'
 import EntityView from '@/views/Entity/EntityView/EntityView'
@@ -43,11 +45,14 @@ const response = (hits = [], total = hits.length) => ({ hits: { hits, total: { v
  * waits for the mount-time refresh. Asserting before that settles would describe a DOM the store
  * has already moved past.
  */
-const mountView = async ({ hits = [], total = null, reject = null, query = {}, params = null, ontologyFails = false, pages = null, fetched = [] } = {}) => {
+const mountView = async ({ hits = [], total = null, reject = null, query = {}, params = null, ontologyFails = false, pages = null, fetched = [], layout = null } = {}) => {
   // createPinia() before useAll(): Core.pinia is a module-level singleton, so without it the
   // ontology store caches across cases in this file and every case after the first sees no fetch.
   const core = CoreSetup.init().createPinia().useAll().useRouterWithoutGuards()
   core.config.set('projects', [{ name: 'banana-papers' }, { name: 'flowera' }])
+  if (layout) {
+    useAppStore().setSettings('entityList', { layout })
+  }
   // Stubbed so the view's ontology fetch never reaches a real axios request, which never settles
   // under jsdom and times the test out rather than failing it.
   // A real object, not null: a falsy result makes the store drop its cache by design, so the
@@ -377,6 +382,92 @@ describe('Entity.vue', () => {
     const { wrapper } = await mountView()
     await wrapper.findComponent(EntityToolbar).vm.$emit('update:toggleSettings', true)
     expect(useAppStore().settings.closed).toBe(false)
+  })
+
+  describe('layouts', () => {
+    const open = { project: 'banana-papers', id: 'ftm_NK-1' }
+    const hits = (from, to) => Array.from({ length: to - from }, (_, i) => hit(`ftm_NK-${from + i + 1}`))
+
+    it('lists the entities in the split view by default', async () => {
+      const { wrapper } = await mountView({ hits: [hit('ftm_NK-1')] })
+      expect(wrapper.findComponent(EntityEntriesList).exists()).toBe(true)
+      expect(wrapper.findComponent(EntityEntriesGrid).exists()).toBe(false)
+      expect(wrapper.findComponent(EntityEntriesTable).exists()).toBe(false)
+    })
+
+    it.each([
+      ['grid', EntityEntriesGrid],
+      ['table', EntityEntriesTable]
+    ])('shows the %s on the list route in that layout', async (layout, component) => {
+      const { wrapper } = await mountView({ hits: [hit('ftm_NK-1'), hit('ftm_NK-2')], total: 30, layout })
+      const entries = wrapper.findComponent(component)
+      expect(entries.props()).toMatchObject({ total: 30, perPage: 25, loading: false, error: null })
+      expect(entries.props('entries')).toHaveLength(2)
+      expect(wrapper.findComponent(EntityEntriesList).exists()).toBe(false)
+    })
+
+    it('links each table row to its entity with the filters of the list', async () => {
+      const query = { 'f[entityType]': 'Person', 'page': '2' }
+      const { wrapper } = await mountView({ hits: [hit('ftm_NK-1')], query, layout: 'table' })
+      const [entry] = wrapper.findComponent(EntityEntriesTable).props('entries')
+      expect(entry.to.query).toMatchObject(query)
+    })
+
+    it('opens an entity full page from the table, with the back button', async () => {
+      const { wrapper } = await mountView({ hits: [hit('ftm_NK-1')], params: open, layout: 'table' })
+      expect(wrapper.findComponent(EntityEntriesList).props('display')).toBe('end')
+      expect(wrapper.findComponent(EntityView).exists()).toBe(true)
+      expect(wrapper.find('.entity__back').exists()).toBe(true)
+      expect(wrapper.findComponent(EntityEntriesTable).exists()).toBe(false)
+    })
+
+    it('keeps the entity full page even with room for the split view', async () => {
+      const { wrapper } = await mountView({ hits: [hit('ftm_NK-1')], params: open, layout: 'grid' })
+      await wrapper.findComponent(DocumentFloating).vm.$emit('update:enoughSpace', true)
+      expect(wrapper.findComponent(EntityEntriesList).props('display')).toBe('end')
+      expect(wrapper.find('.entity__back').exists()).toBe(true)
+    })
+
+    it('switches to the split view when the layout goes back to list with an entity open', async () => {
+      const { wrapper } = await mountView({ hits: [hit('ftm_NK-1')], params: open, layout: 'table' })
+      await wrapper.findComponent(DocumentFloating).vm.$emit('update:enoughSpace', true)
+      useAppStore().setSettings('entityList', { layout: 'list' })
+      await flushPromises()
+      expect(wrapper.findComponent(EntityEntriesList).props('display')).toBe('both')
+    })
+
+    // The list measures its width only when it changes: one that comes back must not inherit the
+    // room an earlier list had, or a narrow window would get a squeezed split view.
+    it('forgets the room of a list that left for another layout', async () => {
+      const { wrapper, core } = await mountView({ hits: [hit('ftm_NK-1')] })
+      await wrapper.findComponent(DocumentFloating).vm.$emit('update:enoughSpace', true)
+      useAppStore().setSettings('entityList', { layout: 'grid' })
+      await flushPromises()
+      useAppStore().setSettings('entityList', { layout: 'list' })
+      await core.router.push({ name: 'entity.view', params: open })
+      await flushPromises()
+      expect(wrapper.findComponent(EntityEntriesList).props('display')).toBe('end')
+    })
+
+    // The list stays mounted under a full-page entity only for its end column: its hidden cards
+    // would each fetch a source document for nothing.
+    it('renders no hidden card under an entity opened from the table', async () => {
+      const { wrapper } = await mountView({ hits: [hit('ftm_NK-1'), hit('ftm_NK-2')], params: open, layout: 'table' })
+      expect(wrapper.findComponent(EntityEntriesList).findAllComponents(EntityCard)).toHaveLength(0)
+    })
+
+    it('goes back to the table on the page an entity crossed to', async () => {
+      const pages = from => Promise.resolve(response(hits(from, from + 10), 25))
+      const query = { perPage: '10' }
+      const { wrapper, core } = await mountView({ pages, query, params: { project: 'banana-papers', id: 'ftm_NK-10' }, layout: 'table' })
+      await wrapper.findComponent(ItemSearchNav).vm.$emit('next')
+      await settle()
+      await wrapper.find('.entity__back').trigger('click')
+      await settle()
+      expect(core.router.currentRoute.value.name).toBe('entity.list')
+      expect(core.router.currentRoute.value.query.page).toBe('2')
+      expect(wrapper.findComponent(EntityEntriesTable).exists()).toBe(true)
+    })
   })
 
   describe('navigation between entities', () => {

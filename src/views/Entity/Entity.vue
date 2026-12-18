@@ -15,7 +15,9 @@ import searchEmpty from '@/assets/images/illustrations/search-empty-light.svg'
 import searchEmptyDark from '@/assets/images/illustrations/search-empty-dark.svg'
 import searchError from '@/assets/images/illustrations/app-modal-alert-naming-light.svg'
 import searchErrorDark from '@/assets/images/illustrations/app-modal-alert-naming-dark.svg'
+import EntityEntriesGrid from '@/components/Entity/EntityEntries/EntityEntriesGrid'
 import EntityEntriesList from '@/components/Entity/EntityEntries/EntityEntriesList'
+import EntityEntriesTable from '@/components/Entity/EntityEntries/EntityEntriesTable'
 import EntityToolbar from '@/components/Entity/EntityToolbar/EntityToolbar'
 import ItemSearchNav from '@/components/Item/ItemSearchNav/ItemSearchNav'
 import EmptyState from '@/components/EmptyState/EmptyState'
@@ -29,6 +31,7 @@ import { useUrlParam } from '@/composables/useUrlParam'
 import { useViews } from '@/composables/useViews'
 import { DISPLAY as ENTRIES_DISPLAY } from '@/enums/documentFloating'
 import { ENTITY_LIST_ROUTE, ENTITY_LIST_VIEW as VIEW } from '@/enums/entityList'
+import { LAYOUTS } from '@/enums/layouts'
 import { ORDER_BY } from '@/enums/pathTree'
 import { useEntityStore } from '@/store/modules/entity'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
@@ -245,8 +248,18 @@ async function goToPosition(position) {
 // the open entity fit side by side.
 const enoughFloatingSpace = ref(false)
 
-// Same rules as document search, without its modal fallback.
+// The grid and the table have no split view: they leave the page to the open entity. Any other
+// value, an unknown one included, is the list.
+const layoutEntries = computed(() => ({ [LAYOUTS.GRID]: EntityEntriesGrid, [LAYOUTS.TABLE]: EntityEntriesTable })[appStore.getSettings(VIEW, 'layout')])
+const isListLayout = computed(() => !layoutEntries.value)
+
+// Same rules as document search, without its modal fallback. In grid and table, an open entity
+// takes the whole page, back-to-list button and previous/next included: no modal, since a
+// source document opens its own and a modal over a modal loses the user.
 const entriesDisplay = computed(() => {
+  if (!isListLayout.value && isEntityRoute.value) {
+    return ENTRIES_DISPLAY.END
+  }
   if (enoughFloatingSpace.value) {
     return ENTRIES_DISPLAY.BOTH
   }
@@ -306,8 +319,9 @@ const errorMessage = computed(() => entityStore.error?.message ?? String(entityS
           :image-dark="searchEmptyDark"
           :label="t('entity.emptyStateLabel')"
         />
-        <entity-entries-list
-          v-else
+        <component
+          :is="layoutEntries"
+          v-else-if="!isListLayout && isListRoute"
           v-model:page="page"
           class="entity__entries"
           :entries="entries"
@@ -315,8 +329,22 @@ const errorMessage = computed(() => entityStore.error?.message ?? String(entityS
           :per-page="entityStore.perPage"
           :loading="isLoading"
           :error="isErrored ? errorMessage : null"
+        />
+        <!-- Under a full-page entity (grid and table), the list is only there for its end column: no
+             hidden card to render and fetch for. It measures its room only when that changes, so the
+             room of a list that leaves is forgotten rather than inherited by the next one. -->
+        <entity-entries-list
+          v-else
+          v-model:page="page"
+          class="entity__entries"
+          :entries="isListLayout ? entries : []"
+          :total="entityStore.total"
+          :per-page="entityStore.perPage"
+          :loading="isLoading"
+          :error="isErrored ? errorMessage : null"
           :display="entriesDisplay"
           @update:enough-space="enoughFloatingSpace = $event"
+          @vue:before-unmount="enoughFloatingSpace = false"
         >
           <router-view v-slot="{ Component }">
             <component :is="Component">
