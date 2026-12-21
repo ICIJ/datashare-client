@@ -109,6 +109,13 @@ describe('searchEntities', () => {
     expect(lastCall().body.sort).toEqual([{ _score: { order: 'asc' } }, { entityId: { order: 'asc' } }])
   })
 
+  // An entities index built before the creation date was indexed does not map it: without a type
+  // for the missing field, elasticsearch fails the whole search.
+  it('sorts on a creation date an older index does not map', async () => {
+    await elasticsearch.searchEntities({ indices: ['banana-papers'], sort: { createdAt: 'desc' } })
+    expect(lastCall().body.sort).toEqual([{ createdAt: { order: 'desc', unmapped_type: 'date' } }, { entityId: { order: 'asc' } }])
+  })
+
   it('does not repeat the entity id when it is already the sort', async () => {
     await elasticsearch.searchEntities({ indices: ['banana-papers'], sort: { entityId: 'desc' } })
     expect(lastCall().body.sort).toEqual([{ entityId: { order: 'desc' } }])

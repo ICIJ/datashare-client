@@ -44,10 +44,10 @@ describe('EntityListSettings.vue', () => {
     expect(perPage.text()).toContain('Entities per page')
   })
 
-  it('offers relevance and entity id as the only sort options', () => {
+  it('offers relevance, entity id and creation date as the only sort options', () => {
     const sort = section(mountSettings(), 'sort-by')
     const keys = [...new Set(sort.props('options').map(({ value: [key] }) => key))]
-    expect(keys).toEqual(['_score', 'entityId'])
+    expect(keys).toEqual(['_score', 'entityId', 'createdAt'])
   })
 
   // The entity id is an opaque hash, not a name: labelling its sort "Name" promised an
