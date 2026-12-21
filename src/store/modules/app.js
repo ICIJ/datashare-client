@@ -46,7 +46,8 @@ export const useAppStore = defineStore(
           properties: ['title', 'thumbnail', 'highlights', 'project'],
           searchOperator: SEARCH_OPERATORS.OR,
           expandedContentTypeCategories: [],
-          groupedContentTypeView: false
+          groupedContentTypeView: false,
+          pathTreeView: true
         },
         entityList: {
           layout: LAYOUTS.LIST,
