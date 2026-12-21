@@ -14,6 +14,7 @@ vi.mock('@/api/apiInstance', async (importOriginal) => {
 
 describe('EntityFilterFileTypes.vue', () => {
   let global
+  let onSelected
 
   const pdf = 'application/pdf'
   const msword = 'application/msword'
@@ -27,13 +28,15 @@ describe('EntityFilterFileTypes.vue', () => {
     api.getContentTypeCategories.mockResolvedValue({ DOCUMENT: [pdf, msword] })
     const core = CoreSetup.init().useAll()
     global = { plugins: core.plugins }
+    onSelected = vi.fn()
     useAppStore().setSettings('search', 'groupedContentTypeView', false)
   })
 
   const mountFileTypes = async ({ grouped = false, ...props } = {}) => {
     useAppStore().setSettings('search', 'groupedContentTypeView', grouped)
     const defaults = { name: 'contentType', title: 'File types', options, selected: [] }
-    const wrapper = mount(EntityFilterFileTypes, { global, props: { ...defaults, ...props } })
+    const handlers = { 'onUpdate:selected': onSelected }
+    const wrapper = mount(EntityFilterFileTypes, { global, props: { ...defaults, ...handlers, ...props } })
     await flushPromises()
     return wrapper
   }
@@ -49,7 +52,7 @@ describe('EntityFilterFileTypes.vue', () => {
   }
 
   const category = wrapper => wrapper.findComponent(ContentTypesCategoryName)
-  const lastSelected = wrapper => wrapper.emitted('update:selected').at(-1)[0]
+  const lastSelected = () => onSelected.mock.calls.at(-1)[0]
 
   it('lists the types flat by default', async () => {
     const wrapper = await mountFileTypes()
@@ -78,20 +81,20 @@ describe('EntityFilterFileTypes.vue', () => {
   it('demotes a ticked category in one final selection', async () => {
     const wrapper = await mountFileTypes({ grouped: true, selected: ['DOCUMENT'] })
     await tick(wrapper, pdf, false)
-    expect(lastSelected(wrapper)).toEqual([msword])
+    expect(lastSelected()).toEqual([msword])
   })
 
   it('promotes the types of a category once all are ticked', async () => {
     const wrapper = await mountFileTypes({ grouped: true, selected: [pdf] })
     await tick(wrapper, msword, true)
-    expect(lastSelected(wrapper)).toEqual(['DOCUMENT'])
+    expect(lastSelected()).toEqual(['DOCUMENT'])
   })
 
   it('builds the second write of a tick on the first when the parent has not echoed it', async () => {
     const wrapper = await mountFileTypes({ grouped: true, selected: ['DOCUMENT'] })
     await tick(wrapper, pdf, false)
     await tick(wrapper, msword, false)
-    expect(lastSelected(wrapper)).toEqual([])
+    expect(lastSelected()).toEqual([])
   })
 
   it('drops its draft once the parent changes the selection', async () => {
@@ -106,8 +109,8 @@ describe('EntityFilterFileTypes.vue', () => {
     const wrapper = await mountFileTypes({ grouped: true, selected: ['DOCUMENT', 'image/png'] })
     expect(category(wrapper).props('modelValue')).toBe(true)
     await tick(wrapper, pdf, false)
-    expect(lastSelected(wrapper)).toEqual(expect.arrayContaining(['image/png', msword]))
-    expect(lastSelected(wrapper)).not.toContain('DOCUMENT')
+    expect(lastSelected()).toEqual(expect.arrayContaining(['image/png', msword]))
+    expect(lastSelected()).not.toContain('DOCUMENT')
   })
 
   it('covers the grouped view when no category was indexed', async () => {
