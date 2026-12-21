@@ -23,6 +23,7 @@ export const ENTITY_FILTER_TYPE = Object.freeze({
   DATE_RANGE: 'EntityFilterDateRange',
   EXTRACTION_LEVEL: 'EntityFilterExtractionLevel',
   LANGUAGE: 'EntityFilterLanguage',
+  PATH: 'EntityFilterPath',
   PROJECT: 'EntityFilterProject',
   TEXT: 'EntityFilterText'
 })

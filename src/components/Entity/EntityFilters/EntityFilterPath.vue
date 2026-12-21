@@ -1,0 +1,137 @@
+<script setup>
+import { computed, ref, useTemplateRef, watch } from 'vue'
+import uniq from 'lodash/uniq'
+
+import ButtonTogglePathTreeView from '@/components/Button/ButtonTogglePathTreeView'
+import FiltersPanelSectionFilter from '@/components/FiltersPanel/FiltersPanelSectionFilter'
+import PathTree from '@/components/PathTree/PathTree'
+import { entitiesIndex, entitySelectionQuery } from '@/api/elasticsearch/entities'
+import { useCore } from '@/composables/useCore'
+import { usePath } from '@/composables/usePath'
+import { LAYOUTS } from '@/enums/pathTree'
+import { useEntityStore } from '@/store/modules/entity'
+
+defineOptions({ name: 'EntityFilterPath' })
+
+const contextualize = defineModel('contextualize', { type: Boolean })
+const exclude = defineModel('exclude', { type: Boolean })
+const selected = defineModel('selected', { type: Array, default: () => [] })
+
+const props = defineProps({
+  /**
+   * The filter name, used to name its rows.
+   */
+  name: {
+    type: String,
+    required: true
+  },
+  title: {
+    type: String,
+    required: true
+  },
+  icon: {
+    type: [String, Object, Array]
+  },
+  options: {
+    type: Array,
+    default: () => []
+  },
+  loading: {
+    type: Boolean
+  },
+  /**
+   * The projects whose entities index the tree browses.
+   */
+  projects: {
+    type: Array,
+    default: () => []
+  }
+})
+
+const core = useCore()
+const entityStore = useEntityStore()
+const tree = useTemplateRef('tree')
+const nested = ref(true)
+const path = ref(core.getDefaultDataDir())
+const openPaths = ref([])
+const { getAncestorPaths } = usePath(selected)
+
+const indices = computed(() => props.projects.map(entitiesIndex))
+
+const layout = computed({
+  get: () => (nested.value ? LAYOUTS.TREE : LAYOUTS.LIST),
+  set: (value) => {
+    nested.value = value === LAYOUTS.TREE
+  }
+})
+
+watch(selected, (paths) => {
+  const basePath = path.value
+  const ancestorsOf = selectedPath => getAncestorPaths(selectedPath, basePath).slice(0, -1)
+  const ancestors = paths.flatMap(ancestorsOf)
+  openPaths.value = uniq([...openPaths.value, ...ancestors])
+}, { immediate: true })
+
+function preBodyBuild(body) {
+  if (!contextualize.value) {
+    return body
+  }
+  const { query, values, excludeFilters, instantiatedFilters: filters } = entityStore
+  const selection = entitySelectionQuery({ query, filters, values, excludeFilters, without: props.name })
+  body.andQuery('bool', selection.bool)
+  return body
+}
+
+function reloadData() {
+  tree.value?.reloadData()
+}
+
+watch(contextualize, reloadData)
+
+const contextInputs = [() => entityStore.query, () => entityStore.values, () => entityStore.excludeFilters]
+
+watch(contextInputs, () => {
+  if (contextualize.value) {
+    reloadData()
+  }
+}, { deep: true })
+</script>
+
+<template>
+  <filters-panel-section-filter
+    v-model:contextualize="contextualize"
+    v-model:exclude="exclude"
+    :title="title"
+    :icon="icon"
+    :name="name"
+    :loading="loading"
+    hide-search
+    hide-sort
+    hide-expand
+    flush
+  >
+    <path-tree
+      ref="tree"
+      v-model:selected-paths="selected"
+      v-model:open-paths="openPaths"
+      v-model:path="path"
+      :indices="indices"
+      :layout="layout"
+      :pre-body-build="preBodyBuild"
+      field-prefix="sourceDocuments."
+      include-children-documents
+      compact
+      no-documents
+      no-stats
+      no-label
+      no-search
+      no-search-link
+      no-tree
+      select-mode
+      multiple
+    />
+    <template #actions>
+      <button-toggle-path-tree-view v-model:active="nested" />
+    </template>
+  </filters-panel-section-filter>
+</template>

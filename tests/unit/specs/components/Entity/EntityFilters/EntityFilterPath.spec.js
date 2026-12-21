@@ -1,0 +1,120 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import bodybuilder from 'bodybuilder'
+import { setActivePinia, createPinia } from 'pinia'
+import { defineComponent, h } from 'vue'
+
+import CoreSetup from '~tests/unit/CoreSetup'
+import ButtonTogglePathTreeView from '@/components/Button/ButtonTogglePathTreeView'
+import EntityFilterPath from '@/components/Entity/EntityFilters/EntityFilterPath'
+import PathTree from '@/components/PathTree/PathTree'
+import { LAYOUTS } from '@/enums/pathTree'
+import { useEntityStore } from '@/store/modules/entity'
+
+describe('EntityFilterPath.vue', () => {
+  let global
+  let store
+  let reloadData
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    const core = CoreSetup.init().createPinia().useAll()
+    reloadData = vi.fn()
+    const stub = defineComponent({
+      name: 'PathTree',
+      props: PathTree.props,
+      setup(props, { expose }) {
+        expose({ reloadData })
+        return () => h('div')
+      }
+    })
+    global = { plugins: core.plugins, stubs: { PathTree: stub } }
+    store = useEntityStore()
+  })
+
+  const mountPath = async (props = {}) => {
+    const defaults = { name: 'path', title: 'Path', selected: [], projects: ['a'] }
+    const wrapper = mount(EntityFilterPath, { global, props: { ...defaults, ...props } })
+    await flushPromises()
+    return wrapper
+  }
+
+  const bodyOf = (wrapper) => {
+    const { preBodyBuild } = wrapper.findComponent(PathTree).props()
+    const body = bodybuilder()
+    return preBodyBuild(body).build()
+  }
+
+  it('browses the entities indices of the ready projects under the prefix', async () => {
+    const wrapper = await mountPath({ projects: ['a', 'b'] })
+    const props = wrapper.findComponent(PathTree).props()
+    expect(props.indices).toEqual(['a.entities', 'b.entities'])
+    expect(props.fieldPrefix).toBe('sourceDocuments.')
+    expect(props.selectMode).toBe(true)
+    expect(props.multiple).toBe(true)
+  })
+
+  it('asks for no documents, no stats and the children documents', async () => {
+    const wrapper = await mountPath()
+    const props = wrapper.findComponent(PathTree).props()
+    expect(props.includeChildrenDocuments).toBe(true)
+    expect(props.noDocuments).toBe(true)
+    expect(props.noStats).toBe(true)
+  })
+
+  it('writes the ticked folders to the selection', async () => {
+    const wrapper = await mountPath()
+    wrapper.findComponent(PathTree).vm.$emit('update:selectedPaths', ['/data/leak/'])
+    expect(wrapper.emitted('update:selected').at(-1)).toEqual([['/data/leak/']])
+  })
+
+  it('gives the tree the selection', async () => {
+    const wrapper = await mountPath({ selected: ['/data/leak/'] })
+    expect(wrapper.findComponent(PathTree).props('selectedPaths')).toEqual(['/data/leak/'])
+  })
+
+  it('restricts the tree to the list when contextualized', async () => {
+    store.query = 'jane'
+    store.values = { entityType: ['Person'], path: ['/data/leak/'] }
+    const wrapper = await mountPath({ contextualize: true })
+    const body = bodyOf(wrapper)
+    const text = JSON.stringify(body)
+    expect(text).toContain('jane')
+    expect(text).toContain('"entityType":["Person"]')
+    expect(text).not.toContain('/data/leak')
+  })
+
+  it('leaves the tree request as is otherwise', async () => {
+    store.query = 'jane'
+    store.values = { entityType: ['Person'] }
+    const wrapper = await mountPath()
+    expect(bodyOf(wrapper)).toEqual(bodybuilder().build())
+  })
+
+  it('reloads the tree when contextualized', async () => {
+    const wrapper = await mountPath()
+    await wrapper.setProps({ contextualize: true })
+    expect(reloadData).toHaveBeenCalledTimes(1)
+  })
+
+  it('reloads the tree when the query changes while contextualized', async () => {
+    await mountPath({ contextualize: true })
+    store.query = 'jane'
+    await flushPromises()
+    expect(reloadData).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not reload the tree when the query changes otherwise', async () => {
+    await mountPath()
+    store.query = 'jane'
+    await flushPromises()
+    expect(reloadData).not.toHaveBeenCalled()
+  })
+
+  it('toggles between the tree and the list', async () => {
+    const wrapper = await mountPath()
+    expect(wrapper.findComponent(PathTree).props('layout')).toBe(LAYOUTS.TREE)
+    wrapper.findComponent(ButtonTogglePathTreeView).vm.$emit('update:active', false)
+    await flushPromises()
+    expect(wrapper.findComponent(PathTree).props('layout')).toBe(LAYOUTS.LIST)
+  })
+})

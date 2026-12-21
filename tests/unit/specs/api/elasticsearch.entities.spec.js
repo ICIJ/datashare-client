@@ -1,8 +1,8 @@
 import { setActivePinia, createPinia } from 'pinia'
 
 import { elasticsearch } from '@/api/elasticsearch'
-import { entitiesIndex, hitProject } from '@/api/elasticsearch/entities'
-import { EntityFilterProject, EntityFilterText } from '@/store/filters/entities'
+import { entitiesIndex, entitySelectionQuery, hitProject } from '@/api/elasticsearch/entities'
+import { EntityFilterPath, EntityFilterProject, EntityFilterText } from '@/store/filters/entities'
 import { EventBus } from '@/utils/eventBus'
 
 describe('entitiesIndex', () => {
@@ -260,6 +260,48 @@ describe('searchEntities filters and facets', () => {
   it('leaves the selection of a facet out of its own counts', async () => {
     await search({ values: { entityType: ['Person'] }, contextualizeFilters: ['entityType'] })
     expect(lastBody().aggs.entityType.filter).toEqual({ match_all: {} })
+  })
+})
+
+describe('filters without aggregation', () => {
+  let spy
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    spy = vi.spyOn(elasticsearch, 'search').mockResolvedValue({ hits: { hits: [], total: { value: 0 } } })
+  })
+
+  afterEach(() => spy.mockRestore())
+
+  const lastBody = () => spy.mock.calls.at(-1)[0].body
+  const path = new EntityFilterPath({ name: 'path', key: 'sourceDocuments.dirname' })
+  const entityType = new EntityFilterText({ name: 'entityType', key: 'entityType' })
+  const filters = [entityType, path]
+
+  it('counts no facet for a filter without aggregation', async () => {
+    await elasticsearch.searchEntities({ indices: ['a'], filters, values: { path: ['/data/leak/'] }, contextualizeFilters: ['path'] })
+    expect(Object.keys(lastBody().aggs)).toEqual(['entityType'])
+    const clause = { terms: { 'sourceDocuments.dirname.tree': ['/data/leak'] } }
+    expect(lastBody().post_filter.bool.filter).toContainEqual(clause)
+  })
+
+  it('builds the query of the list without one filter', () => {
+    const values = { entityType: ['Person'], path: ['/data/leak/'] }
+    const selection = entitySelectionQuery({ query: 'jane', filters, values, excludeFilters: [], without: 'path' })
+    const queryString = { query_string: { query: 'jane', default_field: 'propertiesAll' } }
+    expect(selection).toEqual({ bool: { must: [queryString], filter: [{ terms: { entityType: ['Person'] } }], must_not: [] } })
+  })
+
+  it('matches everything for a blank query', () => {
+    const selection = entitySelectionQuery({ query: '*', filters, values: {}, excludeFilters: [], without: 'path' })
+    expect(selection).toEqual({ bool: { must: [{ match_all: {} }], filter: [], must_not: [] } })
+  })
+
+  it('keeps the excluded values of the other filters out', () => {
+    const values = { entityType: ['Person'] }
+    const selection = entitySelectionQuery({ query: '', filters, values, excludeFilters: ['entityType'], without: 'path' })
+    expect(selection.bool.must_not).toEqual([{ terms: { entityType: ['Person'] } }])
+    expect(selection.bool.filter).toEqual([])
   })
 })
 
