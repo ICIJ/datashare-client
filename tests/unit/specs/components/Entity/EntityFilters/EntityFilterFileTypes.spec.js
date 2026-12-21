@@ -5,6 +5,7 @@ import { apiInstance as api } from '@/api/apiInstance'
 import EntityFilterFileTypes from '@/components/Entity/EntityFilters/EntityFilterFileTypes'
 import ContentTypesCategoryName from '@/components/ContentTypes/ContentTypesCategories/ContentTypesCategoryName'
 import ContentTypesEntry from '@/components/ContentTypes/ContentTypesCategories/ContentTypesEntry'
+import FiltersPanelSectionFilter from '@/components/FiltersPanel/FiltersPanelSectionFilter'
 import { useAppStore } from '@/store/modules'
 
 vi.mock('@/api/apiInstance', async (importOriginal) => {
@@ -126,6 +127,12 @@ describe('EntityFilterFileTypes.vue', () => {
   it('does not cover the grouped view when a category was indexed', async () => {
     const wrapper = await mountFileTypes({ grouped: true })
     expect(wrapper.text()).not.toContain('Category grouping unavailable')
+  })
+
+  it('counts only the types in its header', async () => {
+    const wrapper = await mountFileTypes({ grouped: true })
+    const frame = wrapper.findComponent(FiltersPanelSectionFilter)
+    expect(frame.props('count')).toBe(2)
   })
 
   it('words the legacy description for several searched projects', async () => {
