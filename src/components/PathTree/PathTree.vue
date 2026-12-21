@@ -363,8 +363,8 @@ function getDirectoriesBodybuilder({ from = 0, size = PER_PAGE } = {}) {
   bb.size(0)
   // Ensure we get accurate hit counts, even if they exceed 10,000
   bb.rawOption('track_total_hits', true)
-  // Only include Document-type entries
   if (!props.fieldPrefix) {
+    // Only include Document-type entries
     bb.andQuery('match', 'type', 'Document')
   }
   // Filter to all dirname values matching our wildcard pattern (case-insensitive),
