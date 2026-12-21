@@ -7,16 +7,17 @@ const EPOCH_MILLIS = 'epoch_millis'
  * only feeds the chart of the range picker. A range is held as `"start:end"` in milliseconds.
  */
 export default class EntityFilterDateRange extends EntityFilterDate {
+  /** The size of a histogram bucket. */
+  calendarInterval = '1y'
+
   /**
    * @param {object} [options] - See `EntityFilterText`.
    */
   constructor(options = {}) {
     super(options)
     this.component = 'EntityFilterDateRange'
+    this.hideSearch = true
   }
-
-  /** The size of a histogram bucket. */
-  calendarInterval = '1y'
 
   /**
    * @param {string[]} values - The selected range, as one `"start:end"` value
