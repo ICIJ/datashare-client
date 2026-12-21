@@ -27,6 +27,7 @@ import { useToast } from '@/composables/useToast'
 import { useRovingRows } from '@/composables/useRovingRows'
 import FormControlSearch from '@/components/Form/FormControl/FormControlSearch'
 import { ENTITY_VIEW_QUERY_KEYS } from '@/enums/entityList'
+import { extendEntityTrail } from '@/utils/entityTrail'
 
 const props = defineProps({
   /**
@@ -65,8 +66,13 @@ const { toast } = useToast()
 const route = useRoute()
 const { item } = useEntityProperties()
 
-// Keeps the list query, so following a link neither reloads nor resets the list.
-const linkRoute = hit => ({ name: 'entity.view', params: { project: props.project, id: hit._id }, query: omit(route.query, ENTITY_VIEW_QUERY_KEYS) })
+// Keeps the list query, so following a link neither reloads nor resets the list, and adds the open
+// entity to the trail, so the full page can go back to it.
+function linkRoute(hit) {
+  const trail = extendEntityTrail(route.query, route.params)
+  const query = { ...omit(route.query, ENTITY_VIEW_QUERY_KEYS), from: trail.length ? trail : undefined }
+  return { name: 'entity.view', params: { project: props.project, id: hit._id }, query }
+}
 
 // A link resolved in the project is named after its target; one that is not keeps its raw id, shown
 // only once the relations are loaded so it does not flash before its caption.
