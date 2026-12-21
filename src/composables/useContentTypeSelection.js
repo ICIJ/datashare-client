@@ -13,12 +13,6 @@ const uniqueValues = values => [...new Set(values)]
 
 const without = (list, value) => list.filter(item => item !== value)
 
-/**
- * Selection state and toggle handlers for the content-types filter. Keeps
- * the `contentType` and `contentTypeCategory` dimensions in lockstep, with
- * automatic promote/demote when a category becomes fully or partially
- * ticked.
- */
 const searchStoreSelection = (filter) => {
   const searchStore = useSearchStore.inject()
   const { getFilterByName, getFilterValuesByName, isFilterExcluded } = useSearchFilter()
