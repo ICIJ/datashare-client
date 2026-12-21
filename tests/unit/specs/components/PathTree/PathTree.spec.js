@@ -359,6 +359,20 @@ describe('PathTree.vue', () => {
       expect(index).toBe('a.entities')
     })
 
+    it('gives a nested tree the indices and the field prefix', async () => {
+      searchSpy.mockResolvedValueOnce({
+        hits: { total: { value: 1 }, hits: [] },
+        aggregations: { dirname: { buckets: [{ key: '/home/foo/bar', doc_count: 1 }] }, total_directories: { value: 1 } }
+      })
+      const wrapper = mountTree({ indices: ['a.entities'], fieldPrefix: 'sourceDocuments.', openPaths: ['/home/foo/bar'], noFold: true })
+      await wrapper.vm.loadData({ clearPages: true })
+      await flushPromises()
+      const [nested] = wrapper.findAllComponents(PathTree)
+      expect(nested.props('indices')).toEqual(['a.entities'])
+      expect(nested.props('fieldPrefix')).toBe('sourceDocuments.')
+      wrapper.unmount()
+    })
+
     it('keeps the plain fields and the project indices by default', async () => {
       const { index, body } = await firstSearchCall({ projects: ['a'] })
       const query = JSON.stringify(body.query)
