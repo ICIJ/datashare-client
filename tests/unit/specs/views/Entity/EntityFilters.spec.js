@@ -84,6 +84,14 @@ describe('EntityFilters.vue', () => {
     expect(language.find('.filters-panel-section-filter__content__search').exists()).toBe(true)
   })
 
+  it('hides the search of the path and the creation date', async () => {
+    const { wrapper } = await mountFilters()
+    const path = wrapper.findComponent({ name: 'EntityFilterPath' })
+    const range = wrapper.findComponent({ name: 'EntityFilterDateRange' })
+    expect(path.find('.filters-panel-section-filter__content__search').exists()).toBe(false)
+    expect(range.find('.filters-panel-section-filter__content__search').exists()).toBe(false)
+  })
+
   it('writes a ticked language to the url', async () => {
     const { wrapper, core } = await mountFilters()
     const row = wrapper.findAll('.filters-panel-section-filter-entry').find(entry => entry.text().startsWith('French'))

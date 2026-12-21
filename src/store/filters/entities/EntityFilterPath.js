@@ -10,6 +10,7 @@ export default class EntityFilterPath extends EntityFilterText {
   constructor(options = {}) {
     super(options)
     this.component = 'EntityFilterPath'
+    this.hideSearch = true
   }
 
   /**
