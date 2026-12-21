@@ -61,6 +61,16 @@ describe('EntityFilterPath.vue', () => {
     expect(props.noStats).toBe(true)
   })
 
+  it('shows every folder level, like the document filter tree', async () => {
+    const wrapper = await mountPath()
+    expect(wrapper.findComponent(PathTree).props('noFold')).toBe(true)
+  })
+
+  it('lets long folder names scroll like the document filter tree', async () => {
+    const wrapper = await mountPath()
+    expect(wrapper.find('.filter-type-path__tree').exists()).toBe(true)
+  })
+
   it('writes the ticked folders to the selection', async () => {
     const wrapper = await mountPath()
     wrapper.findComponent(PathTree).vm.$emit('update:selectedPaths', ['/data/leak/'])
