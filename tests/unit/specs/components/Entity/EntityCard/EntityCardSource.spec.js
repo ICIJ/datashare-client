@@ -40,6 +40,18 @@ describe('EntityCardSource.vue', () => {
     expect(wrapper.find('.entity-card-source__more').classes()).toContain('above-stretched-link')
   })
 
+  // The document opens from its entity's Documents tab, in the modal, rather than on its own page.
+  it('links to the documents tab of its entity, naming the document', () => {
+    const to = { name: 'entity.view', params: { project: 'p', id: 'e' }, query: { q: 'jane' } }
+    const link = mountSource({ to }).findComponent({ name: 'RouterLink' })
+    expect(link.props('to')).toEqual({ ...to, query: { q: 'jane', tab: 'documents', document: 'doc-1' } })
+    expect(link.classes()).toContain('entity-card-source__link')
+  })
+
+  it('keeps the document link without a route to open', () => {
+    expect(mountSource().findComponent(RouterLinkDocument).exists()).toBe(true)
+  })
+
   // Routing is the ROOT document id and the entities index carries none: without it an attachment
   // is fetched by its own id and lands on the wrong shard of a multi-shard index.
   it('passes the link the root routing read from the project index', async () => {

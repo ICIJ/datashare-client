@@ -23,6 +23,14 @@ const props = defineProps({
   index: {
     type: String,
     default: ''
+  },
+  /**
+   * The route of the card's entity. With it, the source document opens on the entity's Documents
+   * tab, in the document modal, rather than on its own page.
+   */
+  to: {
+    type: Object,
+    default: null
   }
 })
 
@@ -41,6 +49,11 @@ const allIds = computed(() => documentIds.value.join(', '))
 // vue-router treats an empty required param as missing and throws while resolving, so a project
 // that yields no index cannot produce a document route at all. Show the id as text instead.
 const isLinkable = computed(() => !!props.index)
+
+const documentsTabRoute = computed(() => {
+  const query = { ...props.to?.query, tab: 'documents', document: firstId.value }
+  return { ...props.to, query }
+})
 
 // The fields Document builds a title from. Never the whole source: it holds the full text.
 const DOCUMENT_TITLE_FIELDS = ['title', 'path', 'extractionLevel', 'metadata.tika_metadata_resourcename']
@@ -99,6 +112,13 @@ watch([() => props.index, firstId], fetchDocument, { immediate: true })
     <template v-if="!firstId">
       {{ EMPTY_VALUE }}
     </template>
+    <router-link
+      v-else-if="to"
+      :to="documentsTabRoute"
+      class="entity-card-source__link above-stretched-link text-truncate"
+    >
+      {{ documentTitle }}
+    </router-link>
     <router-link-document
       v-else-if="isLinkable"
       :id="firstId"
