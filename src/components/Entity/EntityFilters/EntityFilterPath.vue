@@ -88,13 +88,16 @@ function reloadData() {
 
 watch(contextualize, reloadData)
 
-const contextInputs = [() => entityStore.query, () => entityStore.values, () => entityStore.excludeFilters]
+function contextInputs() {
+  const { query, values, excludeFilters } = entityStore
+  return JSON.stringify([query, values, excludeFilters])
+}
 
 watch(contextInputs, () => {
   if (contextualize.value) {
     reloadData()
   }
-}, { deep: true })
+})
 </script>
 
 <template>
