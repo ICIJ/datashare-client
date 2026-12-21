@@ -34,7 +34,7 @@ describe('EntityFilters.vue', () => {
     const titles = wrapper.findAll('.filters-panel-section-title').map(title => title.text())
     expect(titles).toEqual(['Entity info', 'Source document'])
     const lists = wrapper.findAllComponents({ name: 'EntityFilterList' })
-    expect(lists.map(list => list.props('name'))).toEqual(['project', 'entityType', 'language', 'extractionLevel'])
+    expect(lists.map(list => list.props('name'))).toEqual(['project', 'entityType', 'language', 'indexingDate', 'extractionLevel'])
   })
 
   it('shows the source document section after the entity info', async () => {
@@ -69,7 +69,7 @@ describe('EntityFilters.vue', () => {
   it('shows an icon on each filter title and on each entity type row', async () => {
     const { wrapper } = await mountFilters()
     const titles = wrapper.findAll('.filters-panel-section-filter-title')
-    expect(titles).toHaveLength(4)
+    expect(titles).toHaveLength(6)
     titles.forEach(title => expect(title.find('svg').exists()).toBe(true))
     const person = wrapper.findAll('.filters-panel-section-filter-entry').find(entry => entry.text().startsWith('Person'))
     expect(person.find('svg').exists()).toBe(true)
@@ -136,10 +136,10 @@ describe('EntityFilters.vue', () => {
     const lists = wrapper.findAllComponents({ name: 'EntityFilterList' })
     store.isReady = false
     await flushPromises()
-    expect(lists.map(list => list.props('loading'))).toEqual([false, false, false, false])
+    expect(lists.map(list => list.props('loading'))).toEqual([false, false, false, false, false])
     store.isCountingFacets = true
     await flushPromises()
-    expect(lists.map(list => list.props('loading'))).toEqual([true, true, true, true])
+    expect(lists.map(list => list.props('loading'))).toEqual([true, true, true, true, true])
   })
 
   it('writes the exclude toggle of a filter to the url', async () => {
@@ -201,7 +201,7 @@ describe('EntityFilters.vue', () => {
     store.facets = { ...store.facets, country: [{ value: 'fr', count: 4 }] }
     await flushPromises()
     const lists = wrapper.findAllComponents({ name: 'EntityFilterList' })
-    expect(lists.map(list => list.props('name'))).toEqual(['project', 'entityType', 'country', 'language', 'extractionLevel'])
+    expect(lists.map(list => list.props('name'))).toEqual(['project', 'entityType', 'country', 'language', 'indexingDate', 'extractionLevel'])
     expect(lists[2].props('options')).toEqual([{ value: 'fr', count: 4, label: 'fr' }])
   })
 

@@ -6,6 +6,7 @@ import isEqual from 'lodash/isEqual'
 import omitBy from 'lodash/omitBy'
 import without from 'lodash/without'
 
+import EntityFilterDateRange from '@/components/Entity/EntityFilters/EntityFilterDateRange'
 import EntityFilterList from '@/components/Entity/EntityFilters/EntityFilterList'
 import FiltersPanel from '@/components/FiltersPanel/FiltersPanel'
 import FiltersPanelSection from '@/components/FiltersPanel/FiltersPanelSection'
@@ -38,7 +39,7 @@ const OPTION_FORMATTERS = Object.freeze({
   [ENTITY_FIELD.PROJECT]: projectOption
 })
 
-const components = { EntityFilterList }
+const components = { EntityFilterDateRange, EntityFilterList }
 
 const { t, te, fallbackLocale } = useI18n()
 const entityStore = useEntityStore()

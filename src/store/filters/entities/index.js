@@ -1,5 +1,7 @@
 import { markRaw } from 'vue'
 
+import IPhCalendar from '~icons/ph/calendar'
+import IPhCalendarPlus from '~icons/ph/calendar-plus'
 import IPhGlobeHemisphereWest from '~icons/ph/globe-hemisphere-west'
 import IPhPaperclip from '~icons/ph/paperclip'
 import IPhSquaresFour from '~icons/ph/squares-four'
@@ -9,6 +11,8 @@ import { ENTITY_FIELD } from '@/enums/entityFields'
 import { FILTER_SECTION } from '@/enums/filterSections'
 import { ENTITY_FILTER_TYPE } from '@/enums/filterTypes'
 
+export { default as EntityFilterDate } from './EntityFilterDate'
+export { default as EntityFilterDateRange } from './EntityFilterDateRange'
 export { default as EntityFilterExtractionLevel } from './EntityFilterExtractionLevel'
 export { default as EntityFilterLanguage } from './EntityFilterLanguage'
 export { default as EntityFilterProject } from './EntityFilterProject'
@@ -36,6 +40,16 @@ export default [
     }
   },
   {
+    type: ENTITY_FILTER_TYPE.DATE_RANGE,
+    options: {
+      name: 'creationDate',
+      key: 'sourceDocuments.metadata.tika_metadata_dcterms_created',
+      order: 120,
+      section: FILTER_SECTION.SOURCE_DOCUMENT,
+      icon: markRaw(IPhCalendar)
+    }
+  },
+  {
     type: ENTITY_FILTER_TYPE.LANGUAGE,
     options: {
       name: 'language',
@@ -43,6 +57,17 @@ export default [
       order: 130,
       section: FILTER_SECTION.SOURCE_DOCUMENT,
       icon: markRaw(IPhGlobeHemisphereWest)
+    }
+  },
+  {
+    type: ENTITY_FILTER_TYPE.DATE,
+    options: {
+      name: 'indexingDate',
+      key: 'sourceDocuments.extractionDate',
+      order: 140,
+      section: FILTER_SECTION.SOURCE_DOCUMENT,
+      icon: markRaw(IPhCalendarPlus),
+      hideSearch: true
     }
   },
   {
