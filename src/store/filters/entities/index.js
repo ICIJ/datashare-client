@@ -2,6 +2,7 @@ import { markRaw } from 'vue'
 
 import IPhCalendar from '~icons/ph/calendar'
 import IPhCalendarPlus from '~icons/ph/calendar-plus'
+import IPhFiles from '~icons/ph/files'
 import IPhGlobeHemisphereWest from '~icons/ph/globe-hemisphere-west'
 import IPhPaperclip from '~icons/ph/paperclip'
 import IPhSquaresFour from '~icons/ph/squares-four'
@@ -12,6 +13,7 @@ import { ENTITY_FIELD } from '@/enums/entityFields'
 import { FILTER_SECTION } from '@/enums/filterSections'
 import { ENTITY_FILTER_TYPE } from '@/enums/filterTypes'
 
+export { default as EntityFilterContentType } from './EntityFilterContentType'
 export { default as EntityFilterDate } from './EntityFilterDate'
 export { default as EntityFilterDateRange } from './EntityFilterDateRange'
 export { default as EntityFilterExtractionLevel } from './EntityFilterExtractionLevel'
@@ -49,6 +51,16 @@ export default [
       order: 100,
       section: FILTER_SECTION.SOURCE_DOCUMENT,
       icon: markRaw(IPhTreeStructure)
+    }
+  },
+  {
+    type: ENTITY_FILTER_TYPE.CONTENT_TYPE,
+    options: {
+      name: 'contentType',
+      key: 'sourceDocuments.contentType',
+      order: 110,
+      section: FILTER_SECTION.SOURCE_DOCUMENT,
+      icon: markRaw(IPhFiles)
     }
   },
   {

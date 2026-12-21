@@ -95,7 +95,7 @@ describe('EntityFilters.vue', () => {
   it('shows an icon on each filter title and on each entity type row', async () => {
     const { wrapper } = await mountFilters()
     const titles = wrapper.findAll('.filters-panel-section-filter-title')
-    expect(titles).toHaveLength(7)
+    expect(titles).toHaveLength(8)
     titles.forEach(title => expect(title.find('svg').exists()).toBe(true))
     const person = wrapper.findAll('.filters-panel-section-filter-entry').find(entry => entry.text().startsWith('Person'))
     expect(person.find('svg').exists()).toBe(true)

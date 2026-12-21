@@ -7,6 +7,7 @@ import omitBy from 'lodash/omitBy'
 import without from 'lodash/without'
 
 import EntityFilterDateRange from '@/components/Entity/EntityFilters/EntityFilterDateRange'
+import EntityFilterFileTypes from '@/components/Entity/EntityFilters/EntityFilterFileTypes'
 import EntityFilterList from '@/components/Entity/EntityFilters/EntityFilterList'
 import EntityFilterPath from '@/components/Entity/EntityFilters/EntityFilterPath'
 import FilterTypeOverlay from '@/components/Filter/FilterType/FilterTypeOverlay'
@@ -44,7 +45,7 @@ const OPTION_FORMATTERS = Object.freeze({
   [ENTITY_FIELD.PROJECT]: projectOption
 })
 
-const components = { EntityFilterDateRange, EntityFilterList, EntityFilterPath }
+const components = { EntityFilterDateRange, EntityFilterFileTypes, EntityFilterList, EntityFilterPath }
 
 function extraPropsOf(filter) {
   return filter.component === 'EntityFilterPath' ? { projects: readyProjects.value } : {}
