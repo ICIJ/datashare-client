@@ -45,7 +45,8 @@ const props = defineProps({
     default: false
   },
   /**
-   * The route of the card's entity, passed to the source document so it opens there.
+   * The route of the card's entity: the source document opens there, and its links leave it as
+   * their trail.
    */
   to: {
     type: Object,
@@ -106,6 +107,7 @@ const hasHidden = computed(() => hiddenCount.value > 0)
       :property="row.key"
       :linked="row.linked"
       :project="project"
+      :card-route="to"
     />
     <entity-card-link-entry
       v-for="row in reverseRows"
@@ -116,6 +118,7 @@ const hasHidden = computed(() => hiddenCount.value > 0)
       :linked="row.linked"
       :left-out="row.leftOut"
       :project="project"
+      :card-route="to"
     />
     <p
       v-if="hasHidden"

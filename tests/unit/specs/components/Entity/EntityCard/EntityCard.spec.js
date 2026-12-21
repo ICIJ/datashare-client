@@ -55,6 +55,11 @@ describe('EntityCard.vue', () => {
     expect(mountCard({ to, project: 'p' }).findComponent({ name: 'EntityCardSource' }).props('to')).toEqual(to)
   })
 
+  it('gives its route to its properties, for the trail of their links', () => {
+    const to = { name: 'entity.view', params: { project: 'p', id: 'e' } }
+    expect(mountCard({ to, project: 'p' }).findComponent(EntityCardProperties).props('to')).toEqual(to)
+  })
+
   // Links resolve within the card's own project: an entity id is only unique within one.
   it('resolves link rows in its own project', () => {
     const wrapper = mountCard({ project: { name: 'banana-papers', label: 'Banana Papers' } })

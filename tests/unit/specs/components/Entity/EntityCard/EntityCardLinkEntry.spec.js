@@ -80,6 +80,24 @@ describe('EntityCardLinkEntry.vue', () => {
     expect(wrapper.findComponent({ name: 'RouterLink' }).props('to').query).toEqual({ 'q': 'jane', 'page': '2', 'f[type]': 'Person' })
   })
 
+  // So the linked entity's back goes to the card's entity, as from a panel link.
+  it('leaves the entity of its card as the trail of its links', async () => {
+    const routes = [{ path: '/', name: 'entity.list' }, { path: '/:project/:id', name: 'entity.view' }]
+    const core = CoreSetup.init().useAll().useRouter(routes)
+    useStructuredEntityModelStore().model = ONTOLOGY
+    await core.router.push({ name: 'entity.list', query: { q: 'jane', from: 'banana-papers/ftm_OLD' } })
+    const cardRoute = { name: 'entity.view', params: { project: 'banana-papers', id: 'ftm_NK-7f3a' } }
+    const wrapper = mount(EntityCardLinkEntry, {
+      global: { plugins: core.plugins },
+      props: { entity, property: 'ftm_addressEntity', linked: [address('addr-1', 'Springfield')], project: 'banana-papers', cardRoute }
+    })
+    expect(wrapper.findComponent({ name: 'RouterLink' }).props('to').query).toEqual({ q: 'jane', from: ['banana-papers/ftm_NK-7f3a'] })
+  })
+
+  it('leaves no trail without the route of its card', () => {
+    expect(mountEntry().findComponent({ name: 'RouterLink' }).props('to').query.from).toBeUndefined()
+  })
+
   it('shows no ellipsis when every linked entity fits', () => {
     expect(mountEntry().find('.entity-card-link-entry__more').exists()).toBe(false)
   })
