@@ -253,8 +253,9 @@ export function entitiesPlugin(Client) {
    * @param {Object} options
    * @param {string[]} [options.indices=[]] - The project names
    * @param {AbortSignal} [options.signal] - Aborts the request
-   * @returns {Promise<Object>} The raw elasticsearch response: `hits.total` counts every entity,
-   *   `aggregations.ready.projects.buckets` the projects holding source documents, keyed by index
+   * @returns {Promise<Object>} The raw elasticsearch response: `aggregations.projects.buckets` the
+   *   projects holding entities, `aggregations.ready.projects.buckets` the projects holding source
+   *   documents, both keyed by index
    */
   Client.prototype.countEntitySourceDocuments = function ({ indices = [], signal } = {}) {
     if (!indices.length) {
@@ -265,7 +266,7 @@ export function entitiesPlugin(Client) {
     return this._search({
       index: indices.map(entitiesIndex).join(','),
       size: 0,
-      body: { aggs: { ready } },
+      body: { aggs: { projects, ready } },
       signal,
       ...IGNORE_MISSING_INDEX
     })

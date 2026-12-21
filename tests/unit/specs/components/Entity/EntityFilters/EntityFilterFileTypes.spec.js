@@ -128,6 +128,11 @@ describe('EntityFilterFileTypes.vue', () => {
     expect(wrapper.text()).not.toContain('Category grouping unavailable')
   })
 
+  it('words the legacy description for several searched projects', async () => {
+    const wrapper = await mountFileTypes({ grouped: true, options: [options[0], options[1]], projects: ['a', 'b'] })
+    expect(wrapper.text()).toContain('these projects')
+  })
+
   it('shows no lock', async () => {
     const wrapper = await mountFileTypes({ grouped: true })
     expect(wrapper.find('.filters-panel-section-filter-entry__lock').exists()).toBe(false)

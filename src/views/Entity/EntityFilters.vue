@@ -1,6 +1,7 @@
 <script setup>
 import { computed, h, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import difference from 'lodash/difference'
 import groupBy from 'lodash/groupBy'
 import isEqual from 'lodash/isEqual'
 import omitBy from 'lodash/omitBy'
@@ -48,7 +49,13 @@ const OPTION_FORMATTERS = Object.freeze({
 const components = { EntityFilterDateRange, EntityFilterFileTypes, EntityFilterList, EntityFilterPath }
 
 function extraPropsOf(filter) {
-  return filter.component === 'EntityFilterPath' ? { projects: readyProjects.value } : {}
+  if (filter.component === 'EntityFilterPath') {
+    return { projects: readyProjects.value }
+  }
+  if (filter.component === 'EntityFilterFileTypes') {
+    return { projects: pickedProjects.value }
+  }
+  return {}
 }
 
 const { t, te, fallbackLocale } = useI18n()
@@ -145,14 +152,35 @@ function setContextualize(name, contextualize) {
 }
 
 const readyProjects = ref([])
-const entityCount = ref(0)
-const isProbed = ref(false)
+const entityProjects = ref([])
 
-const isRebuildNeeded = computed(() => {
-  return isProbed.value && entityCount.value > 0 && !readyProjects.value.length
+// The list searches the projects of the project filter, every project of the user without one.
+const pickedProjects = computed(() => {
+  const picked = values.value[ENTITY_FIELD.PROJECT] ?? []
+  if (!picked.length) {
+    return entityStore.projects
+  }
+  if (excludeFilters.value.includes(ENTITY_FIELD.PROJECT)) {
+    return difference(entityStore.projects, picked)
+  }
+  return picked
 })
 
-const isPlural = computed(() => entityStore.projects.length > 1)
+const isRebuildNeeded = computed(() => {
+  const hasEntities = pickedProjects.value.some(project => entityProjects.value.includes(project))
+  const hasReady = pickedProjects.value.some(project => readyProjects.value.includes(project))
+  return hasEntities && !hasReady
+})
+
+const rebuildDescription = computed(() => {
+  const isPlural = pickedProjects.value.length > 1
+  return isPlural ? t('entity.filters.rebuild.descriptionPlural') : t('entity.filters.rebuild.description')
+})
+
+function bucketProjects(aggregation) {
+  const buckets = aggregation?.buckets ?? []
+  return buckets.map(bucket => hitProject({ _index: bucket.key }))
+}
 
 let probeController = null
 
@@ -161,21 +189,16 @@ async function probeSourceDocuments() {
   const controller = new AbortController()
   probeController = controller
   const { signal } = controller
-  try {
-    const result = await elasticsearch.countEntitySourceDocuments({ indices: entityStore.projects, signal })
-    if (signal.aborted) {
-      return
-    }
-    const buckets = result?.aggregations?.ready?.projects?.buckets ?? []
-    readyProjects.value = buckets.map(bucket => hitProject({ _index: bucket.key }))
-    entityCount.value = result?.hits?.total?.value ?? 0
-    isProbed.value = true
+  readyProjects.value = []
+  entityProjects.value = []
+  const request = elasticsearch.countEntitySourceDocuments({ indices: entityStore.projects, signal })
+  const result = await request.catch(() => null)
+  if (!result || signal.aborted) {
+    return
   }
-  catch {
-    if (!signal.aborted) {
-      isProbed.value = false
-    }
-  }
+  const { aggregations } = result
+  readyProjects.value = bucketProjects(aggregations?.ready?.projects)
+  entityProjects.value = bucketProjects(aggregations?.projects)
 }
 
 function SectionBody(props, { slots }) {
@@ -223,7 +246,7 @@ onBeforeUnmount(() => probeController?.abort())
         <template #overlay>
           <div class="text-center">
             <strong class="d-block">{{ t('entity.filters.rebuild.title') }}</strong>
-            {{ t(isPlural ? 'entity.filters.rebuild.descriptionPlural' : 'entity.filters.rebuild.description') }}
+            {{ rebuildDescription }}
           </div>
         </template>
       </section-body>
