@@ -285,6 +285,18 @@ describe('Entity.vue', () => {
       expect(wrapper.find('.entity__back').text()).toBe('Back to NK-2')
     })
 
+    it('shows the back to that entity next to the list too', async () => {
+      const { wrapper } = await mountView({ hits, params, query })
+      await wrapper.findComponent(DocumentFloating).vm.$emit('update:enoughSpace', true)
+      expect(wrapper.find('.entity__back').text()).toBe('Back to NK-2')
+    })
+
+    it('shows no back next to the list without a trail', async () => {
+      const { wrapper } = await mountView({ hits, params })
+      await wrapper.findComponent(DocumentFloating).vm.$emit('update:enoughSpace', true)
+      expect(wrapper.find('.entity__back').exists()).toBe(false)
+    })
+
     it('goes back to the list after a previous or next', async () => {
       const { wrapper, core } = await mountView({ hits, params, query, layout: 'table' })
       await wrapper.findComponent(ItemSearchNav).vm.$emit('next')

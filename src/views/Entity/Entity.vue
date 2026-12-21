@@ -84,7 +84,8 @@ function entityRoute(hit, project) {
   return { name: 'entity.view', params: { project, id: hit._id }, query: listQuery.value }
 }
 
-// The full-page back: the entity a panel link left, named, or the list. With the list's own keys
+// The back: the entity a panel link left, named, or the list. On the full page it always shows;
+// next to the list only with a trail, the list being already in view. With the list's own keys
 // only, so a panel's keys stay behind.
 const back = useEntityBack({ listQuery: () => listQuery.value })
 
@@ -381,7 +382,7 @@ const errorMessage = computed(() => entityStore.error?.message ?? String(entityS
           <router-view v-slot="{ Component }">
             <component :is="Component">
               <template
-                v-if="isEndDisplay"
+                v-if="isEndDisplay || back.hasSource.value"
                 #header-start
               >
                 <button-icon

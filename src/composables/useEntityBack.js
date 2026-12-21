@@ -79,5 +79,5 @@ export function useEntityBack({ listQuery: getListQuery = null } = {}) {
     return name.value ? t('entity.backTo', { name: name.value }) : t('entity.back')
   })
 
-  return { route: backRoute, label, name }
+  return { route: backRoute, label, name, hasSource }
 }
