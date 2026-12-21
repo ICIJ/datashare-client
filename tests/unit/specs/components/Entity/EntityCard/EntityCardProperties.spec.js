@@ -5,6 +5,7 @@ import EntityCardProperties from '@/components/Entity/EntityCard/EntityCardPrope
 import EntityCardPropertiesEntry from '@/components/Entity/EntityCard/EntityCardPropertiesEntry'
 import EntityCardLinkEntry from '@/components/Entity/EntityCard/EntityCardLinkEntry'
 import EntityCardSource from '@/components/Entity/EntityCard/EntityCardSource'
+import DisplayDatetime from '@/components/Display/DisplayDatetime'
 import { useEntityStore } from '@/store/modules/entity'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 
@@ -67,6 +68,28 @@ describe('EntityCardProperties.vue', () => {
   // A table gives the source documents a column of their own.
   it('leaves the source document out when asked', () => {
     expect(mountProperties(['ftm_country'], { noSource: true }).findComponent(EntityCardSource).exists()).toBe(false)
+  })
+
+  describe('the creation date', () => {
+    const dated = { ...entity, createdAt: 1594210394000 }
+    const createdRow = wrapper => wrapper.find('.entity-card-properties__created-at')
+
+    it('shows on a row of its own, above the source document', () => {
+      const wrapper = mountProperties([], { entity: dated, showCreatedAt: true })
+      expect(createdRow(wrapper).text()).toContain('Created')
+      expect(createdRow(wrapper).text()).not.toContain('Creation date')
+      expect(createdRow(wrapper).findComponent(DisplayDatetime).props('value')).toBe(1594210394000)
+      expect(wrapper.html().indexOf('entity-card-properties__created-at')).toBeLessThan(wrapper.html().indexOf('entity-card-source'))
+    })
+
+    it('shows no row without a date', () => {
+      expect(createdRow(mountProperties([], { showCreatedAt: true })).exists()).toBe(false)
+    })
+
+    // The table has a column for it: its properties cell must not repeat it.
+    it('shows no row unless asked', () => {
+      expect(createdRow(mountProperties([], { entity: dated })).exists()).toBe(false)
+    })
   })
 
   it('renders no row for an empty property list', () => {

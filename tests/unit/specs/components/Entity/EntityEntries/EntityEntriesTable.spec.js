@@ -11,6 +11,8 @@ import PageTableTh from '@/components/PageTable/PageTableTh'
 import PageTableTrPlaceholder from '@/components/PageTable/PageTableTrPlaceholder'
 import { featuredProperties } from '@/composables/useEntityProperties'
 import RowPaginationEntities from '@/components/RowPagination/RowPaginationEntities'
+import DisplayDatetime from '@/components/Display/DisplayDatetime'
+import { EMPTY_VALUE } from '@/enums/placeholders'
 
 const Empty = defineComponent({ render: () => h('div') })
 
@@ -53,6 +55,26 @@ describe('EntityEntriesTable.vue', () => {
   it('heads the columns name, type, project, source documents and properties', async () => {
     const labels = (await mountTable()).findAllComponents(PageTableTh).map(th => th.props('label'))
     expect(labels).toEqual(['Name', 'Type', 'Project', 'Source documents', 'Properties'])
+  })
+
+  describe('the creation date', () => {
+    const dated = [entry('ftm_NK-1', 'banana-papers', { createdAt: 1594210394000 }), entry('ftm_NK-2', 'flowera')]
+    const labels = wrapper => wrapper.findAllComponents(PageTableTh).map(th => th.props('label'))
+
+    it('has a Created column after the source documents', async () => {
+      const wrapper = await mountTable({ entries: dated, showCreatedAt: true })
+      expect(labels(wrapper)).toEqual(['Name', 'Type', 'Project', 'Source documents', 'Created', 'Properties'])
+      expect(cells(rows(wrapper)[0])[4].findComponent(DisplayDatetime).props('value')).toBe(1594210394000)
+    })
+
+    it('shows a dash without a date', async () => {
+      const wrapper = await mountTable({ entries: dated, showCreatedAt: true })
+      expect(cells(rows(wrapper)[1])[4].text()).toBe(EMPTY_VALUE)
+    })
+
+    it('has no Created column unless asked', async () => {
+      expect(labels(await mountTable({ entries: dated }))).not.toContain('Created')
+    })
   })
 
   it('renders one row per entry', async () => {

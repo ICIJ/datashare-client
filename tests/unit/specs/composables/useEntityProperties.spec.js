@@ -140,6 +140,13 @@ describe('useEntityProperties', () => {
     expect(propertiesOptions.map(({ value }) => value)).toEqual(['createdAt'])
   })
 
+  // A card row resolves its icon through item(): the creation date row then needs no composable
+  // call of its own.
+  it('resolves the creation date to its own item', () => {
+    const { item, createdAt } = mountComposable()
+    expect(item('createdAt')).toBe(createdAt)
+  })
+
   it('keeps the creation date out of the card properties, it has a row of its own', () => {
     const { items } = mountComposable()
     expect(Object.keys(items)).not.toContain('createdAt')

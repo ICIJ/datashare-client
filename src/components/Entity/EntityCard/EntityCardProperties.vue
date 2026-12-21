@@ -6,7 +6,10 @@ import EntityCardLinkEntry from './EntityCardLinkEntry'
 import EntityCardPropertiesEntry from './EntityCardPropertiesEntry'
 import EntityCardSource from './EntityCardSource'
 
+import DisplayDatetime from '@/components/Display/DisplayDatetime'
+
 import { edgeRowLabel, entityPropertyValues, hiddenPropertyCount, linkProperties } from '@/composables/useEntityProperties'
+import { ENTITY_FIELD } from '@/enums/entityFields'
 import { useEntityStore } from '@/store/modules/entity'
 
 const props = defineProps({
@@ -33,6 +36,13 @@ const props = defineProps({
   project: {
     type: String,
     required: true
+  },
+  /**
+   * Shows the creation date on a row of its own. Off in the table, which has a column for it.
+   */
+  showCreatedAt: {
+    type: Boolean,
+    default: false
   },
   /**
    * Leaves the source document out, for a layout that shows it elsewhere (the table has a column).
@@ -106,6 +116,15 @@ const hasHidden = computed(() => hiddenCount.value > 0)
     >
       {{ t('entityCard.moreProperties', { n: hiddenCount }, hiddenCount) }}
     </p>
+    <entity-card-properties-entry
+      v-if="showCreatedAt && entity?.createdAt"
+      class="entity-card-properties__created-at"
+      :entity="entity"
+      :property="ENTITY_FIELD.CREATED_AT"
+      :title="t('entityCard.createdAt')"
+    >
+      <display-datetime :value="entity.createdAt" />
+    </entity-card-properties-entry>
     <entity-card-source
       v-if="!noSource"
       :entity="entity"

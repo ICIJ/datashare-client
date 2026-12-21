@@ -220,6 +220,7 @@
       "type": "Type",
       "project": "Project",
       "sourceDocuments": "Source documents",
+      "createdAt": "Created",
       "properties": "Properties"
     },
     "view": {
@@ -251,6 +252,7 @@
     }
   },
   "entityCard": {
+    "createdAt": "Created",
     "properties": {
       "name": "Name",
       "relevance": "Relevance",

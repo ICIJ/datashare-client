@@ -1,7 +1,9 @@
 <script setup>
 import uniq from 'lodash/uniq'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import DisplayDatetime from '@/components/Display/DisplayDatetime'
 import EntityCardProperties from '@/components/Entity/EntityCard/EntityCardProperties'
 import EntityTypeBadge from '@/components/Entity/EntityTypeBadge/EntityTypeBadge'
 import PageTable from '@/components/PageTable/PageTable'
@@ -11,8 +13,9 @@ import PageTableTrPlaceholder from '@/components/PageTable/PageTableTrPlaceholde
 import ProjectButton from '@/components/Project/ProjectButton'
 import RowPaginationEntities from '@/components/RowPagination/RowPaginationEntities'
 import { entityCaption, entityPropertyValues, featuredProperties } from '@/composables/useEntityProperties'
+import { EMPTY_VALUE } from '@/enums/placeholders'
 
-defineProps({
+const props = defineProps({
   /**
    * The entries to show, each `{ hit, project, to }`: the elasticsearch hit, the project read
    * from its index, and the route its row opens.
@@ -28,6 +31,13 @@ defineProps({
   perPage: {
     type: Number,
     default: 25
+  },
+  /**
+   * Adds a column with the creation date (a list setting).
+   */
+  showCreatedAt: {
+    type: Boolean,
+    default: false
   },
   loading: {
     type: Boolean
@@ -45,7 +55,10 @@ const page = defineModel('page', { type: Number, default: 1 })
 
 const { t } = useI18n()
 
-const COLUMNS = ['name', 'type', 'project', 'sourceDocuments', 'properties']
+const COLUMNS = computed(() => {
+  const dates = props.showCreatedAt ? ['createdAt'] : []
+  return ['name', 'type', 'project', 'sourceDocuments', ...dates, 'properties']
+})
 
 const sourceDocumentCount = entity => uniq(entityPropertyValues(entity, 'documentIds')).length
 </script>
@@ -106,6 +119,18 @@ const sourceDocumentCount = entity => uniq(entityPropertyValues(entity, 'documen
         </td>
         <td class="text-nowrap">
           {{ sourceDocumentCount(entry.hit._source) }}
+        </td>
+        <td
+          v-if="showCreatedAt"
+          class="entity-entries-table__row__created-at text-nowrap"
+        >
+          <display-datetime
+            v-if="entry.hit._source?.createdAt"
+            :value="entry.hit._source.createdAt"
+          />
+          <template v-else>
+            {{ EMPTY_VALUE }}
+          </template>
         </td>
         <td>
           <!-- The source documents have their own column. -->
