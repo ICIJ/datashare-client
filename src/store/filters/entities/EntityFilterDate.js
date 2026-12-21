@@ -61,6 +61,10 @@ export default class EntityFilterDate extends EntityFilterText {
    */
   itemLabel(value) {
     const locale = localStorage.getItem('locale') ?? 'en'
-    return humanMonthDate(Number(value), locale)
+    const start = new Date(Number(value))
+    const year = start.getUTCFullYear()
+    const month = start.getUTCMonth()
+    const localStart = new Date(year, month, 1)
+    return humanMonthDate(localStart, locale)
   }
 }

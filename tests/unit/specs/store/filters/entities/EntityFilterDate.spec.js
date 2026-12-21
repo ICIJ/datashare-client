@@ -30,6 +30,28 @@ describe('EntityFilterDate.js', () => {
     expect(filter.itemLabel(july)).toContain('2020')
   })
 
+  describe('west of UTC', () => {
+    const timeZone = process.env.TZ
+
+    beforeEach(() => {
+      process.env.TZ = 'America/New_York'
+    })
+
+    afterEach(() => {
+      if (timeZone === undefined) {
+        delete process.env.TZ
+      }
+      else {
+        process.env.TZ = timeZone
+      }
+    })
+
+    it('labels January in January of the same year', () => {
+      const january = String(Date.UTC(2020, 0, 1))
+      expect(filter.itemLabel(january)).toBe('Jan 2020')
+    })
+  })
+
   it('renders as a list', () => {
     expect(filter.component).toBe('EntityFilterList')
   })
