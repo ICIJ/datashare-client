@@ -20,7 +20,7 @@ const icon = computed(() => props.filter.icon ?? builtinFilterIcons[props.filter
 </script>
 
 <template>
-  <div class="d-flex align-items-center text-start">
+  <div class="d-flex align-items-center gap-1 text-start">
     <span class="flex-grow-1 text-truncate">
       <app-icon
         :name="icon"
@@ -28,6 +28,7 @@ const icon = computed(() => props.filter.icon ?? builtinFilterIcons[props.filter
       />
       {{ t(`filter.${filter.name}`) }}
     </span>
+    <slot name="actions" />
     <filters-panel-section-filter-title-sort
       v-if="!filter.hideSort"
       v-model="sort"

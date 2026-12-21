@@ -434,6 +434,11 @@ defineExpose({ entries, aggregateOver, count, opened })
       :hide-count="hideCount"
       :hide-lock="hideLock"
       :modal="modal"
-    />
+    >
+      <!-- The sidebar's own buttons: their view is a shared setting, so the modal follows them -->
+      <template #actions>
+        <slot name="actions" />
+      </template>
+    </filter-modal>
   </filters-panel-section-filter>
 </template>

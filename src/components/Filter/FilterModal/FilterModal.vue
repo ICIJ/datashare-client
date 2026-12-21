@@ -46,7 +46,11 @@ const hasExpandModal = computed(() => !modal && !filter.hideExpand)
       <filter-modal-title
         v-model:sort="sort"
         :filter="filter"
-      />
+      >
+        <template #actions>
+          <slot name="actions" />
+        </template>
+      </filter-modal-title>
     </template>
     <component
       :is="getFilterComponent(filter)"
