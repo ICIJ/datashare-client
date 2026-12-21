@@ -10,6 +10,7 @@ import IPhFile from '~icons/ph/file'
 import IPhDatabase from '~icons/ph/database'
 import IPhCirclesThreePlus from '~icons/ph/circles-three-plus'
 import IPhTag from '~icons/ph/tag'
+import IPhCalendarBlank from '~icons/ph/calendar-blank'
 
 import { useViewProperties } from '@/composables/useViewProperties'
 import { ENTITY_FIELD } from '@/enums/entityFields'
@@ -294,7 +295,7 @@ export function hiddenPropertyCount(entity, shownKeys) {
 export function useEntityProperties() {
   const { t } = useI18n()
   const { propertyItem } = useViewProperties()
-  const { fieldsToSortByOptions } = useViewSettings()
+  const { fieldsToPropertiesOptions, fieldsToSortByOptions } = useViewSettings()
 
   // Not sortable: the caption is resolved client side from whichever property the schema
   // captions on, so there is no single indexed field behind it.
@@ -322,6 +323,17 @@ export function useEntityProperties() {
     sortingKey: '_score',
     type: SORT_TYPE_KEY.NUMBER,
     text: computed(() => t('entityCard.properties.relevance'))
+  })
+
+  // A sort option and a row of its own, which the settings can hide: out of `items`, whose rows
+  // are always shown.
+  const createdAt = propertyItem({
+    icon: IPhCalendarBlank,
+    key: ENTITY_FIELD.CREATED_AT,
+    sortable: true,
+    sortingKey: ENTITY_FIELD.CREATED_AT,
+    type: SORT_TYPE_KEY.DATE,
+    text: computed(() => t('entityCard.properties.createdAt'))
   })
 
   const entityType = propertyItem({
@@ -353,7 +365,9 @@ export function useEntityProperties() {
   // Lazy: only the settings panel reads it, while every card row calls this composable for
   // `item` alone. Building them eagerly made a row cost the whole options list, which a page of
   // cards pays once per row.
-  const sortByOptions = computed(() => fieldsToSortByOptions([relevance, entityId, ...fields]))
+  const sortByOptions = computed(() => fieldsToSortByOptions([relevance, entityId, createdAt, ...fields]))
+  // The fields the settings can show or hide on the cards and in the table.
+  const propertiesOptions = fieldsToPropertiesOptions([createdAt])
 
   /**
    * Resolves any key to a property item. A key this composable does not know is a model property
@@ -364,5 +378,5 @@ export function useEntityProperties() {
     return items[key] ?? propertyItem({ icon: IPhTag, key, text: humanizePropertyKey(key) })
   }
 
-  return { items, item, fields, sortByOptions }
+  return { items, item, fields, createdAt, sortByOptions, propertiesOptions }
 }

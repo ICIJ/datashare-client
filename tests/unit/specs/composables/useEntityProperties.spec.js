@@ -122,10 +122,27 @@ describe('useEntityProperties', () => {
     expect(toValue(item('sourceDocument').text)).toBe('Source document')
   })
 
-  it('offers relevance and entity id as the only sort options', () => {
+  it('offers relevance, entity id and creation date as the only sort options', () => {
     const { sortByOptions } = mountComposable()
     const keys = [...new Set(sortByOptions.value.map(({ value: [key] }) => key))]
-    expect(keys).toEqual(['_score', 'entityId'])
+    expect(keys).toEqual(['_score', 'entityId', 'createdAt'])
+  })
+
+  it('sorts on the creation date newest and oldest first', () => {
+    const { sortByOptions } = mountComposable()
+    const values = sortByOptions.value.map(({ value }) => value)
+    expect(values).toContainEqual(['createdAt', 'desc'])
+    expect(values).toContainEqual(['createdAt', 'asc'])
+  })
+
+  it('offers the creation date as a property to show', () => {
+    const { propertiesOptions } = mountComposable()
+    expect(propertiesOptions.map(({ value }) => value)).toEqual(['createdAt'])
+  })
+
+  it('keeps the creation date out of the card properties, it has a row of its own', () => {
+    const { items } = mountComposable()
+    expect(Object.keys(items)).not.toContain('createdAt')
   })
 
   it('keeps relevance out of the card properties, it is a sort option only', () => {

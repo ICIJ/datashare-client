@@ -164,7 +164,9 @@ export function entitiesPlugin(Client) {
     // No `mode` on the sort clause: property values are multi-valued, and elasticsearch's default
     // already picks the first value ascending and the last descending, which is alphabetical.
     const [field, order] = sort ? Object.entries(sort)[0] : ['_score', ORDER_BY.DESC]
-    body.sort(field, order)
+    // An entities index built before the creation date was indexed does not map it, and
+    // elasticsearch fails a sort on a field no index maps unless it is given its type.
+    body.sort(field, field === ENTITY_FIELD.CREATED_AT ? { order, unmapped_type: 'date' } : order)
     // Every hit of a blank query scores the same: the entity id breaks the ties, so a page holds
     // the same entities on every request.
     if (field !== ENTITY_FIELD.ENTITY_ID) {
