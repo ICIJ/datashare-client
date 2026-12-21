@@ -19,6 +19,7 @@ const entity = {
   entityType: 'Person',
   modelVersions: ['3.5.9'],
   documentIds: ['e1f2a3b4c5d6', 'a9b8c7d6e5f4'],
+  createdAt: 1594210394000,
   properties: {
     ftm_name: ['Mr Yazmurad N Seryaev', 'Y. Seryaev'],
     ftm_country: ['Turkmenistan'],
@@ -71,6 +72,9 @@ export default {
 export const Default = {}
 
 export const Active = { args: { active: true } }
+
+// The list setting is on by default in the app: the date has a row of its own above the source.
+export const CreationDate = { args: { showCreatedAt: true } }
 
 // The Person counterpart of CompanyEntity: same absent `properties`, different rows.
 export const PersonSchema = {
