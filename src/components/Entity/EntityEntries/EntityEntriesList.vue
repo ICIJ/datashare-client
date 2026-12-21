@@ -11,6 +11,13 @@ import { DISPLAY, displayValidator } from '@/enums/documentFloating'
 
 const props = defineProps({
   /**
+   * Shows the creation date on each card (a list setting).
+   */
+  showCreatedAt: {
+    type: Boolean,
+    default: false
+  },
+  /**
    * The entries to list, each `{ hit, project, to }`: the elasticsearch hit, the project read
    * from its index, and the route its card opens.
    */
@@ -119,6 +126,7 @@ watch(scrollTargetKey, scrollActiveEntityCardIntoView, { flush: 'post' })
         :entity="entry.hit._source"
         :project="entry.project"
         :to="entry.to"
+        :show-created-at="showCreatedAt"
         :active="isActiveEntry(entry)"
         :data-entry-project="entry.project"
         :data-entry-id="entry.hit._id"

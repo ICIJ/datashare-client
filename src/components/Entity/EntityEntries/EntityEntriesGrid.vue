@@ -7,6 +7,13 @@ import RowPaginationEntities from '@/components/RowPagination/RowPaginationEntit
 
 defineProps({
   /**
+   * Shows the creation date on each card (a list setting).
+   */
+  showCreatedAt: {
+    type: Boolean,
+    default: false
+  },
+  /**
    * The entries to show, each `{ hit, project, to }`: the elasticsearch hit, the project read
    * from its index, and the route its card opens.
    */
@@ -66,6 +73,7 @@ const { t } = useI18n()
         :entity="entry.hit._source"
         :project="entry.project"
         :to="entry.to"
+        :show-created-at="showCreatedAt"
       />
     </div>
     <p

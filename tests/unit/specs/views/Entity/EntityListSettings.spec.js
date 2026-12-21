@@ -35,8 +35,8 @@ const section = (wrapper, name) =>
 describe('EntityListSettings.vue', () => {
   beforeEach(() => setActivePinia(createPinia()))
 
-  it('offers a layout, a sort and a per-page section', () => {
-    expect(sectionLabels(mountSettings())).toHaveLength(3)
+  it('offers a layout, a sort, a properties and a per-page section', () => {
+    expect(sectionLabels(mountSettings())).toHaveLength(4)
   })
 
   it('labels the per-page section with the entities wording', () => {
@@ -59,11 +59,27 @@ describe('EntityListSettings.vue', () => {
     expect(texts.join(' ')).not.toContain('Name')
   })
 
-  // The property picker was removed by the decision that a card shows its own schema's featured
-  // properties.
-  it('offers no property picker', () => {
-    const labels = sectionLabels(mountSettings()).join(' ').toLowerCase()
-    expect(labels).not.toContain('propert')
+  // A card shows its own schema's featured properties: the section only shows or hides the
+  // entity's own fields, never a model property.
+  it('offers the creation date as the only property to show', () => {
+    const properties = section(mountSettings(), 'properties')
+    expect(properties.props('options').map(({ value }) => value)).toEqual(['createdAt'])
+  })
+
+  it('shows the creation date by default', () => {
+    expect(section(mountSettings(), 'properties').props('modelValue')).toEqual(['createdAt'])
+  })
+
+  it('shows the creation date again after a reset', async () => {
+    const wrapper = mountSettings()
+    await section(wrapper, 'properties').vm.$emit('update:modelValue', [])
+    await wrapper.findComponent(PageSettings).vm.$emit('reset')
+    expect(section(wrapper, 'properties').props('modelValue')).toEqual(['createdAt'])
+  })
+
+  it('hides the creation date once unchecked', async () => {
+    await section(mountSettings(), 'properties').vm.$emit('update:modelValue', [])
+    expect(useAppStore().getSettings('entityList', 'properties')).toEqual([])
   })
 
   it('offers the list, grid and table layouts', () => {

@@ -463,6 +463,22 @@ describe('Entity.vue', () => {
       expect(wrapper.findComponent(EntityEntriesList).exists()).toBe(false)
     })
 
+    it.each([
+      ['list', EntityEntriesList],
+      ['grid', EntityEntriesGrid],
+      ['table', EntityEntriesTable]
+    ])('shows the creation date in the %s by default', async (layout, component) => {
+      const { wrapper } = await mountView({ hits: [hit('ftm_NK-1')], layout })
+      expect(wrapper.findComponent(component).props('showCreatedAt')).toBe(true)
+    })
+
+    it('hides the creation date once unchecked in the settings', async () => {
+      const { wrapper } = await mountView({ hits: [hit('ftm_NK-1')], layout: 'table' })
+      useAppStore().setSettings('entityList', { properties: [] })
+      await flushPromises()
+      expect(wrapper.findComponent(EntityEntriesTable).props('showCreatedAt')).toBe(false)
+    })
+
     it('links each table row to its entity with the filters of the list', async () => {
       const query = { 'f[entityType]': 'Person', 'page': '2' }
       const { wrapper } = await mountView({ hits: [hit('ftm_NK-1')], query, layout: 'table' })
