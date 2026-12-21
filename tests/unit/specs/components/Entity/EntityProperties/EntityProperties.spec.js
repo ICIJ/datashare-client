@@ -100,6 +100,18 @@ describe('EntityProperties.vue', () => {
       expect(wrapper.findComponent({ name: 'RouterLink' }).props('to').query).toEqual({ 'q': 'jane', 'f[type]': 'Person' })
     })
 
+    it('puts the open entity at the end of its links trail', async () => {
+      const routes = [{ path: '/', name: 'entity.list' }, { path: '/:project/:id', name: 'entity.view' }]
+      const core = CoreSetup.init().useAll().useRouter(routes)
+      useStructuredEntityModelStore().model = ONTOLOGY
+      const query = { q: 'jane', tab: 'properties', from: 'banana-papers/ftm_x' }
+      await core.router.push({ name: 'entity.view', params: { project: 'banana-papers', id: 'ftm_emma' }, query })
+      const props = { entity: linked, project: 'banana-papers', relations: relations([address('addr-1', 'Greenville')]) }
+      const wrapper = mount(EntityProperties, { global: { plugins: core.plugins }, props })
+      const expected = { q: 'jane', from: ['banana-papers/ftm_x', 'banana-papers/ftm_emma'] }
+      expect(wrapper.findComponent({ name: 'RouterLink' }).props('to').query).toEqual(expected)
+    })
+
     it('shows the icon of the family of its target', () => {
       const wrapper = mountProperties({ entity: linked, relations: relations([address('addr-1', 'Greenville')]) })
       const row = wrapper.findAllComponents({ name: 'EntityPropertiesEntry' }).find(entry => entry.props('label') === 'Address')
