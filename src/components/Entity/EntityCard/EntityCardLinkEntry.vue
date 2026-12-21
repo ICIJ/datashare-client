@@ -7,6 +7,7 @@ import omit from 'lodash/omit'
 import CardPropertiesEntry from '@/components/Card/CardPropertiesEntry'
 import { entityCaption, entityTypeFamily, propertyLabel, MAX_VALUES } from '@/composables/useEntityProperties'
 import { ENTITY_VIEW_QUERY_KEYS } from '@/enums/entityList'
+import { extendEntityTrail } from '@/utils/entityTrail'
 
 const props = defineProps({
   entity: {
@@ -50,6 +51,14 @@ const props = defineProps({
   leftOut: {
     type: Number,
     default: 0
+  },
+  /**
+   * The route of the card's entity: its links leave it as their trail, so the back of a linked
+   * entity goes to the card's.
+   */
+  cardRoute: {
+    type: Object,
+    default: null
   }
 })
 
@@ -66,9 +75,11 @@ const icon = computed(() => {
 })
 
 // Keeps the list query, so following a link neither refreshes nor resets the list, and only it:
-// the panel's tab is not the list's.
+// the panel's tab and trail are not the list's. The trail starts over from the card's entity.
 function linkedRoute(hit) {
-  return { name: 'entity.view', params: { project: props.project, id: hit._id }, query: omit(route.query, ENTITY_VIEW_QUERY_KEYS) }
+  const trail = extendEntityTrail({}, props.cardRoute?.params)
+  const query = { ...omit(route.query, ENTITY_VIEW_QUERY_KEYS), from: trail.length ? trail : undefined }
+  return { name: 'entity.view', params: { project: props.project, id: hit._id }, query }
 }
 
 // Capped like a value row: links clipped by the truncation would stay focusable and clickable
