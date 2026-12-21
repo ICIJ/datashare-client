@@ -103,6 +103,15 @@ describe('EntityFilterPath.vue', () => {
     expect(reloadData).toHaveBeenCalledTimes(1)
   })
 
+  it('does not reload the tree when an equal selection is assigned while contextualized', async () => {
+    store.values = { entityType: ['Person'] }
+    await mountPath({ contextualize: true })
+    store.values = { entityType: ['Person'] }
+    store.excludeFilters = []
+    await flushPromises()
+    expect(reloadData).not.toHaveBeenCalled()
+  })
+
   it('does not reload the tree when the query changes otherwise', async () => {
     await mountPath()
     store.query = 'jane'
