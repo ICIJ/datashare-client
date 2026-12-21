@@ -285,6 +285,14 @@ describe('EntityFilters.vue', () => {
       expect(sectionOverlays(sourceDocument)).toHaveLength(1)
     })
 
+    it('covers the path tree rows, which sit above the default overlay', async () => {
+      const { wrapper } = await mountFilters({}, { probe: notReady, projects: ['banana-papers'] })
+      const [, sourceDocument] = sections(wrapper)
+      const overlays = sourceDocument.findAllComponents({ name: 'BOverlay' })
+      const [sectionOverlay] = overlays.filter(overlay => !overlay.element.closest('.filters-panel-section-filter'))
+      expect(Number(sectionOverlay.props('zIndex'))).toBeGreaterThan(21)
+    })
+
     it('words the description for several projects', async () => {
       const probe = probeAnswer({ entities: ['a', 'b'] })
       const { wrapper } = await mountFilters({}, { probe, projects: ['a', 'b'] })

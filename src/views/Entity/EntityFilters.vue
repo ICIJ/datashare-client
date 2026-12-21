@@ -47,6 +47,8 @@ const OPTION_FORMATTERS = Object.freeze({
 })
 
 const components = { EntityFilterDateRange, EntityFilterFileTypes, EntityFilterList, EntityFilterPath }
+// Above the path tree rows (11) and their sticky counts (21), which beat the overlay's default 10.
+const REBUILD_OVERLAY_Z_INDEX = 30
 
 function extraPropsOf(filter) {
   if (filter.component === 'EntityFilterPath') {
@@ -210,7 +212,8 @@ function SectionBody(props, { slots }) {
   if (props.section !== FILTER_SECTION.SOURCE_DOCUMENT) {
     return slots.default()
   }
-  return h(FilterTypeOverlay, { show: isRebuildNeeded.value }, slots)
+  const overlayProps = { show: isRebuildNeeded.value, zIndex: REBUILD_OVERLAY_Z_INDEX }
+  return h(FilterTypeOverlay, overlayProps, slots)
 }
 
 SectionBody.props = ['section']
