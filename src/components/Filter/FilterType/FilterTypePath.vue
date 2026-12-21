@@ -7,6 +7,7 @@ import PathTree from '@/components/PathTree/PathTree'
 import { useSearchFilter } from '@/composables/useSearchFilter'
 import { useCore } from '@/composables/useCore'
 import { usePath } from '@/composables/usePath'
+import { usePathTreeView } from '@/composables/usePathTreeView'
 import { useSearchStore, useLockedFiltersStore } from '@/store/modules'
 import { toLockedName, unlockRemovedValues } from '@/store/modules/lockedFilters'
 import { LAYOUTS } from '@/enums/pathTree'
@@ -50,7 +51,7 @@ const lockedName = computed(() => toLockedName(props.filter.name, exclude.value)
 
 const tree = useTemplateRef('tree')
 const projects = computed(() => searchStore.indices)
-const nested = ref(true)
+const nested = usePathTreeView()
 const path = ref(core.getDefaultDataDir())
 const openPaths = ref([])
 const selectedPaths = computedFilterValues(props.filter, {
