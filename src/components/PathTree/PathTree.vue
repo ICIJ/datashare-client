@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, reactive, toRef, watch } from 'vue'
+import { computed, ref, reactive, watch } from 'vue'
 import debounce from 'lodash/debounce'
 import flatten from 'lodash/flatten'
 import get from 'lodash/get'
@@ -57,6 +57,10 @@ const props = defineProps({
   multiple: { type: Boolean },
   /** Array of projects to display */
   projects: { type: Array, default: () => [] },
+  /** Indices to query, the projects when null */
+  indices: { type: Array, default: null },
+  /** Prefix of the directory fields, e.g. "sourceDocuments." */
+  fieldPrefix: { type: String, default: '' },
   /** The default path to use when layout changes or when the path is reset. */
   defaultPath: { type: String, default: null },
   /** Deactivate the breadcrumb navigation */
@@ -140,6 +144,7 @@ const lastPage = computed(() => pages.value[pages.value.length - 1] || {})
 const lastPageDirectories = computed(() => get(lastPage.value, ES.DIR_BUCKETS, []))
 // Last page document hits.
 const lastPageDocuments = computed(() => get(lastPage.value, ES.DOC_HITS, []))
+const queriedIndices = computed(() => props.indices ?? props.projects)
 // Level for nested rendering (0 when flat).
 const nextLevel = computed(() => (props.flat ? 0 : props.level + 1))
 // Whether the free-text query is non-empty.
@@ -340,6 +345,10 @@ function getDirectoryCount(key) {
   return directoryPaths.value.filter(descendantPath => descendantPath.startsWith(prefix)).length
 }
 
+function prefixed(field) {
+  return `${props.fieldPrefix}${field}`
+}
+
 /**
  * Build the Elasticsearch body for the directory aggregation page.
  * @param {Object} [options] - Pagination options.
@@ -355,15 +364,17 @@ function getDirectoriesBodybuilder({ from = 0, size = PER_PAGE } = {}) {
   // Ensure we get accurate hit counts, even if they exceed 10,000
   bb.rawOption('track_total_hits', true)
   // Only include Document-type entries
-  bb.andQuery('match', 'type', 'Document')
+  if (!props.fieldPrefix) {
+    bb.andQuery('match', 'type', 'Document')
+  }
   // Filter to all dirname values matching our wildcard pattern (case-insensitive),
   // this include the current path and all sub-paths.
-  bb.andQuery('wildcard', 'dirname', { value: wildcardQuery.value, case_insensitive: true })
+  bb.andQuery('wildcard', prefixed('dirname'), { value: wildcardQuery.value, case_insensitive: true })
   // Restrict to the descendants of the current path. The path analyzer emits no token
   // for the filesystem root, so at the root we keep every document instead: they are
   // all descendants of it anyway.
   if (!isRootPath.value) {
-    bb.andQuery('term', 'dirname.tree', trimmedPath.value)
+    bb.andQuery('term', prefixed('dirname.tree'), trimmedPath.value)
   }
   // Aggregate by directory tree, with pagination and optional sub-aggs:
   // * "terms" is the aggregation type
@@ -371,7 +382,7 @@ function getDirectoriesBodybuilder({ from = 0, size = PER_PAGE } = {}) {
   // * "dirnameTreeAggOptions.value" is the options for the aggregation
   // * "dirname" is the name of the aggregation
   // * The inner function is used to define sub-aggregations and pagination for each terms bucket
-  bb.agg('terms', 'dirname.tree', dirnameTreeAggOptions.value, 'dirname', (inner) => {
+  bb.agg('terms', prefixed('dirname.tree'), dirnameTreeAggOptions.value, 'dirname', (inner) => {
     // Sort and paginate each terms bucket
     inner.agg('bucket_sort', { size, from }, 'bucket_truncate')
     // We need the size of each directory for sorting
@@ -383,7 +394,7 @@ function getDirectoriesBodybuilder({ from = 0, size = PER_PAGE } = {}) {
     bb.andQuery('match', 'extractionLevel', 0)
   }
   // Always include total_directories for pagination label computation (even in compact mode)
-  bb.agg('cardinality', 'dirname', 'total_directories')
+  bb.agg('cardinality', prefixed('dirname'), 'total_directories')
   // In "full" mode (not compact), also add size total
   if (!props.compact || props.noStats) {
     bb.agg('sum', 'contentLength', 'total_size')
@@ -395,7 +406,7 @@ function getDirectoriesBodybuilder({ from = 0, size = PER_PAGE } = {}) {
   const needsDirectoryPaths = !props.noFold || !props.noStats
   if ((!props.compact || props.noStats) && needsDirectoryPaths && from === 0) {
     const descendantPaths = [trimmedPath.value, '*'].join(pathSeparator.value)
-    bb.agg('terms', 'dirname', { include: wildcardRegExpPattern(descendantPaths), size: DIRECTORY_PATHS_LIMIT }, 'directory_paths')
+    bb.agg('terms', prefixed('dirname'), { include: wildcardRegExpPattern(descendantPaths), size: DIRECTORY_PATHS_LIMIT }, 'directory_paths')
   }
   // Allow any last-minute tweaks (e.g. additional filters),
   // then return the configured bodybuilder instance
@@ -410,7 +421,7 @@ function getDirectoriesBodybuilder({ from = 0, size = PER_PAGE } = {}) {
  * @return {Promise<any>} Elasticsearch response with aggregations.
  */
 async function fetchDirectories({ clearPages = false } = {}) {
-  const index = props.projects.join(',')
+  const index = queriedIndices.value.join(',')
   const from = clearPages ? 0 : offset.value
   const body = getDirectoriesBodybuilder({ from }).build()
   const preference = 'tree-view-directories'
@@ -454,10 +465,10 @@ function getDocumentsBodybuilder({ from = 0, size = PER_PAGE } = {}) {
  */
 async function fetchDocuments() {
   const room = PER_PAGE - lastPageDirectories.value.length
-  if (props.noDocuments || room <= 0 || !props.projects.length) {
+  if (props.noDocuments || room <= 0 || !queriedIndices.value.length) {
     return null
   }
-  const index = props.projects.join(',')
+  const index = queriedIndices.value.join(',')
   const from = pagesDocuments.value.length
   const size = room
   const body = getDocumentsBodybuilder({ from, size }).build()
@@ -485,7 +496,7 @@ async function loadData({ clearPages = false } = {}) {
   if (clearPages) {
     clearAllPages()
   }
-  if (props.projects.length) {
+  if (queriedIndices.value.length) {
     const directories = await fetchDirectories({ clearPages })
     pages.value.push({ directories })
     lastPage.value.documents = await fetchDocuments()
@@ -541,8 +552,8 @@ watch(orderDirectories, () => loadDataWithSpinner({ clearPages: true }))
 // box costs one aggregation instead of one per character.
 const SEARCH_DEBOUNCE = 400
 watch(query, debounce(() => loadDataWithSpinner({ clearPages: true }), SEARCH_DEBOUNCE))
-// Reload when projects change.
-watch(toRef(props, 'projects'), () => loadDataWithSpinner({ clearPages: true, deep: true }))
+// Reload when the queried indices change.
+watch(queriedIndices, () => loadDataWithSpinner({ clearPages: true, deep: true }))
 // Reset open paths and restore default when toggling TREE layout.
 watch(layout, (value, oldValue) => {
   if (value === LAYOUTS.TREE || oldValue === LAYOUTS.TREE) {
@@ -654,6 +665,8 @@ defineExpose({ isLoading, loadData, loadDataWithSpinner, reloadData })
               :squared="squared"
               :path="directory.key"
               :projects="projects"
+              :indices="indices"
+              :field-prefix="fieldPrefix"
               :select-mode="selectMode"
               :multiple="multiple"
               :no-link="noLink"

@@ -309,6 +309,66 @@ describe('PathTree.vue', () => {
     })
   })
 
+  describe('field prefix and indices', () => {
+    let core, searchSpy
+
+    const mountTree = (props) => {
+      const wrapper = mount(PathTree, {
+        props: { path: '/home/foo', noDocuments: true, noTree: true, ...props },
+        global: { plugins: core.plugins, renderStubDefaultSlot: true }
+      })
+      return wrapper
+    }
+
+    const firstSearchCall = async (props) => {
+      const wrapper = mountTree(props)
+      await wrapper.vm.loadData({ clearPages: true })
+      await flushPromises()
+      const [call] = searchSpy.mock.calls
+      return call[0]
+    }
+
+    beforeEach(() => {
+      core = CoreSetup.init().useAll()
+      core.config.set('dataDir', '/home/foo')
+      searchSpy = vi.spyOn(api.elasticsearch, 'search').mockResolvedValue({
+        hits: { total: { value: 0 }, hits: [] },
+        aggregations: {}
+      })
+    })
+
+    afterEach(() => {
+      searchSpy.mockRestore()
+    })
+
+    it('queries the prefixed directory fields', async () => {
+      const { body } = await firstSearchCall({ projects: ['a'], fieldPrefix: 'sourceDocuments.' })
+      const query = JSON.stringify(body.query)
+      const aggs = JSON.stringify(body.aggs)
+      expect(query).toContain('"term":{"sourceDocuments.dirname.tree":"/home/foo"}')
+      expect(query).toContain('"wildcard":{"sourceDocuments.dirname"')
+      expect(query).not.toContain('"type"')
+      expect(body.aggs.dirname.terms.field).toBe('sourceDocuments.dirname.tree')
+      expect(body.aggs.directory_paths.terms.field).toBe('sourceDocuments.dirname')
+      expect(body.aggs.total_directories.cardinality.field).toBe('sourceDocuments.dirname')
+      expect(aggs).not.toContain('"field":"dirname')
+    })
+
+    it('queries the given indices instead of the projects', async () => {
+      const { index } = await firstSearchCall({ projects: ['a'], indices: ['a.entities'] })
+      expect(index).toBe('a.entities')
+    })
+
+    it('keeps the plain fields and the project indices by default', async () => {
+      const { index, body } = await firstSearchCall({ projects: ['a'] })
+      const query = JSON.stringify(body.query)
+      expect(index).toBe('a')
+      expect(query).toContain('"term":{"dirname.tree":"/home/foo"}')
+      expect(query).toContain('"match":{"type":"Document"}')
+      expect(body.aggs.dirname.terms.field).toBe('dirname.tree')
+    })
+  })
+
   describe('directory_paths aggregation', () => {
     const { index } = esConnectionHelper.build()
     let core, searchSpy
