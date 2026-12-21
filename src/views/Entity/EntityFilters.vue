@@ -24,10 +24,6 @@ function entityTypeOption(value) {
   return { label, icon }
 }
 
-function defaultOption(value) {
-  return { label: value }
-}
-
 const core = useCore()
 
 function projectOption(value) {
@@ -41,6 +37,8 @@ const OPTION_FORMATTERS = Object.freeze({
   [ENTITY_FIELD.ENTITY_TYPE]: entityTypeOption,
   [ENTITY_FIELD.PROJECT]: projectOption
 })
+
+const components = { EntityFilterList }
 
 const { t, te, fallbackLocale } = useI18n()
 const entityStore = useEntityStore()
@@ -58,14 +56,21 @@ function translated(key, fallback) {
   return exists ? t(key) : fallback
 }
 
-function optionsOf(name) {
-  const format = OPTION_FORMATTERS[name] ?? defaultOption
+function optionsOf(filter) {
+  const { name } = filter
   const facet = entityStore.facets[name] ?? []
-  return facet.map(({ value, count }) => ({ value, count, ...format(value) }))
+  return facet.map(({ value, count }) => {
+    const format = OPTION_FORMATTERS[name]
+    if (format) {
+      return { value, count, ...format(value) }
+    }
+    const label = filter.itemLabel(value)
+    return { value, count, label: translated(label, label) }
+  })
 }
 
 const optionsByName = computed(() => {
-  const entries = entityStore.instantiatedFilters.map(({ name }) => [name, optionsOf(name)])
+  const entries = entityStore.instantiatedFilters.map(filter => [filter.name, optionsOf(filter)])
   return Object.fromEntries(entries)
 })
 
@@ -139,7 +144,8 @@ function setContextualize(name, contextualize) {
       :key="section"
       :title="translated(`entity.filters.sections.${section}`, section)"
     >
-      <entity-filter-list
+      <component
+        :is="components[filter.component]"
         v-for="filter in filters"
         :key="filter.name"
         :selected="selectedOf(filter.name)"
@@ -150,6 +156,7 @@ function setContextualize(name, contextualize) {
         :icon="filter.icon"
         :options="optionsByName[filter.name]"
         :loading="entityStore.isCountingFacets"
+        :hide-search="filter.hideSearch"
         @update:selected="setSelected(filter.name, $event)"
         @update:exclude="setExclude(filter.name, $event)"
         @update:contextualize="setContextualize(filter.name, $event)"
