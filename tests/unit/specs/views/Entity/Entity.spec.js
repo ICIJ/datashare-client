@@ -261,6 +261,39 @@ describe('Entity.vue', () => {
     expect(wrapper.find('.entity__back').exists()).toBe(false)
   })
 
+  describe('back to the entity a panel link left', () => {
+    const params = { project: 'banana-papers', id: 'ftm_NK-1' }
+    const query = { from: 'banana-papers/ftm_NK-2' }
+    const hits = [hit('ftm_NK-1'), hit('ftm_NK-2')]
+
+    it('names the entity it goes back to', async () => {
+      const { wrapper } = await mountView({ hits, params, query, layout: 'table' })
+      expect(wrapper.find('.entity__back').text()).toBe('Back to NK-2')
+    })
+
+    it('goes back to that entity', async () => {
+      const { wrapper, core } = await mountView({ hits, params, query, layout: 'table' })
+      await wrapper.find('.entity__back').trigger('click')
+      await settle()
+      expect(core.router.currentRoute.value.params).toEqual({ project: 'banana-papers', id: 'ftm_NK-2' })
+    })
+
+    it('keeps the trail when the tab changes', async () => {
+      const { wrapper, core } = await mountView({ hits, params, query, layout: 'table' })
+      await core.router.push({ name: 'entity.view', params, query: { ...query, tab: 'metadata' } })
+      await settle()
+      expect(wrapper.find('.entity__back').text()).toBe('Back to NK-2')
+    })
+
+    it('goes back to the list after a previous or next', async () => {
+      const { wrapper, core } = await mountView({ hits, params, query, layout: 'table' })
+      await wrapper.findComponent(ItemSearchNav).vm.$emit('next')
+      await settle()
+      expect(core.router.currentRoute.value.query).not.toHaveProperty('from')
+      expect(wrapper.find('.entity__back').text()).toBe('Back to entities')
+    })
+  })
+
   it('keeps panel keys out of the back button route', async () => {
     const params = { project: 'banana-papers', id: 'ftm_NK-1' }
     const { wrapper } = await mountView({ hits: [hit('ftm_NK-1')], params, query: { q: 'jane', foo: '1' } })

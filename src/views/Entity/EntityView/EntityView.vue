@@ -2,7 +2,6 @@
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import omit from 'lodash/omit'
 import uniq from 'lodash/uniq'
 
 import IPhFile from '~icons/ph/file'
@@ -22,10 +21,10 @@ import EntityTypeBadge from '@/components/Entity/EntityTypeBadge/EntityTypeBadge
 import ItemViewTabs from '@/components/Item/ItemViewTabs/ItemViewTabs'
 import ProjectButton from '@/components/Project/ProjectButton'
 import { elasticsearch } from '@/api/elasticsearch'
+import { useEntityBack } from '@/composables/useEntityBack'
 import { entityCaption, entityModelLabel, entityPropertyValues, entityTypeLabel } from '@/composables/useEntityProperties'
 import { useEntityRelations } from '@/composables/useEntityRelations'
 import { useUrlParamWithStore } from '@/composables/useUrlParamWithStore'
-import { ENTITY_VIEW_QUERY_KEYS } from '@/enums/entityList'
 import { EMPTY_VALUE } from '@/enums/placeholders'
 import { useAppStore } from '@/store/modules'
 import { useEntityStore } from '@/store/modules/entity'
@@ -76,7 +75,8 @@ const activeTab = computed(() => (isTab(tab.value) ? tab.value : 'properties'))
 
 // Keeps the rest of the query: it is the list's, and wiping it would reload the list.
 const tabRoute = ({ tab }) => ({ query: { ...route.query, tab } })
-const backRoute = computed(() => ({ name: 'entity.list', query: omit(route.query, ENTITY_VIEW_QUERY_KEYS) }))
+// The back shortcut goes where the back button does.
+const { route: backRoute } = useEntityBack()
 
 // The list already holds every entity of its page and every entity they link to: reading it costs
 // no request. Only a deep link, or an entity the list does not show, is fetched.
