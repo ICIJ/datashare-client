@@ -19,6 +19,8 @@ export const DOCUMENT_FILTER_TYPE = Object.freeze({
 })
 
 export const ENTITY_FILTER_TYPE = Object.freeze({
+  DATE: 'EntityFilterDate',
+  DATE_RANGE: 'EntityFilterDateRange',
   EXTRACTION_LEVEL: 'EntityFilterExtractionLevel',
   LANGUAGE: 'EntityFilterLanguage',
   PROJECT: 'EntityFilterProject',

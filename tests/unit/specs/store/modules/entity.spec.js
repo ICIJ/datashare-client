@@ -70,7 +70,7 @@ describe('useEntityStore', () => {
     store.edgeTotals = { key: 1 }
     store.projects = []
     await store.search()
-    expect(store.facets).toEqual({ entityType: [], project: [], language: [], extractionLevel: [] })
+    expect(store.facets).toEqual({ entityType: [], project: [], creationDate: [], language: [], indexingDate: [], extractionLevel: [] })
     expect(store.linkedHits).toEqual([])
     expect(store.edgeHits).toEqual([])
     expect(store.edgeTotals).toEqual({})
@@ -732,13 +732,13 @@ describe('useEntityStore filters', () => {
     expect(store.values).toEqual({})
     expect(store.excludeFilters).toEqual([])
     expect(store.contextualizeFilters).toEqual([])
-    expect(store.facets).toEqual({ entityType: [], project: [], language: [], extractionLevel: [] })
+    expect(store.facets).toEqual({ entityType: [], project: [], creationDate: [], language: [], indexingDate: [], extractionLevel: [] })
   })
 
   it('instantiates the project and entity type filters, in their order', () => {
     const store = useEntityStore()
     const names = store.instantiatedFilters.map(filter => filter.name)
-    expect(names).toEqual(['project', 'entityType', 'language', 'extractionLevel'])
+    expect(names).toEqual(['project', 'entityType', 'creationDate', 'language', 'indexingDate', 'extractionLevel'])
   })
 
   it('sends the selection and the contextualized facets with the search', async () => {
@@ -883,7 +883,7 @@ describe('useEntityStore filters', () => {
     expect(store.values).toEqual({})
     expect(store.excludeFilters).toEqual([])
     expect(store.contextualizeFilters).toEqual([])
-    expect(store.facets).toEqual({ entityType: [], project: [], language: [], extractionLevel: [] })
+    expect(store.facets).toEqual({ entityType: [], project: [], creationDate: [], language: [], indexingDate: [], extractionLevel: [] })
   })
 
   it('drops a search still in flight on reset', async () => {
@@ -899,7 +899,7 @@ describe('useEntityStore filters', () => {
     release(facetResponse())
     await stale
     expect(store.response).toBeNull()
-    expect(store.facets).toEqual({ entityType: [], project: [], language: [], extractionLevel: [] })
+    expect(store.facets).toEqual({ entityType: [], project: [], creationDate: [], language: [], indexingDate: [], extractionLevel: [] })
   })
 })
 
