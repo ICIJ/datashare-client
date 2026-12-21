@@ -1,3 +1,4 @@
 export const FILTER_SECTION = Object.freeze({
-  ENTITY_INFO: 'entityInfo'
+  ENTITY_INFO: 'entityInfo',
+  SOURCE_DOCUMENT: 'sourceDocument'
 })

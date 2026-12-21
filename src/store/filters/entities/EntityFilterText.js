@@ -14,10 +14,13 @@ export default class EntityFilterText extends FilterBase {
   /**
    * @param {object} [options] - See `FilterBase` for `name`, `key`, `icon` and `order`.
    * @param {string} [options.section='entityInfo'] - Panel section this filter belongs to.
+   * @param {boolean} [options.hideSearch=false] - Whether the panel hides the search of its values.
    */
   constructor(options = {}) {
-    const { section = FILTER_SECTION.ENTITY_INFO } = options
+    const { section = FILTER_SECTION.ENTITY_INFO, hideSearch = false } = options
     super({ ...options, section })
+    this.hideSearch = hideSearch
+    this.component = 'EntityFilterList'
   }
 
   /**
@@ -36,12 +39,28 @@ export default class EntityFilterText extends FilterBase {
    * @returns {object} The aggregation, its buckets under `buckets`
    */
   aggregation(indices, context = null) {
-    const size = this.bucketSize(indices)
-    const aggs = { buckets: { terms: { field: this.key, size } } }
+    const aggs = this.bucketAggregations(indices)
     if (!context) {
       return { global: {}, aggs }
     }
     return { filter: context, aggs }
+  }
+
+  /**
+   * @param {string[]} indices - The searched project names
+   * @returns {object} The aggregations counting the values of this filter, under `buckets`
+   */
+  bucketAggregations(indices) {
+    const size = this.bucketSize(indices)
+    return { buckets: { terms: { field: this.key, size } } }
+  }
+
+  /**
+   * @param {string} value - A value of this filter
+   * @returns {string} The label of the value, or the i18n key of it
+   */
+  itemLabel(value) {
+    return value
   }
 
   /**

@@ -17,7 +17,9 @@ async function mountFilters(query = {}) {
   const store = useEntityStore()
   store.facets = {
     entityType: [{ value: 'Person', count: 12 }, { value: 'Company', count: 4 }],
-    project: [{ value: 'banana-papers', count: 16 }]
+    project: [{ value: 'banana-papers', count: 16 }],
+    language: [{ value: 'FRENCH', count: 2 }],
+    extractionLevel: [{ value: '0', count: 1 }]
   }
   const wrapper = mount(EntityFilters, { global: { plugins: core.plugins } })
   await flushPromises()
@@ -30,15 +32,44 @@ describe('EntityFilters.vue', () => {
   it('groups the entity types and the projects under Entity info only, projects first', async () => {
     const { wrapper } = await mountFilters()
     const titles = wrapper.findAll('.filters-panel-section-title').map(title => title.text())
-    expect(titles).toEqual(['Entity info'])
+    expect(titles).toEqual(['Entity info', 'Source document'])
     const lists = wrapper.findAllComponents({ name: 'EntityFilterList' })
-    expect(lists.map(list => list.props('name'))).toEqual(['project', 'entityType'])
+    expect(lists.map(list => list.props('name'))).toEqual(['project', 'entityType', 'language', 'extractionLevel'])
+  })
+
+  it('shows the source document section after the entity info', async () => {
+    const { wrapper } = await mountFilters()
+    const titles = wrapper.findAll('.filters-panel-section-title').map(title => title.text())
+    expect(titles).toEqual(['Entity info', 'Source document'])
+  })
+
+  it('labels a language and an extraction level like the document search', async () => {
+    const { wrapper } = await mountFilters()
+    expect(wrapper.text()).toContain('French')
+    expect(wrapper.text()).toContain('On disk')
+  })
+
+  it('hides the search of the extraction levels', async () => {
+    const { wrapper } = await mountFilters()
+    const lists = wrapper.findAllComponents({ name: 'EntityFilterList' })
+    const level = lists.find(list => list.props('name') === 'extractionLevel')
+    const language = lists.find(list => list.props('name') === 'language')
+    expect(level.find('.filters-panel-section-filter__content__search').exists()).toBe(false)
+    expect(language.find('.filters-panel-section-filter__content__search').exists()).toBe(true)
+  })
+
+  it('writes a ticked language to the url', async () => {
+    const { wrapper, core } = await mountFilters()
+    const row = wrapper.findAll('.filters-panel-section-filter-entry').find(entry => entry.text().startsWith('French'))
+    await row.find('input[type="checkbox"]').setValue(true)
+    await settle()
+    expect(core.router.currentRoute.value.query['f[language]']).toEqual(['FRENCH'])
   })
 
   it('shows an icon on each filter title and on each entity type row', async () => {
     const { wrapper } = await mountFilters()
     const titles = wrapper.findAll('.filters-panel-section-filter-title')
-    expect(titles).toHaveLength(2)
+    expect(titles).toHaveLength(4)
     titles.forEach(title => expect(title.find('svg').exists()).toBe(true))
     const person = wrapper.findAll('.filters-panel-section-filter-entry').find(entry => entry.text().startsWith('Person'))
     expect(person.find('svg').exists()).toBe(true)
@@ -105,10 +136,10 @@ describe('EntityFilters.vue', () => {
     const lists = wrapper.findAllComponents({ name: 'EntityFilterList' })
     store.isReady = false
     await flushPromises()
-    expect(lists.map(list => list.props('loading'))).toEqual([false, false])
+    expect(lists.map(list => list.props('loading'))).toEqual([false, false, false, false])
     store.isCountingFacets = true
     await flushPromises()
-    expect(lists.map(list => list.props('loading'))).toEqual([true, true])
+    expect(lists.map(list => list.props('loading'))).toEqual([true, true, true, true])
   })
 
   it('writes the exclude toggle of a filter to the url', async () => {
@@ -170,7 +201,7 @@ describe('EntityFilters.vue', () => {
     store.facets = { ...store.facets, country: [{ value: 'fr', count: 4 }] }
     await flushPromises()
     const lists = wrapper.findAllComponents({ name: 'EntityFilterList' })
-    expect(lists.map(list => list.props('name'))).toEqual(['project', 'entityType', 'country'])
+    expect(lists.map(list => list.props('name'))).toEqual(['project', 'entityType', 'country', 'language', 'extractionLevel'])
     expect(lists[2].props('options')).toEqual([{ value: 'fr', count: 4, label: 'fr' }])
   })
 
@@ -179,7 +210,7 @@ describe('EntityFilters.vue', () => {
     core.registerFilter({ type: 'EntityFilterText', options: { name: 'country', key: 'properties.ftm_country' }, scope: 'entities' })
     await flushPromises()
     const titles = wrapper.findAll('.filters-panel-section-title').map(title => title.text())
-    expect(titles).toEqual(['Entity info'])
+    expect(titles).toEqual(['Entity info', 'Source document'])
     const lists = wrapper.findAllComponents({ name: 'EntityFilterList' })
     expect(lists[2].props('title')).toBe('country')
   })
@@ -189,6 +220,6 @@ describe('EntityFilters.vue', () => {
     core.i18n.global.locale.value = 'fr'
     await flushPromises()
     const titles = wrapper.findAll('.filters-panel-section-title').map(title => title.text())
-    expect(titles).toEqual(['Entity info'])
+    expect(titles).toEqual(['Entity info', 'Source document'])
   })
 })

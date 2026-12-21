@@ -215,6 +215,12 @@
       },
       "entityType": "Entity types",
       "project": "Projects",
+      "path": "Path",
+      "contentType": "File types",
+      "creationDate": "Creation date",
+      "language": "Language",
+      "indexingDate": "Indexing date",
+      "extractionLevel": "Extraction level",
       "search": "Search"
     },
     "table": {
