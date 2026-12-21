@@ -177,9 +177,14 @@ const rebuildDescription = computed(() => {
   return isPlural ? t('entity.filters.rebuild.descriptionPlural') : t('entity.filters.rebuild.description')
 })
 
+function bucketProject(bucket) {
+  const hit = { _index: bucket.key }
+  return hitProject(hit)
+}
+
 function bucketProjects(aggregation) {
   const buckets = aggregation?.buckets ?? []
-  return buckets.map(bucket => hitProject({ _index: bucket.key }))
+  return buckets.map(bucketProject)
 }
 
 let probeController = null
