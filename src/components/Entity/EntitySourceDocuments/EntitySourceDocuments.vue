@@ -1,7 +1,11 @@
 <script setup>
+import { watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
+import omit from 'lodash/omit'
 
 import DocumentEntriesTable from '@/components/Document/DocumentEntries/DocumentEntriesTable'
+import { useDocumentModal } from '@/composables/useDocumentModal'
 import { useEntityDocuments } from '@/composables/useEntityDocuments'
 
 const props = defineProps({
@@ -27,6 +31,32 @@ const { t } = useI18n()
 const PROPERTIES = ['title', 'thumbnail', 'path', 'creationDate', 'project']
 
 const { documentIds, documents, isLoading, error } = useEntityDocuments(() => props.project, () => props.entity)
+
+const route = useRoute()
+const router = useRouter()
+const { show: showDocumentModal } = useDocumentModal()
+
+// A link can name one of these documents (a card's source document): it opens in the modal over
+// the tab, once. The key then leaves the URL, so a reload or Back does not open it again.
+function openNamedDocument() {
+  const id = route.query.document
+  // Not before the entity and its documents are read: the key would go before it could open.
+  if (!id || !props.entity || isLoading.value) {
+    return
+  }
+  const document = documents.value.find(document => document.id === id)
+  if (document) {
+    showDocumentModal(document.index, document.id, document.routing)
+  }
+  router.replace({ query: omit(route.query, 'document') })
+}
+
+// After the render: a new entity's documents have started loading by then, so the previous
+// entity's are never searched for the document the new one names.
+watch([() => route.query.document, () => props.entity, documents, isLoading], openNamedDocument, {
+  immediate: true,
+  flush: 'post'
+})
 </script>
 
 <template>
