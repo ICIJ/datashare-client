@@ -458,6 +458,7 @@ describe('countEntitySourceDocuments', () => {
       size: 0,
       body: {
         aggs: {
+          projects: { terms: { field: '_index', size: 2 } },
           ready: {
             filter: { exists: { field: 'sourceDocuments.path' } },
             aggs: { projects: { terms: { field: '_index', size: 2 } } }

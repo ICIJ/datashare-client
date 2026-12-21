@@ -17,7 +17,6 @@ import { useContentTypeSearchFilter } from '@/composables/useContentTypeSearchFi
 import { NO_LOCKS, useContentTypeSelection } from '@/composables/useContentTypeSelection'
 import { useContentTypeSort } from '@/composables/useContentTypeSort'
 import { isContentTypeCategory } from '@/store/filters/entities/EntityFilterContentType'
-import { useEntityStore } from '@/store/modules/entity'
 import settings from '@/utils/settings'
 
 defineOptions({ name: 'EntityFilterFileTypes' })
@@ -50,11 +49,17 @@ const props = defineProps({
   },
   loading: {
     type: Boolean
+  },
+  /**
+   * The searched projects.
+   */
+  projects: {
+    type: Array,
+    default: () => []
   }
 })
 
 const { t } = useI18n()
-const entityStore = useEntityStore()
 const grouped = useContentTypeGroupedView()
 const categoryLabelFor = useContentTypeCategoryLabel()
 const { isCollapsed, toggleCollapse } = useContentTypeCategoryCollapse()
@@ -141,8 +146,8 @@ const isLegacyIndex = computed(() => {
 })
 
 const legacyDescription = computed(() => {
-  const plural = entityStore.projects.length > 1
-  return t(plural ? 'filter.fileTypes.legacyIndex.descriptionPlural' : 'filter.fileTypes.legacyIndex.description')
+  const isPlural = props.projects.length > 1
+  return isPlural ? t('filter.fileTypes.legacyIndex.descriptionPlural') : t('filter.fileTypes.legacyIndex.description')
 })
 
 function clear(ticked) {

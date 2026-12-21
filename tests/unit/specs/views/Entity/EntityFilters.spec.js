@@ -11,12 +11,17 @@ const settle = async () => {
   await flushPromises()
 }
 
-const probeAnswer = (total, buckets = []) => ({
-  hits: { hits: [], total: { value: total } },
-  aggregations: { ready: { projects: { buckets } } }
+const bucketsOf = projects => projects.map(project => ({ key: `${project}.entities`, doc_count: 5 }))
+
+const probeAnswer = ({ entities = [], ready = [] } = {}) => ({
+  hits: { hits: [], total: { value: entities.length * 5 } },
+  aggregations: {
+    projects: { buckets: bucketsOf(entities) },
+    ready: { projects: { buckets: bucketsOf(ready) } }
+  }
 })
 
-async function mountFilters(query = {}, { probe = probeAnswer(5, [{ key: 'banana-papers.entities', doc_count: 5 }]), projects = [] } = {}) {
+async function mountFilters(query = {}, { probe = probeAnswer({ entities: ['banana-papers'], ready: ['banana-papers'] }), projects = [] } = {}) {
   vi.spyOn(elasticsearch, 'countEntitySourceDocuments').mockImplementation(() => {
     return probe instanceof Error ? Promise.reject(probe) : Promise.resolve(probe)
   })
@@ -259,10 +264,13 @@ describe('EntityFilters.vue', () => {
 
   describe('rebuild overlay', () => {
     const rebuildText = 'The entities of this project need to be rebuilt.'
+    const rebuildPluralText = 'The entities of these projects need to be rebuilt.'
     const sections = wrapper => wrapper.findAll('.filters-panel-section')
+    const notReady = probeAnswer({ entities: ['banana-papers'] })
+    const aReadyBNot = probeAnswer({ entities: ['a', 'b'], ready: ['a'] })
 
     it('covers the source document section when entities exist and none has source documents', async () => {
-      const { wrapper } = await mountFilters({}, { probe: probeAnswer(5), projects: ['banana-papers'] })
+      const { wrapper } = await mountFilters({}, { probe: notReady, projects: ['banana-papers'] })
       const [entityInfo, sourceDocument] = sections(wrapper)
       expect(sourceDocument.text()).toContain('Source document filters unavailable')
       expect(sourceDocument.text()).toContain(rebuildText)
@@ -270,7 +278,7 @@ describe('EntityFilters.vue', () => {
     })
 
     it('wraps only the source document section in the overlay', async () => {
-      const { wrapper } = await mountFilters({}, { probe: probeAnswer(5), projects: ['banana-papers'] })
+      const { wrapper } = await mountFilters({}, { probe: notReady, projects: ['banana-papers'] })
       const [entityInfo, sourceDocument] = sections(wrapper)
       const sectionOverlays = section => section.findAll('.filter-type-overlay').filter(overlay => !overlay.element.closest('.filters-panel-section-filter'))
       expect(sectionOverlays(entityInfo)).toHaveLength(0)
@@ -278,18 +286,19 @@ describe('EntityFilters.vue', () => {
     })
 
     it('words the description for several projects', async () => {
-      const { wrapper } = await mountFilters({}, { probe: probeAnswer(5), projects: ['a', 'b'] })
-      expect(wrapper.text()).toContain('The entities of these projects need to be rebuilt.')
+      const probe = probeAnswer({ entities: ['a', 'b'] })
+      const { wrapper } = await mountFilters({}, { probe, projects: ['a', 'b'] })
+      expect(wrapper.text()).toContain(rebuildPluralText)
     })
 
     it('covers nothing when a project is ready', async () => {
-      const probe = probeAnswer(5, [{ key: 'banana-papers.entities', doc_count: 5 }])
+      const probe = probeAnswer({ entities: ['banana-papers'], ready: ['banana-papers'] })
       const { wrapper } = await mountFilters({}, { probe, projects: ['banana-papers'] })
       expect(wrapper.text()).not.toContain(rebuildText)
     })
 
     it('covers nothing when there is no entity at all', async () => {
-      const { wrapper } = await mountFilters({}, { probe: probeAnswer(0), projects: ['banana-papers'] })
+      const { wrapper } = await mountFilters({}, { probe: probeAnswer(), projects: ['banana-papers'] })
       expect(wrapper.text()).not.toContain(rebuildText)
     })
 
@@ -298,14 +307,61 @@ describe('EntityFilters.vue', () => {
       expect(wrapper.text()).not.toContain(rebuildText)
     })
 
-    it('probes again when the searched projects change', async () => {
-      const { store } = await mountFilters({}, { projects: ['banana-papers'] })
+    it('covers the section in the singular when only the picked project is not ready', async () => {
+      const { wrapper } = await mountFilters({ 'f[project]': 'b' }, { probe: aReadyBNot, projects: ['a', 'b'] })
+      expect(wrapper.text()).toContain(rebuildText)
+      expect(wrapper.text()).not.toContain(rebuildPluralText)
+    })
+
+    it('covers nothing when a ready project is picked too', async () => {
+      const { wrapper } = await mountFilters({ 'f[project]': ['a', 'b'] }, { probe: aReadyBNot, projects: ['a', 'b'] })
+      expect(wrapper.text()).not.toContain(rebuildText)
+      expect(wrapper.text()).not.toContain(rebuildPluralText)
+    })
+
+    it('covers nothing when no project is picked and one is ready', async () => {
+      const { wrapper } = await mountFilters({}, { probe: aReadyBNot, projects: ['a', 'b'] })
+      expect(wrapper.text()).not.toContain(rebuildText)
+      expect(wrapper.text()).not.toContain(rebuildPluralText)
+    })
+
+    it('covers nothing when the picked project has no entity', async () => {
+      const probe = probeAnswer({ entities: ['a'], ready: ['a'] })
+      const { wrapper } = await mountFilters({ 'f[project]': 'b' }, { probe, projects: ['a', 'b'] })
+      expect(wrapper.text()).not.toContain(rebuildText)
+    })
+
+    it('reads an excluded project as picking the others', async () => {
+      const { wrapper } = await mountFilters({ 'f[-project]': 'a' }, { probe: aReadyBNot, projects: ['a', 'b'] })
+      expect(wrapper.text()).toContain(rebuildText)
+      expect(wrapper.text()).not.toContain(rebuildPluralText)
+    })
+
+    it('probes once over all the projects of the user, whatever is picked', async () => {
+      const { core } = await mountFilters({}, { probe: aReadyBNot, projects: ['a', 'b'] })
+      await core.router.push({ name: 'entity.list', query: { 'f[project]': 'b' } })
+      await flushPromises()
       expect(elasticsearch.countEntitySourceDocuments).toHaveBeenCalledTimes(1)
+      const [call] = elasticsearch.countEntitySourceDocuments.mock.calls
+      expect(call[0].indices).toEqual(['a', 'b'])
+    })
+
+    it('probes again when the projects of the user change', async () => {
+      const { store } = await mountFilters({}, { projects: ['banana-papers'] })
       store.projects = ['banana-papers', 'flowera']
       await flushPromises()
       expect(elasticsearch.countEntitySourceDocuments).toHaveBeenCalledTimes(2)
       const lastCall = elasticsearch.countEntitySourceDocuments.mock.calls.at(-1)[0]
       expect(lastCall.indices).toEqual(['banana-papers', 'flowera'])
+    })
+
+    it('forgets the previous answer when the next probe fails', async () => {
+      const { wrapper, store } = await mountFilters({}, { projects: ['banana-papers'] })
+      elasticsearch.countEntitySourceDocuments.mockRejectedValue(new Error('down'))
+      store.projects = ['banana-papers', 'flowera']
+      await flushPromises()
+      const path = wrapper.findComponent({ name: 'EntityFilterPath' })
+      expect(path.props('projects')).toEqual([])
     })
   })
 })
