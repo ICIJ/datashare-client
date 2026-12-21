@@ -105,6 +105,7 @@ const caption = computed(() => entityCaption(props.entity))
       :index="index"
       :project="projectName"
       :show-created-at="showCreatedAt"
+      :to="to"
     />
     <div class="entity-card__badges d-flex flex-wrap justify-content-between gap-2 mt-2">
       <project-button

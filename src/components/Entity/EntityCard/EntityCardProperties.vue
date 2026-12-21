@@ -45,6 +45,13 @@ const props = defineProps({
     default: false
   },
   /**
+   * The route of the card's entity, passed to the source document so it opens there.
+   */
+  to: {
+    type: Object,
+    default: null
+  },
+  /**
    * Leaves the source document out, for a layout that shows it elsewhere (the table has a column).
    */
   noSource: {
@@ -129,6 +136,7 @@ const hasHidden = computed(() => hiddenCount.value > 0)
       v-if="!noSource"
       :entity="entity"
       :index="index"
+      :to="to"
     />
   </div>
 </template>

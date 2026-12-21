@@ -51,6 +51,11 @@ describe('EntityCard.vue', () => {
     expect(mountCard({ showCreatedAt: true, project: 'p' }).findComponent(EntityCardProperties).props('showCreatedAt')).toBe(true)
   })
 
+  it('gives its route to its source document', () => {
+    const to = { name: 'entity.view', params: { project: 'p', id: 'e' } }
+    expect(mountCard({ to, project: 'p' }).findComponent({ name: 'EntityCardSource' }).props('to')).toEqual(to)
+  })
+
   it('resolves link rows in its own project', () => {
     const wrapper = mountCard({ project: { name: 'banana-papers', label: 'Banana Papers' } })
     expect(wrapper.findComponent(EntityCardProperties).props('project')).toBe('banana-papers')
