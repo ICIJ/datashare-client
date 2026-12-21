@@ -8,6 +8,7 @@ import without from 'lodash/without'
 
 import EntityFilterDateRange from '@/components/Entity/EntityFilters/EntityFilterDateRange'
 import EntityFilterList from '@/components/Entity/EntityFilters/EntityFilterList'
+import EntityFilterPath from '@/components/Entity/EntityFilters/EntityFilterPath'
 import FilterTypeOverlay from '@/components/Filter/FilterType/FilterTypeOverlay'
 import FiltersPanel from '@/components/FiltersPanel/FiltersPanel'
 import FiltersPanelSection from '@/components/FiltersPanel/FiltersPanelSection'
@@ -43,7 +44,11 @@ const OPTION_FORMATTERS = Object.freeze({
   [ENTITY_FIELD.PROJECT]: projectOption
 })
 
-const components = { EntityFilterDateRange, EntityFilterList }
+const components = { EntityFilterDateRange, EntityFilterList, EntityFilterPath }
+
+function extraPropsOf(filter) {
+  return filter.component === 'EntityFilterPath' ? { projects: readyProjects.value } : {}
+}
 
 const { t, te, fallbackLocale } = useI18n()
 const entityStore = useEntityStore()
@@ -209,6 +214,7 @@ onBeforeUnmount(() => probeController?.abort())
           :options="optionsByName[filter.name]"
           :loading="entityStore.isCountingFacets"
           :hide-search="filter.hideSearch"
+          v-bind="extraPropsOf(filter)"
           @update:selected="setSelected(filter.name, $event)"
           @update:exclude="setExclude(filter.name, $event)"
           @update:contextualize="setContextualize(filter.name, $event)"

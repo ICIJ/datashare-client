@@ -31,7 +31,7 @@ async function mountFilters(query = {}, { probe = probeAnswer(5, [{ key: 'banana
     language: [{ value: 'FRENCH', count: 2 }],
     extractionLevel: [{ value: '0', count: 1 }]
   }
-  const wrapper = mount(EntityFilters, { global: { plugins: core.plugins } })
+  const wrapper = mount(EntityFilters, { global: { plugins: core.plugins, stubs: { PathTree: true } } })
   await flushPromises()
   return { wrapper, core, store }
 }
@@ -47,6 +47,20 @@ describe('EntityFilters.vue', () => {
     expect(titles).toEqual(['Entity info', 'Source document'])
     const lists = wrapper.findAllComponents({ name: 'EntityFilterList' })
     expect(lists.map(list => list.props('name'))).toEqual(['project', 'entityType', 'language', 'indexingDate', 'extractionLevel'])
+  })
+
+  it('gives the path filter the projects that hold source documents', async () => {
+    const { wrapper } = await mountFilters()
+    const path = wrapper.findComponent({ name: 'EntityFilterPath' })
+    expect(path.props('projects')).toEqual(['banana-papers'])
+  })
+
+  it('gives the other filters no projects', async () => {
+    const { wrapper } = await mountFilters()
+    const lists = wrapper.findAllComponents({ name: 'EntityFilterList' })
+    lists.forEach(list => expect(list.attributes('projects')).toBeUndefined())
+    const range = wrapper.findComponent({ name: 'EntityFilterDateRange' })
+    expect(range.attributes('projects')).toBeUndefined()
   })
 
   it('shows the source document section after the entity info', async () => {
@@ -81,7 +95,7 @@ describe('EntityFilters.vue', () => {
   it('shows an icon on each filter title and on each entity type row', async () => {
     const { wrapper } = await mountFilters()
     const titles = wrapper.findAll('.filters-panel-section-filter-title')
-    expect(titles).toHaveLength(6)
+    expect(titles).toHaveLength(7)
     titles.forEach(title => expect(title.find('svg').exists()).toBe(true))
     const person = wrapper.findAll('.filters-panel-section-filter-entry').find(entry => entry.text().startsWith('Person'))
     expect(person.find('svg').exists()).toBe(true)

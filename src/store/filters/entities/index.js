@@ -5,6 +5,7 @@ import IPhCalendarPlus from '~icons/ph/calendar-plus'
 import IPhGlobeHemisphereWest from '~icons/ph/globe-hemisphere-west'
 import IPhPaperclip from '~icons/ph/paperclip'
 import IPhSquaresFour from '~icons/ph/squares-four'
+import IPhTreeStructure from '~icons/ph/tree-structure'
 import IPhUsersThree from '~icons/ph/users-three'
 
 import { ENTITY_FIELD } from '@/enums/entityFields'
@@ -15,6 +16,7 @@ export { default as EntityFilterDate } from './EntityFilterDate'
 export { default as EntityFilterDateRange } from './EntityFilterDateRange'
 export { default as EntityFilterExtractionLevel } from './EntityFilterExtractionLevel'
 export { default as EntityFilterLanguage } from './EntityFilterLanguage'
+export { default as EntityFilterPath } from './EntityFilterPath'
 export { default as EntityFilterProject } from './EntityFilterProject'
 export { default as EntityFilterText } from './EntityFilterText'
 
@@ -37,6 +39,16 @@ export default [
       order: 10,
       section: FILTER_SECTION.ENTITY_INFO,
       icon: markRaw(IPhUsersThree)
+    }
+  },
+  {
+    type: ENTITY_FILTER_TYPE.PATH,
+    options: {
+      name: 'path',
+      key: 'sourceDocuments.dirname',
+      order: 100,
+      section: FILTER_SECTION.SOURCE_DOCUMENT,
+      icon: markRaw(IPhTreeStructure)
     }
   },
   {

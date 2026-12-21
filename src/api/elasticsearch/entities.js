@@ -63,6 +63,25 @@ function facetContext(filter, filters, values, excludeFilters) {
   return filtersQuery(others, values, excludeFilters) ?? MATCH_ALL
 }
 
+/**
+ * The query and the selection of every filter but one, as one query: what the list holds when
+ * that filter is left out.
+ * @param {Object} options
+ * @param {string} [options.query=''] - Free-text query, matched against `propertiesAll`
+ * @param {EntityFilterText[]} options.filters - The entity filter instances
+ * @param {Object} options.values - The selected values per filter name
+ * @param {string[]} options.excludeFilters - The filters whose values are excluded
+ * @param {string} options.without - The name of the filter to leave out
+ * @returns {Object} A bool query
+ */
+export function entitySelectionQuery({ query = '', filters, values, excludeFilters, without }) {
+  const others = filters.filter(filter => filter.name !== without)
+  const selection = filtersQuery(others, values, excludeFilters)
+  const { filter = [], must_not: mustNot = [] } = selection?.bool ?? {}
+  const must = isBlankEntityQuery(query) ? MATCH_ALL : entityQueryString(query)
+  return { bool: { must: [must], filter, must_not: mustNot } }
+}
+
 function facetAggregations({ indices, filters, values, excludeFilters, contextualizeFilters }) {
   const aggregationOf = (filter) => {
     const isContextualized = contextualizeFilters.includes(filter.name)
@@ -70,7 +89,8 @@ function facetAggregations({ indices, filters, values, excludeFilters, contextua
     return [filter.name, filter.aggregation(indices, context)]
   }
   const entries = filters.map(aggregationOf)
-  return Object.fromEntries(entries)
+  const counted = entries.filter(([, aggregation]) => aggregation !== null)
+  return Object.fromEntries(counted)
 }
 
 function withFilters(body, selection, facets) {
