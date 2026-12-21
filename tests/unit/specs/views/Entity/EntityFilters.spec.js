@@ -247,6 +247,14 @@ describe('EntityFilters.vue', () => {
       expect(entityInfo.text()).not.toContain(rebuildText)
     })
 
+    it('wraps only the source document section in the overlay', async () => {
+      const { wrapper } = await mountFilters({}, { probe: probeAnswer(5), projects: ['banana-papers'] })
+      const [entityInfo, sourceDocument] = sections(wrapper)
+      const sectionOverlays = section => section.findAll('.filter-type-overlay').filter(overlay => !overlay.element.closest('.filters-panel-section-filter'))
+      expect(sectionOverlays(entityInfo)).toHaveLength(0)
+      expect(sectionOverlays(sourceDocument)).toHaveLength(1)
+    })
+
     it('words the description for several projects', async () => {
       const { wrapper } = await mountFilters({}, { probe: probeAnswer(5), projects: ['a', 'b'] })
       expect(wrapper.text()).toContain('The entities of these projects need to be rebuilt.')
