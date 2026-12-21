@@ -113,28 +113,33 @@ watch(contextInputs, () => {
     hide-expand
     flush
   >
-    <path-tree
-      ref="tree"
-      v-model:selected-paths="selected"
-      v-model:open-paths="openPaths"
-      v-model:path="path"
-      :indices="indices"
-      :layout="layout"
-      :pre-body-build="preBodyBuild"
-      field-prefix="sourceDocuments."
-      include-children-documents
-      compact
-      no-documents
-      no-stats
-      no-label
-      no-search
-      no-search-link
-      no-tree
-      select-mode
-      multiple
-    />
+    <div class="filter-type-path__tree">
+      <path-tree
+        ref="tree"
+        v-model:selected-paths="selected"
+        v-model:open-paths="openPaths"
+        v-model:path="path"
+        :indices="indices"
+        :layout="layout"
+        :pre-body-build="preBodyBuild"
+        field-prefix="sourceDocuments."
+        include-children-documents
+        compact
+        no-documents
+        no-stats
+        no-label
+        no-search
+        no-search-link
+        no-tree
+        no-fold
+        select-mode
+        multiple
+      />
+    </div>
     <template #actions>
       <button-toggle-path-tree-view v-model:active="nested" />
     </template>
   </filters-panel-section-filter>
 </template>
+
+<style lang="scss" src="@/components/Filter/FilterType/FilterTypePathTree.scss"></style>
