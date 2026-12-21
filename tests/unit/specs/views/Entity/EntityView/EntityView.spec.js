@@ -114,6 +114,12 @@ describe('EntityView.vue', () => {
       expect(backRoute.query).toEqual({ 'q': 'jane', 'f[type]': 'Person' })
     })
 
+    it('goes back to the entity a panel link left, like the back button', async () => {
+      const { wrapper } = await mountAt({ q: 'jane', tab: 'metadata', from: 'flowera/ftm_NK-1' })
+      const backRoute = wrapper.findComponent(ItemViewTabs).props('backRoute')
+      expect(backRoute).toEqual({ name: 'entity.view', params: { project: 'flowera', id: 'ftm_NK-1' }, query: { q: 'jane' } })
+    })
+
     it('passes the relations of the open entity to the tab', async () => {
       const { wrapper } = await mountAt()
       expect(typeof wrapper.findComponent(EntityProperties).props('relations').linkedHit).toBe('function')

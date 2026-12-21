@@ -25,6 +25,7 @@ import EmptyState from '@/components/EmptyState/EmptyState'
 import PageContainer from '@/components/PageContainer/PageContainer'
 import { hitProject } from '@/api/elasticsearch/entities'
 import { useCore } from '@/composables/useCore'
+import { useEntityBack } from '@/composables/useEntityBack'
 import { useEntityFilters } from '@/composables/useEntityFilters'
 import { useToast } from '@/composables/useToast'
 import { PAGE_QUERY_KEY, useUrlPageParam } from '@/composables/useUrlPageParam'
@@ -82,6 +83,10 @@ const listQuery = computed(() => {
 function entityRoute(hit, project) {
   return { name: 'entity.view', params: { project, id: hit._id }, query: listQuery.value }
 }
+
+// The full-page back: the entity a panel link left, named, or the list. With the list's own keys
+// only, so a panel's keys stay behind.
+const back = useEntityBack({ listQuery: () => listQuery.value })
 
 const entries = computed(() => {
   return entityStore.hits
@@ -380,10 +385,11 @@ const errorMessage = computed(() => entityStore.error?.message ?? String(entityS
                 #header-start
               >
                 <button-icon
-                  class="entity__back ps-0"
+                  class="entity__back ps-0 text-truncate"
                   :icon-left="IPhCaretLeft"
-                  :label="t('entity.backToList')"
-                  :to="{ ...ENTITY_LIST_ROUTE, query: listQuery }"
+                  :label="back.label.value"
+                  :title="back.name.value"
+                  :to="back.route.value"
                   variant="link"
                 />
               </template>
