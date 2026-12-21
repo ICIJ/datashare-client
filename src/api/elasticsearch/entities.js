@@ -226,6 +226,30 @@ export function entitiesPlugin(Client) {
   }
 
   /**
+   * Counts, per project, the entities holding source documents: the entities indexed before
+   * the source documents were stored hold none until their index is rebuilt.
+   * @param {Object} options
+   * @param {string[]} [options.indices=[]] - The project names
+   * @param {AbortSignal} [options.signal] - Aborts the request
+   * @returns {Promise<Object>} The raw elasticsearch response: `hits.total` counts every entity,
+   *   `aggregations.ready.projects.buckets` the projects holding source documents, keyed by index
+   */
+  Client.prototype.countEntitySourceDocuments = function ({ indices = [], signal } = {}) {
+    if (!indices.length) {
+      return noHits()
+    }
+    const projects = { terms: { field: '_index', size: indices.length } }
+    const ready = { filter: { exists: { field: 'sourceDocuments.path' } }, aggs: { projects } }
+    return this._search({
+      index: indices.map(entitiesIndex).join(','),
+      size: 0,
+      body: { aggs: { ready } },
+      signal,
+      ...IGNORE_MISSING_INDEX
+    })
+  }
+
+  /**
    * Retrieves the edge entities (an Employment, an Ownership) pointing at any of the given
    * entities: an edge stores both of its ends, the entities it links store neither.
    * @param {Object} options

@@ -398,6 +398,41 @@ describe('getEntityIdsMatching', () => {
   })
 })
 
+describe('countEntitySourceDocuments', () => {
+  let spy
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    spy = vi.spyOn(elasticsearch, 'search').mockResolvedValue({ hits: { hits: [], total: { value: 0 } } })
+  })
+
+  afterEach(() => spy.mockRestore())
+
+  it('counts the entities holding source documents per project in one request', async () => {
+    await elasticsearch.countEntitySourceDocuments({ indices: ['a', 'b'] })
+    expect(spy).toHaveBeenCalledTimes(1)
+    expect(spy).toHaveBeenCalledWith({
+      index: 'a.entities,b.entities',
+      size: 0,
+      body: {
+        aggs: {
+          ready: {
+            filter: { exists: { field: 'sourceDocuments.path' } },
+            aggs: { projects: { terms: { field: '_index', size: 2 } } }
+          }
+        }
+      },
+      ignore_unavailable: true
+    })
+  })
+
+  it('sends no request without a project', async () => {
+    const result = await elasticsearch.countEntitySourceDocuments({ indices: [] })
+    expect(spy).not.toHaveBeenCalled()
+    expect(result.hits.total.value).toBe(0)
+  })
+})
+
 describe('getEdgesTo', () => {
   let spy
 
@@ -543,7 +578,7 @@ describe('the entity requests', () => {
     return { request, resolve: settle }
   }
 
-  it.each(['searchEntities', 'getEntityById', 'getEntityIdsMatching', 'getEdgesTo', 'getEdgesOf', 'getEntitiesByIds'])('aborts the search of %s when its signal aborts', async (method) => {
+  it.each(['searchEntities', 'getEntityById', 'getEntityIdsMatching', 'getEdgesTo', 'getEdgesOf', 'getEntitiesByIds', 'countEntitySourceDocuments'])('aborts the search of %s when its signal aborts', async (method) => {
     const { request, resolve } = pendingSearch()
     const controller = new AbortController()
     const call = elasticsearch[method]({ ...options, signal: controller.signal })
