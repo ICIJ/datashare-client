@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import groupBy from 'lodash/groupBy'
 import isEqual from 'lodash/isEqual'
@@ -8,13 +8,17 @@ import without from 'lodash/without'
 
 import EntityFilterDateRange from '@/components/Entity/EntityFilters/EntityFilterDateRange'
 import EntityFilterList from '@/components/Entity/EntityFilters/EntityFilterList'
+import FilterTypeOverlay from '@/components/Filter/FilterType/FilterTypeOverlay'
 import FiltersPanel from '@/components/FiltersPanel/FiltersPanel'
 import FiltersPanelSection from '@/components/FiltersPanel/FiltersPanelSection'
+import { elasticsearch } from '@/api/elasticsearch'
+import { hitProject } from '@/api/elasticsearch/entities'
 import { useCore } from '@/composables/useCore'
 import { entityTypeFamily, entityTypeLabel } from '@/composables/useEntityProperties'
 import { useEntityFilters } from '@/composables/useEntityFilters'
 import { useViews } from '@/composables/useViews'
 import { ENTITY_FIELD } from '@/enums/entityFields'
+import { FILTER_SECTION } from '@/enums/filterSections'
 import { useEntityStore } from '@/store/modules/entity'
 
 defineOptions({ name: 'EntityFilters' })
@@ -133,6 +137,43 @@ function isContextualized(name) {
 function setContextualize(name, contextualize) {
   entityStore.contextualizeFilters = toggled(entityStore.contextualizeFilters, name, contextualize)
 }
+
+const readyProjects = ref([])
+const entityCount = ref(0)
+const isProbed = ref(false)
+
+const isRebuildNeeded = computed(() => {
+  return isProbed.value && entityCount.value > 0 && !readyProjects.value.length
+})
+
+const isPlural = computed(() => entityStore.projects.length > 1)
+
+let probeController = null
+
+async function probeSourceDocuments() {
+  probeController?.abort()
+  const controller = new AbortController()
+  probeController = controller
+  const { signal } = controller
+  try {
+    const result = await elasticsearch.countEntitySourceDocuments({ indices: entityStore.projects, signal })
+    if (signal.aborted) {
+      return
+    }
+    const buckets = result?.aggregations?.ready?.projects?.buckets ?? []
+    readyProjects.value = buckets.map(bucket => hitProject({ _index: bucket.key }))
+    entityCount.value = result?.hits?.total?.value ?? 0
+    isProbed.value = true
+  }
+  catch {
+    if (!signal.aborted) {
+      isProbed.value = false
+    }
+  }
+}
+
+watch(() => entityStore.projects, probeSourceDocuments, { immediate: true })
+onBeforeUnmount(() => probeController?.abort())
 </script>
 
 <template>
@@ -145,23 +186,31 @@ function setContextualize(name, contextualize) {
       :key="section"
       :title="translated(`entity.filters.sections.${section}`, section)"
     >
-      <component
-        :is="components[filter.component]"
-        v-for="filter in filters"
-        :key="filter.name"
-        :selected="selectedOf(filter.name)"
-        :exclude="isExcluded(filter.name)"
-        :contextualize="isContextualized(filter.name)"
-        :name="filter.name"
-        :title="translated(`entity.filters.${filter.name}`, filter.name)"
-        :icon="filter.icon"
-        :options="optionsByName[filter.name]"
-        :loading="entityStore.isCountingFacets"
-        :hide-search="filter.hideSearch"
-        @update:selected="setSelected(filter.name, $event)"
-        @update:exclude="setExclude(filter.name, $event)"
-        @update:contextualize="setContextualize(filter.name, $event)"
-      />
+      <filter-type-overlay :show="section === FILTER_SECTION.SOURCE_DOCUMENT && isRebuildNeeded">
+        <component
+          :is="components[filter.component]"
+          v-for="filter in filters"
+          :key="filter.name"
+          :selected="selectedOf(filter.name)"
+          :exclude="isExcluded(filter.name)"
+          :contextualize="isContextualized(filter.name)"
+          :name="filter.name"
+          :title="translated(`entity.filters.${filter.name}`, filter.name)"
+          :icon="filter.icon"
+          :options="optionsByName[filter.name]"
+          :loading="entityStore.isCountingFacets"
+          :hide-search="filter.hideSearch"
+          @update:selected="setSelected(filter.name, $event)"
+          @update:exclude="setExclude(filter.name, $event)"
+          @update:contextualize="setContextualize(filter.name, $event)"
+        />
+        <template #overlay>
+          <div class="text-center">
+            <strong class="d-block">{{ t('entity.filters.rebuild.title') }}</strong>
+            {{ t(isPlural ? 'entity.filters.rebuild.descriptionPlural' : 'entity.filters.rebuild.description') }}
+          </div>
+        </template>
+      </filter-type-overlay>
     </filters-panel-section>
   </filters-panel>
 </template>

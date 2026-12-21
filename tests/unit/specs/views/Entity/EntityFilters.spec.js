@@ -3,6 +3,7 @@ import { setActivePinia, createPinia } from 'pinia'
 
 import CoreSetup from '~tests/unit/CoreSetup'
 import EntityFilters from '@/views/Entity/EntityFilters'
+import { elasticsearch } from '@/api/elasticsearch'
 import { useEntityStore } from '@/store/modules/entity'
 
 const settle = async () => {
@@ -10,11 +11,20 @@ const settle = async () => {
   await flushPromises()
 }
 
-async function mountFilters(query = {}) {
+const probeAnswer = (total, buckets = []) => ({
+  hits: { hits: [], total: { value: total } },
+  aggregations: { ready: { projects: { buckets } } }
+})
+
+async function mountFilters(query = {}, { probe = probeAnswer(5, [{ key: 'banana-papers.entities', doc_count: 5 }]), projects = [] } = {}) {
+  vi.spyOn(elasticsearch, 'countEntitySourceDocuments').mockImplementation(() => {
+    return probe instanceof Error ? Promise.reject(probe) : Promise.resolve(probe)
+  })
   setActivePinia(createPinia())
   const core = CoreSetup.init().createPinia().useAll().useRouterWithoutGuards()
   await core.router.push({ name: 'entity.list', query })
   const store = useEntityStore()
+  store.projects = projects
   store.facets = {
     entityType: [{ value: 'Person', count: 12 }, { value: 'Company', count: 4 }],
     project: [{ value: 'banana-papers', count: 16 }],
@@ -28,6 +38,8 @@ async function mountFilters(query = {}) {
 
 describe('EntityFilters.vue', () => {
   vi.setConfig({ testTimeout: 30000 })
+
+  afterEach(() => vi.restoreAllMocks())
 
   it('groups the entity types and the projects under Entity info only, projects first', async () => {
     const { wrapper } = await mountFilters()
@@ -221,5 +233,49 @@ describe('EntityFilters.vue', () => {
     await flushPromises()
     const titles = wrapper.findAll('.filters-panel-section-title').map(title => title.text())
     expect(titles).toEqual(['Entity info', 'Source document'])
+  })
+
+  describe('rebuild overlay', () => {
+    const rebuildText = 'The entities of this project need to be rebuilt.'
+    const sections = wrapper => wrapper.findAll('.filters-panel-section')
+
+    it('covers the source document section when entities exist and none has source documents', async () => {
+      const { wrapper } = await mountFilters({}, { probe: probeAnswer(5), projects: ['banana-papers'] })
+      const [entityInfo, sourceDocument] = sections(wrapper)
+      expect(sourceDocument.text()).toContain('Source document filters unavailable')
+      expect(sourceDocument.text()).toContain(rebuildText)
+      expect(entityInfo.text()).not.toContain(rebuildText)
+    })
+
+    it('words the description for several projects', async () => {
+      const { wrapper } = await mountFilters({}, { probe: probeAnswer(5), projects: ['a', 'b'] })
+      expect(wrapper.text()).toContain('The entities of these projects need to be rebuilt.')
+    })
+
+    it('covers nothing when a project is ready', async () => {
+      const probe = probeAnswer(5, [{ key: 'banana-papers.entities', doc_count: 5 }])
+      const { wrapper } = await mountFilters({}, { probe, projects: ['banana-papers'] })
+      expect(wrapper.text()).not.toContain(rebuildText)
+    })
+
+    it('covers nothing when there is no entity at all', async () => {
+      const { wrapper } = await mountFilters({}, { probe: probeAnswer(0), projects: ['banana-papers'] })
+      expect(wrapper.text()).not.toContain(rebuildText)
+    })
+
+    it('covers nothing when the probe fails', async () => {
+      const { wrapper } = await mountFilters({}, { probe: new Error('down'), projects: ['banana-papers'] })
+      expect(wrapper.text()).not.toContain(rebuildText)
+    })
+
+    it('probes again when the searched projects change', async () => {
+      const { store } = await mountFilters({}, { projects: ['banana-papers'] })
+      expect(elasticsearch.countEntitySourceDocuments).toHaveBeenCalledTimes(1)
+      store.projects = ['banana-papers', 'flowera']
+      await flushPromises()
+      expect(elasticsearch.countEntitySourceDocuments).toHaveBeenCalledTimes(2)
+      const lastCall = elasticsearch.countEntitySourceDocuments.mock.calls.at(-1)[0]
+      expect(lastCall.indices).toEqual(['banana-papers', 'flowera'])
+    })
   })
 })
