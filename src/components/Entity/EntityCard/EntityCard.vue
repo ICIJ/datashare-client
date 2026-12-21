@@ -36,6 +36,13 @@ const props = defineProps({
     default: undefined
   },
   /**
+   * Shows the creation date on a row of its own (a list setting).
+   */
+  showCreatedAt: {
+    type: Boolean,
+    default: false
+  },
+  /**
    * Route the card opens. The whole card becomes the link.
    */
   to: {
@@ -97,6 +104,7 @@ const caption = computed(() => entityCaption(props.entity))
       :properties="properties"
       :index="index"
       :project="projectName"
+      :show-created-at="showCreatedAt"
     />
     <div class="entity-card__badges d-flex flex-wrap justify-content-between gap-2 mt-2">
       <project-button
