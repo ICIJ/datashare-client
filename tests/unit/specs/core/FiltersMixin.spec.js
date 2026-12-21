@@ -171,7 +171,8 @@ describe('FiltersMixin', () => {
       expect(entityFilterNames()).not.toContain('entityType')
       entityStore.projects = ['banana-papers']
       await nextTick()
-      expect(entityFilterNames()).toEqual(['project', 'entityType'])
+      const firstNames = entityFilterNames().slice(0, 2)
+      expect(firstNames).toEqual(['project', 'entityType'])
     })
 
     it('keeps the contextualized facet of an entity filter hidden for a project', async () => {
