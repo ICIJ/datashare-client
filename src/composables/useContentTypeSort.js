@@ -34,17 +34,26 @@ const defaultSort = () => ({
   orderBy: settings.filter.orderBy
 })
 
+const searchStoreSort = (filter) => {
+  const searchStore = useSearchStore.inject()
+  const filterName = computed(() => toValue(filter)?.name)
+  return computed(() => searchStore.sortFilters[filterName.value] ?? defaultSort())
+}
+
 /**
  * Sorted views for the file-types filter. Reads the user's sort preference
- * from `searchStore.sortFilters[filterName]` and applies it to both the
- * category-level list and the type-level list inside each category.
+ * from `sort`, which defaults to `searchStore.sortFilters[filterName]`, and
+ * applies it to both the category-level list and the type-level list inside
+ * each category. `categoryCounts` replaces the sum of a category's types.
  */
-export function useContentTypeSort({ entries, filter, categoryLabelFor, filteredCategoryPairs }) {
-  const searchStore = useSearchStore.inject()
-
-  const filterName = computed(() => toValue(filter)?.name)
-  const sort = computed(() => searchStore.sortFilters[filterName.value] ?? defaultSort())
-
+export function useContentTypeSort({
+  entries,
+  filter,
+  categoryLabelFor,
+  filteredCategoryPairs,
+  sort = searchStoreSort(filter),
+  categoryCounts
+}) {
   const entryCountMap = computed(() => {
     const map = new Map()
     for (const { item } of toValue(entries) ?? []) {
@@ -54,10 +63,16 @@ export function useContentTypeSort({ entries, filter, categoryLabelFor, filtered
   })
 
   const entryCount = contentType => entryCountMap.value.get(contentType) ?? 0
-  const categoryCount = types => types.reduce((sum, type) => sum + entryCount(type), 0)
+  const categoryCount = (types, category) => {
+    const counts = toValue(categoryCounts)
+    if (counts) {
+      return counts[category] ?? 0
+    }
+    return types.reduce((sum, type) => sum + entryCount(type), 0)
+  }
 
   const compareCategoriesByCount = direction => ([aKey, aTypes], [bKey, bTypes]) => {
-    const diff = categoryCount(aTypes) - categoryCount(bTypes)
+    const diff = categoryCount(aTypes, aKey) - categoryCount(bTypes, bKey)
     if (diff !== 0) {
       return diff * direction
     }
@@ -98,10 +113,10 @@ export function useContentTypeSort({ entries, filter, categoryLabelFor, filtered
 
   const sortedCategoryEntries = computed(() => {
     const pairs = toValue(filteredCategoryPairs) ?? []
-    return [...pairs].sort(categoryComparator(sort.value))
+    return [...pairs].sort(categoryComparator(toValue(sort)))
   })
 
-  const currentTypesComparator = computed(() => typesComparator(sort.value))
+  const currentTypesComparator = computed(() => typesComparator(toValue(sort)))
   const sortedTypesFor = types => [...types].sort(currentTypesComparator.value)
 
   return {

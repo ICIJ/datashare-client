@@ -19,25 +19,57 @@ const without = (list, value) => list.filter(item => item !== value)
  * automatic promote/demote when a category becomes fully or partially
  * ticked.
  */
-export function useContentTypeSelection({ filter, categories, hideLock }) {
+const searchStoreSelection = (filter) => {
   const searchStore = useSearchStore.inject()
   const { getFilterByName, getFilterValuesByName, isFilterExcluded } = useSearchFilter()
-  const lockedFiltersStore = useLockedFiltersStore()
+  const filterName = () => toValue(filter)?.name
+
+  return {
+    contentTypes: () => getFilterValuesByName(filterName()),
+    categories: () => getFilterValuesByName(CONTENT_TYPE_CATEGORY_FILTER_NAME),
+    setContentTypes(values) {
+      searchStore.setFilterValue({ name: filterName(), value: values })
+    },
+    setCategories(values) {
+      if (!getFilterByName(CONTENT_TYPE_CATEGORY_FILTER_NAME)) {
+        return
+      }
+      searchStore.setFilterValue({ name: CONTENT_TYPE_CATEGORY_FILTER_NAME, value: values })
+    },
+    isExcluded: name => isFilterExcluded({ name })
+  }
+}
+
+export const NO_LOCKS = { isLocked: () => false, lock() {}, unlock() {} }
+
+/**
+ * Selection state and toggle handlers for the content-types filter. Keeps
+ * the `contentType` and `contentTypeCategory` dimensions in lockstep, with
+ * automatic promote/demote when a category becomes fully or partially
+ * ticked. `selection` and `locks` default to the search store and the locked
+ * filters store.
+ */
+export function useContentTypeSelection({
+  filter,
+  categories,
+  hideLock,
+  selection = searchStoreSelection(filter),
+  locks = useLockedFiltersStore()
+}) {
   const categoryLabelFor = useContentTypeCategoryLabel()
 
   const filterName = computed(() => toValue(filter)?.name)
-  const categoryFilter = computed(() => getFilterByName(CONTENT_TYPE_CATEGORY_FILTER_NAME))
-  const lockedName = computed(() => toLockedName(filterName.value, isFilterExcluded({ name: filterName.value })))
-  const categoryLockedName = computed(() => toLockedName(CONTENT_TYPE_CATEGORY_FILTER_NAME, isFilterExcluded({ name: CONTENT_TYPE_CATEGORY_FILTER_NAME })))
+  const lockedName = computed(() => toLockedName(filterName.value, selection.isExcluded(filterName.value)))
+  const categoryLockedName = computed(() => toLockedName(CONTENT_TYPE_CATEGORY_FILTER_NAME, selection.isExcluded(CONTENT_TYPE_CATEGORY_FILTER_NAME)))
 
-  const isContentTypeLocked = contentType => lockedFiltersStore.isLocked({ name: lockedName.value, value: contentType })
+  const isContentTypeLocked = contentType => locks.isLocked({ name: lockedName.value, value: contentType })
 
   // Guarded by hideLock the same way removeFilterValue's own skipUnlock is,
   // so a disposable/non-live tree (e.g. the batch-search creation form)
   // never touches the user's real lock store.
   const guardedUnlock = (name, value) => {
     if (!toValue(hideLock)) {
-      lockedFiltersStore.unlock({ name, value })
+      locks.unlock({ name, value })
     }
   }
 
@@ -52,14 +84,14 @@ export function useContentTypeSelection({ filter, categories, hideLock }) {
   const unlockCategory = category => guardedUnlock(categoryLockedName.value, category)
 
   const lockCategory = (category) => {
-    lockedFiltersStore.lock({ name: categoryLockedName.value, value: category, label: categoryLabelFor(category) })
+    locks.lock({ name: categoryLockedName.value, value: category, label: categoryLabelFor(category) })
   }
 
   const lockContentType = (contentType) => {
-    lockedFiltersStore.lock({ name: lockedName.value, value: contentType, label: getDocumentTypeLabel(contentType) })
+    locks.lock({ name: lockedName.value, value: contentType, label: getDocumentTypeLabel(contentType) })
   }
 
-  const isCategoryLocked = category => lockedFiltersStore.isLocked({ name: categoryLockedName.value, value: category })
+  const isCategoryLocked = category => locks.isLocked({ name: categoryLockedName.value, value: category })
 
   /**
    * Resolve the static {category: types[]} mapping to a plain object.
@@ -78,12 +110,12 @@ export function useContentTypeSelection({ filter, categories, hideLock }) {
    * Current explicit `contentType` values stored in the search filter.
    * @returns {string[]}
    */
-  const currentContentTypes = () => getFilterValuesByName(filterName.value)
+  const currentContentTypes = () => selection.contentTypes()
   /**
    * Current `contentTypeCategory` values stored in the search filter.
    * @returns {string[]}
    */
-  const currentCategories = () => getFilterValuesByName(CONTENT_TYPE_CATEGORY_FILTER_NAME)
+  const currentCategories = () => selection.categories()
 
   /**
    * True when `category` is bulk-selected via `contentTypeCategory`.
@@ -195,7 +227,7 @@ export function useContentTypeSelection({ filter, categories, hideLock }) {
     if (sameValueSet(next, currentContentTypes())) {
       return
     }
-    searchStore.setFilterValue({ name: filterName.value, value: next })
+    selection.setContentTypes(next)
   }
 
   /**
@@ -204,14 +236,11 @@ export function useContentTypeSelection({ filter, categories, hideLock }) {
    * @returns {void}
    */
   const writeCategories = (values) => {
-    if (!categoryFilter.value) {
-      return
-    }
     const next = uniqueValues(values)
     if (sameValueSet(next, currentCategories())) {
       return
     }
-    searchStore.setFilterValue({ name: CONTENT_TYPE_CATEGORY_FILTER_NAME, value: next })
+    selection.setCategories(next)
   }
 
   /**
