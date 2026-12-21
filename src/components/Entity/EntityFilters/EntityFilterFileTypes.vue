@@ -165,7 +165,7 @@ function clear(ticked) {
     :title="title"
     :icon="icon"
     :name="name"
-    :count="options.length"
+    :count="typeOptions.length"
     :loading="loading"
     :search-placeholder="t('entity.filters.search')"
     :overlay-show="isLegacyIndex"
