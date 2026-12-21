@@ -275,6 +275,9 @@ const enoughFloatingSpace = ref(false)
 const layoutEntries = computed(() => ({ [LAYOUTS.GRID]: EntityEntriesGrid, [LAYOUTS.TABLE]: EntityEntriesTable })[appStore.getSettings(VIEW, 'layout')])
 const isListLayout = computed(() => !layoutEntries.value)
 
+// A list setting: the cards and the table show the creation date unless it was unchecked.
+const showCreatedAt = computed(() => appStore.getSettings(VIEW, 'properties').includes(ENTITY_FIELD.CREATED_AT))
+
 // Same rules as document search, without its modal fallback. In grid and table, an open entity
 // takes the whole page, back-to-list button and previous/next included: no modal, since a
 // source document opens its own and a modal over a modal loses the user.
@@ -349,6 +352,7 @@ const errorMessage = computed(() => entityStore.error?.message ?? String(entityS
           :entries="entries"
           :total="entityStore.total"
           :per-page="entityStore.perPage"
+          :show-created-at="showCreatedAt"
           :loading="isLoading"
           :error="isErrored ? errorMessage : null"
         />
@@ -362,6 +366,7 @@ const errorMessage = computed(() => entityStore.error?.message ?? String(entityS
           :entries="isListLayout ? entries : []"
           :total="entityStore.total"
           :per-page="entityStore.perPage"
+          :show-created-at="showCreatedAt"
           :loading="isLoading"
           :error="isErrored ? errorMessage : null"
           :display="entriesDisplay"

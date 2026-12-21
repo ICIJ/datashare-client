@@ -4,6 +4,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import VueScrollTo from 'vue-scrollto'
 
 import CoreSetup from '~tests/unit/CoreSetup'
+import EntityCard from '@/components/Entity/EntityCard/EntityCard'
 import EntityCardPlaceholder from '@/components/Entity/EntityCard/EntityCardPlaceholder'
 import EntityEntriesList from '@/components/Entity/EntityEntries/EntityEntriesList'
 
@@ -64,6 +65,12 @@ describe('EntityEntriesList.vue', () => {
     entityCardUpdates = 0
     VueScrollTo.scrollTo.mockClear()
     window.matchMedia = vi.fn(() => ({ matches: false }))
+  })
+
+  it('passes showCreatedAt to its cards', async () => {
+    const cards = (await mountList({ props: { showCreatedAt: true } })).findAllComponents(EntityCard)
+    expect(cards.length).toBeGreaterThan(0)
+    expect(cards.every(card => card.props('showCreatedAt'))).toBe(true)
   })
 
   it('renders one card per entry with its entry attributes', async () => {

@@ -50,6 +50,11 @@ describe('EntityEntriesGrid.vue', () => {
     expect(cards[1].props('to')).toEqual(ENTRIES[1].to)
   })
 
+  it('passes showCreatedAt to its cards', async () => {
+    const cards = (await mountGrid({ showCreatedAt: true })).findAllComponents(EntityCard)
+    expect(cards.map(card => card.props('showCreatedAt'))).toEqual([true, true])
+  })
+
   it('lays the cards out in a grid', async () => {
     const wrapper = await mountGrid()
     expect(wrapper.find('.entity-entries-grid__list').findAllComponents(EntityCard)).toHaveLength(2)

@@ -13,7 +13,7 @@ import { useEntityProperties } from '@/composables/useEntityProperties'
 import { useUrlParamWithStore } from '@/composables/useUrlParamWithStore'
 import { useUrlParamsWithStore } from '@/composables/useUrlParamsWithStore'
 import { useUrlPageParam } from '@/composables/useUrlPageParam'
-import { useViewSettings, INPUT_RADIO } from '@/composables/useViewSettings'
+import { useViewSettings, INPUT_CHECKBOX, INPUT_RADIO } from '@/composables/useViewSettings'
 import { ENTITY_LIST_ROUTE, ENTITY_LIST_VIEW as VIEW } from '@/enums/entityList'
 import { LAYOUTS } from '@/enums/layouts'
 import { PAGE_SIZE_OPTIONS } from '@/enums/pageSizes'
@@ -22,7 +22,7 @@ import { parsePageSize } from '@/utils/pageSize'
 
 const { t } = useI18n()
 const appStore = useAppStore()
-const { sortByOptions } = useEntityProperties()
+const { sortByOptions, propertiesOptions } = useEntityProperties()
 const { perPageLabel, tLayout } = useViewSettings()
 
 // Every binding below targets `entity.list`, like search's settings target `search`: a new sort or
@@ -65,6 +65,19 @@ const sortBy = ref({
     to: ENTITY_LIST_ROUTE,
     get: () => appStore.getSettings(VIEW, 'orderBy'),
     set: (sort = '_score', order = 'desc') => appStore.setSettings(VIEW, { orderBy: [sort, order] })
+  })
+})
+
+// What the cards and the table show besides the schema's featured properties: the same list shown
+// differently, so not in the URL and the page stays.
+const properties = ref({
+  label: computed(() => t('viewSettings.properties')),
+  type: INPUT_CHECKBOX,
+  open: true,
+  options: propertiesOptions,
+  modelValue: computed({
+    get: () => appStore.getSettings(VIEW, 'properties'),
+    set: properties => appStore.setSettings(VIEW, { properties })
   })
 })
 
@@ -133,6 +146,14 @@ function reset() {
       :options="sortBy.options"
       :label="sortBy.label"
       @update:model-value="resetPage"
+    />
+    <page-settings-section
+      v-model="properties.modelValue"
+      v-model:open="properties.open"
+      class="entity-list-settings__section entity-list-settings__section--properties"
+      :type="properties.type"
+      :options="properties.options"
+      :label="properties.label"
     />
     <page-settings-section
       v-model="perPage.modelValue"
