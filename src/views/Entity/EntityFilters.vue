@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, h, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import groupBy from 'lodash/groupBy'
 import isEqual from 'lodash/isEqual'
@@ -172,6 +172,15 @@ async function probeSourceDocuments() {
   }
 }
 
+function SectionBody(props, { slots }) {
+  if (props.section !== FILTER_SECTION.SOURCE_DOCUMENT) {
+    return slots.default()
+  }
+  return h(FilterTypeOverlay, { show: isRebuildNeeded.value }, slots)
+}
+
+SectionBody.props = ['section']
+
 watch(() => entityStore.projects, probeSourceDocuments, { immediate: true })
 onBeforeUnmount(() => probeController?.abort())
 </script>
@@ -186,7 +195,7 @@ onBeforeUnmount(() => probeController?.abort())
       :key="section"
       :title="translated(`entity.filters.sections.${section}`, section)"
     >
-      <filter-type-overlay :show="section === FILTER_SECTION.SOURCE_DOCUMENT && isRebuildNeeded">
+      <section-body :section="section">
         <component
           :is="components[filter.component]"
           v-for="filter in filters"
@@ -210,7 +219,7 @@ onBeforeUnmount(() => probeController?.abort())
             {{ t(isPlural ? 'entity.filters.rebuild.descriptionPlural' : 'entity.filters.rebuild.description') }}
           </div>
         </template>
-      </filter-type-overlay>
+      </section-body>
     </filters-panel-section>
   </filters-panel>
 </template>
