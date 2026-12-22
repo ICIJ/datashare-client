@@ -107,6 +107,7 @@ watch(contextInputs, () => {
     :title="title"
     :icon="icon"
     :name="name"
+    :count="selected.length"
     :loading="loading"
     hide-search
     hide-sort
