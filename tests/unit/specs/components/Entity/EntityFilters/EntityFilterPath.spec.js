@@ -166,6 +166,16 @@ describe('EntityFilterPath.vue', () => {
     expect(wrapper.findComponent(PathTree).props('openPaths')).toBe(openPaths)
   })
 
+  it('keeps a closed folder closed when the same selection comes back in a new array', async () => {
+    const wrapper = await mountPath({ selected: ['/data/leak/a/'] })
+    const tree = wrapper.findComponent(PathTree)
+    const [closed, ...others] = tree.props('openPaths')
+    expect(closed).toBeDefined()
+    tree.vm.$emit('update:openPaths', others)
+    await wrapper.setProps({ selected: ['/data/leak/a/'] })
+    expect(wrapper.findComponent(PathTree).props('openPaths')).not.toContain(closed)
+  })
+
   it('does not mount the tree while collapsed', async () => {
     const wrapper = await mountPath({ collapse: true })
     expect(wrapper.findComponent(PathTree).exists()).toBe(false)
