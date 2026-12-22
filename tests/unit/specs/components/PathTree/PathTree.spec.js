@@ -116,6 +116,28 @@ describe('PathTree.vue', () => {
       expect(wrapper.findAll('.path-tree-view-entry-stats-documents')).toHaveLength(4)
     })
 
+    it('lists only the folders of the latest reload when two reloads overlap', async () => {
+      await vi.waitFor(() => expect(wrapper.vm.isLoading).toBe(false))
+      const response = key => ({ aggregations: { dirname: { buckets: [{ key, doc_count: 1 }] } } })
+      let resolveStale
+      const stale = new Promise((resolve) => {
+        resolveStale = resolve
+      })
+      const spy = vi.spyOn(api.elasticsearch, 'search')
+      spy.mockReturnValueOnce(stale).mockResolvedValueOnce(response('/home/foo/fresh'))
+      const first = wrapper.vm.loadData({ clearPages: true })
+      const second = wrapper.vm.loadData({ clearPages: true })
+      await second
+      resolveStale(response('/home/foo/stale'))
+      await first
+      await flushPromises()
+      spy.mockRestore()
+
+      const names = wrapper.findAll('.path-tree-view-entry-name__value').map(name => name.text())
+      expect(names).toContain('fresh')
+      expect(names).not.toContain('stale')
+    })
+
     it('should be a display a correct basename', async () => {
       await letData(es)
         .have(new IndexedDocuments().setBaseName('/home/foo/bar/doc_01').withIndex(index).count(5))
@@ -366,10 +388,11 @@ describe('PathTree.vue', () => {
     })
 
     it('gives a nested tree the indices and the field prefix', async () => {
-      searchSpy.mockResolvedValueOnce({
+      const bar = {
         hits: { total: { value: 1 }, hits: [] },
         aggregations: { dirname: { buckets: [{ key: '/home/foo/bar', doc_count: 1 }] }, total_directories: { value: 1 } }
-      })
+      }
+      searchSpy.mockResolvedValueOnce(bar).mockResolvedValueOnce(bar)
       const wrapper = mountTree({ indices: ['a.entities'], fieldPrefix: 'sourceDocuments.', openPaths: ['/home/foo/bar'], noFold: true })
       await wrapper.vm.loadData({ clearPages: true })
       await flushPromises()
