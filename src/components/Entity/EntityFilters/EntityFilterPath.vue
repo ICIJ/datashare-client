@@ -72,6 +72,9 @@ const layout = computed({
 })
 
 watch(selected, (paths) => {
+  if (!paths.length) {
+    return
+  }
   const basePath = path.value
   const ancestorsOf = selectedPath => getAncestorPaths(selectedPath, basePath).slice(0, -1)
   const ancestors = paths.flatMap(ancestorsOf)
