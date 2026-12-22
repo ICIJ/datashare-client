@@ -341,6 +341,26 @@ describe('EntityFilters.vue', () => {
       expect(sectionOverlay(sourceDocument).props('show')).toBe(true)
     })
 
+    it('takes the covered filters out of reach of the keyboard and the screen readers', async () => {
+      const { wrapper } = await mountFilters({}, { probe: notReady, projects: ['banana-papers'] })
+      const [entityInfo, sourceDocument] = sections(wrapper)
+      const filtersOf = section => section.findAll('.filters-panel-section-filter')
+      expect(filtersOf(sourceDocument).every(filter => filter.attributes('inert') !== undefined)).toBe(true)
+      expect(filtersOf(entityInfo).some(filter => filter.attributes('inert') !== undefined)).toBe(false)
+    })
+
+    it('leaves the filters within reach when no project needs a rebuild', async () => {
+      const { wrapper } = await mountFilters({}, { projects: ['banana-papers'] })
+      const [, sourceDocument] = sections(wrapper)
+      const filters = sourceDocument.findAll('.filters-panel-section-filter')
+      expect(filters.some(filter => filter.attributes('inert') !== undefined)).toBe(false)
+    })
+
+    it('announces the rebuild notice', async () => {
+      const { wrapper } = await mountFilters({}, { probe: notReady, projects: ['banana-papers'] })
+      expect(wrapper.find('[role="status"]').text()).toContain(rebuildText)
+    })
+
     it('covers the path tree rows, which sit above the default overlay', async () => {
       const { wrapper } = await mountFilters({}, { probe: notReady, projects: ['banana-papers'] })
       const [, sourceDocument] = sections(wrapper)
