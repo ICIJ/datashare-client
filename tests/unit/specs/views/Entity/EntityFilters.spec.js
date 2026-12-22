@@ -55,9 +55,28 @@ describe('EntityFilters.vue', () => {
   })
 
   it('gives the path filter the projects that hold source documents', async () => {
-    const { wrapper } = await mountFilters()
+    const { wrapper } = await mountFilters({}, { projects: ['banana-papers'] })
     const path = wrapper.findComponent({ name: 'EntityFilterPath' })
     expect(path.props('projects')).toEqual(['banana-papers'])
+  })
+
+  it('gives the path filter only the ready projects the project filter picks', async () => {
+    const probe = probeAnswer({ entities: ['a', 'b'], ready: ['a', 'b'] })
+    const { wrapper } = await mountFilters({ 'f[project]': 'b' }, { probe, projects: ['a', 'b'] })
+    const path = wrapper.findComponent({ name: 'EntityFilterPath' })
+    expect(path.props('projects')).toEqual(['b'])
+  })
+
+  it('keeps the same path filter projects when another filter changes', async () => {
+    const probe = probeAnswer({ entities: ['a', 'b'], ready: ['a', 'b'] })
+    const { wrapper } = await mountFilters({ 'f[project]': 'b' }, { probe, projects: ['a', 'b'] })
+    const path = wrapper.findComponent({ name: 'EntityFilterPath' })
+    const before = path.props('projects')
+    const lists = wrapper.findAllComponents({ name: 'EntityFilterList' })
+    const language = lists.find(list => list.props('name') === 'language')
+    language.vm.$emit('update:selected', ['FRENCH'])
+    await settle()
+    expect(path.props('projects')).toBe(before)
   })
 
   it('gives the other filters no projects', async () => {
