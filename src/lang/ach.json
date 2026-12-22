@@ -199,6 +199,8 @@
     "settings": {
       "title": "crwdns10905:0crwdne10905:0"
     },
+    "back": "crwdns11031:0crwdne11031:0",
+    "backTo": "crwdns11033:0{name}crwdne11033:0",
     "backToList": "crwdns10907:0crwdne10907:0",
     "toolbar": {
       "label": "crwdns10909:0crwdne10909:0",
