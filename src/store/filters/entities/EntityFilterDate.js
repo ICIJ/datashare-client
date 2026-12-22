@@ -3,6 +3,7 @@ import EntityFilterText from './EntityFilterText'
 import { humanMonthDate } from '@/utils/humanDate'
 
 const EPOCH_MILLIS = 'epoch_millis'
+const MATCH_NONE = Object.freeze({ match_none: {} })
 
 /**
  * Filter on a date field of the source documents, counted per month with a `date_histogram`
@@ -31,8 +32,20 @@ export default class EntityFilterDate extends EntityFilterText {
    * @returns {object} The query clause matching any of them
    */
   clause(values) {
-    const should = values.map(value => ({ range: { [this.key]: this.monthRange(value) } }))
+    const should = values.map(value => this.monthClause(value))
     return { bool: { should, minimum_should_match: 1 } }
+  }
+
+  /**
+   * @param {string} value - A month, as its start in milliseconds
+   * @returns {object} The clause matching that month. Nothing for a value that is not a number:
+   * elasticsearch reads a null bound as an open side.
+   */
+  monthClause(value) {
+    if (!Number.isFinite(Number(value))) {
+      return MATCH_NONE
+    }
+    return { range: { [this.key]: this.monthRange(value) } }
   }
 
   /**

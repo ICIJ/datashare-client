@@ -16,6 +16,11 @@ describe('EntityFilterDateRange.js', () => {
     expect(range.clause(['200:100'])).toEqual(expected)
   })
 
+  it('matches nothing for a range whose bounds are not numbers', () => {
+    expect(range.clause(['foo'])).toEqual({ match_none: {} })
+    expect(range.clause(['100:bar'])).toEqual({ match_none: {} })
+  })
+
   it('adds no zero row for the selected range', () => {
     const result = { aggregations: { creationDate: { buckets: { buckets: [{ key: 1577836800000, doc_count: 4 }] } } } }
     expect(range.facet(result, ['100:200'])).toEqual([{ value: '1577836800000', count: 4 }])

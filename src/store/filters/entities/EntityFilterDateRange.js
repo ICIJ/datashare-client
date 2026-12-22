@@ -1,6 +1,7 @@
 import EntityFilterDate from './EntityFilterDate'
 
 const EPOCH_MILLIS = 'epoch_millis'
+const MATCH_NONE = Object.freeze({ match_none: {} })
 
 /**
  * Filter on a range of a date field of the source documents. The histogram counts per year and
@@ -21,10 +22,14 @@ export default class EntityFilterDateRange extends EntityFilterDate {
 
   /**
    * @param {string[]} values - The selected range, as one `"start:end"` value
-   * @returns {object} The query clause matching it, whichever order its bounds come in
+   * @returns {object} The query clause matching it, whichever order its bounds come in. Nothing
+   * for a bound that is not a number: elasticsearch reads a null bound as an open side.
    */
   clause(values) {
     const [first, second = first] = values[0].split(':').map(Number)
+    if (!Number.isFinite(first) || !Number.isFinite(second)) {
+      return MATCH_NONE
+    }
     const gte = Math.min(first, second)
     const lte = Math.max(first, second)
     return { range: { [this.key]: { gte, lte, format: EPOCH_MILLIS } } }
