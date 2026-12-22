@@ -6,6 +6,7 @@ import { defineComponent, h } from 'vue'
 import CoreSetup from '~tests/unit/CoreSetup'
 import ButtonTogglePathTreeView from '@/components/Button/ButtonTogglePathTreeView'
 import EntityFilterPath from '@/components/Entity/EntityFilters/EntityFilterPath'
+import FiltersPanelSectionFilter from '@/components/FiltersPanel/FiltersPanelSectionFilter'
 import PathTree from '@/components/PathTree/PathTree'
 import { LAYOUTS } from '@/enums/pathTree'
 import { useEntityStore } from '@/store/modules/entity'
@@ -91,6 +92,11 @@ describe('EntityFilterPath.vue', () => {
     expect(text).toContain('jane')
     expect(text).toContain('"entityType":["Person"]')
     expect(text).not.toContain('/data/leak')
+  })
+
+  it('counts the ticked folders on its title', async () => {
+    const wrapper = await mountPath({ selected: ['/data/leak/', '/data/other/'] })
+    expect(wrapper.findComponent(FiltersPanelSectionFilter).props('count')).toBe(2)
   })
 
   it('leaves the tree request as is otherwise', async () => {
