@@ -3,6 +3,7 @@ import { computed, h, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import difference from 'lodash/difference'
 import groupBy from 'lodash/groupBy'
+import intersection from 'lodash/intersection'
 import isEqual from 'lodash/isEqual'
 import omitBy from 'lodash/omitBy'
 import without from 'lodash/without'
@@ -52,7 +53,7 @@ const REBUILD_OVERLAY_Z_INDEX = 30
 
 function extraPropsOf(filter) {
   if (filter.component === 'EntityFilterPath') {
-    return { projects: readyProjects.value }
+    return { projects: pathProjects.value }
   }
   if (filter.component === 'EntityFilterFileTypes') {
     return { projects: pickedProjects.value }
@@ -181,6 +182,12 @@ const pickedProjects = computed(() => {
     return difference(entityStore.projects, picked)
   }
   return picked
+})
+
+// The same array while the projects stay the same: the tree reloads whenever it gets another one.
+const pathProjects = computed((previous) => {
+  const projects = intersection(readyProjects.value, pickedProjects.value)
+  return isEqual(previous, projects) ? previous : projects
 })
 
 const isRebuildNeeded = computed(() => {
