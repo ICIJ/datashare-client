@@ -165,6 +165,20 @@ describe('EntityView.vue', () => {
       await flushPromises()
       expect(useAppStore().getSettings('entityView', 'tab')).toBe('metadata')
     })
+
+    // A source document link opens the tab for one visit: the next entity keeps the tab the user picked.
+    it('opens the documents tab for a source document link without remembering it', async () => {
+      const { wrapper } = await mountAt({ tab: 'documents', document: 'doc-1' }, ['doc-1'])
+      expect(wrapper.findComponent(EntitySourceDocuments).exists()).toBe(true)
+      expect(useAppStore().getSettings('entityView', 'tab')).toBe('properties')
+    })
+
+    it('does not remember the tab of a source document link followed with the panel open', async () => {
+      const { router } = await mountAt({}, ['doc-1'])
+      await router.push({ name: 'entity.view', params: { project: 'flowera', id: 'ftm_NK-1' }, query: { tab: 'documents', document: 'doc-1' } })
+      await flushPromises()
+      expect(useAppStore().getSettings('entityView', 'tab')).toBe('properties')
+    })
   })
 
   it('does not fetch an entity the list holds', async () => {
