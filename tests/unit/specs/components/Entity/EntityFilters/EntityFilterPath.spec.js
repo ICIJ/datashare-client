@@ -159,6 +159,13 @@ describe('EntityFilterPath.vue', () => {
     expect(reloadData).not.toHaveBeenCalled()
   })
 
+  it('keeps the open folders when the selection is emptied again', async () => {
+    const wrapper = await mountPath()
+    const openPaths = wrapper.findComponent(PathTree).props('openPaths')
+    await wrapper.setProps({ selected: [] })
+    expect(wrapper.findComponent(PathTree).props('openPaths')).toBe(openPaths)
+  })
+
   it('does not mount the tree while collapsed', async () => {
     const wrapper = await mountPath({ collapse: true })
     expect(wrapper.findComponent(PathTree).exists()).toBe(false)
