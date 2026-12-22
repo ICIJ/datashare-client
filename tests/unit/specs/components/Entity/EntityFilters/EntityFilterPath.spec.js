@@ -94,6 +94,14 @@ describe('EntityFilterPath.vue', () => {
     expect(text).not.toContain('/data/leak')
   })
 
+  it('does not reload the tree when its own selection changes while contextualized', async () => {
+    await mountPath({ contextualize: true })
+    store.values = { path: ['/data/leak/'] }
+    store.excludeFilters = ['path']
+    await flushPromises()
+    expect(reloadData).not.toHaveBeenCalled()
+  })
+
   it('counts the ticked folders on its title', async () => {
     const wrapper = await mountPath({ selected: ['/data/leak/', '/data/other/'] })
     expect(wrapper.findComponent(FiltersPanelSectionFilter).props('count')).toBe(2)

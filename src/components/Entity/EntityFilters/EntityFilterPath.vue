@@ -1,6 +1,8 @@
 <script setup>
 import { computed, ref, useTemplateRef, watch } from 'vue'
+import omit from 'lodash/omit'
 import uniq from 'lodash/uniq'
+import without from 'lodash/without'
 
 import ButtonTogglePathTreeView from '@/components/Button/ButtonTogglePathTreeView'
 import FiltersPanelSectionFilter from '@/components/FiltersPanel/FiltersPanelSectionFilter'
@@ -88,9 +90,12 @@ function reloadData() {
 
 watch(contextualize, reloadData)
 
+// The tree ignores its own selection: ticking a folder gives the same rows.
 function contextInputs() {
   const { query, values, excludeFilters } = entityStore
-  return JSON.stringify([query, values, excludeFilters])
+  const otherValues = omit(values, props.name)
+  const otherExcludeFilters = without(excludeFilters, props.name)
+  return JSON.stringify([query, otherValues, otherExcludeFilters])
 }
 
 watch(contextInputs, () => {
