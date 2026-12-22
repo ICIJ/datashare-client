@@ -196,6 +196,10 @@ const isRebuildNeeded = computed(() => {
   return hasEntities && !hasReady
 })
 
+function isCovered(section) {
+  return section === FILTER_SECTION.SOURCE_DOCUMENT && isRebuildNeeded.value
+}
+
 const rebuildDescription = computed(() => {
   const isPlural = pickedProjects.value.length > 1
   return isPlural ? t('entity.filters.rebuild.descriptionPlural') : t('entity.filters.rebuild.description')
@@ -250,7 +254,7 @@ onBeforeUnmount(() => probeController?.abort())
       :title="translated(`entity.filters.sections.${section}`, section)"
     >
       <filter-type-overlay
-        :show="section === FILTER_SECTION.SOURCE_DOCUMENT && isRebuildNeeded"
+        :show="isCovered(section)"
         :z-index="REBUILD_OVERLAY_Z_INDEX"
       >
         <component
@@ -267,6 +271,7 @@ onBeforeUnmount(() => probeController?.abort())
           :options="optionsByName[filter.name]"
           :loading="entityStore.isCountingFacets"
           :hide-search="filter.hideSearch"
+          :inert="isCovered(section) || null"
           v-bind="extraPropsOf(filter)"
           @update:selected="setSelected(filter.name, $event)"
           @update:exclude="setExclude(filter.name, $event)"
@@ -274,7 +279,10 @@ onBeforeUnmount(() => probeController?.abort())
           @update:collapse="setCollapse(filter.name, $event)"
         />
         <template #overlay>
-          <div class="text-center">
+          <div
+            class="text-center"
+            role="status"
+          >
             <strong class="d-block">{{ t('entity.filters.rebuild.title') }}</strong>
             {{ rebuildDescription }}
           </div>
