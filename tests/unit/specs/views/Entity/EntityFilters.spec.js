@@ -371,6 +371,12 @@ describe('EntityFilters.vue', () => {
       expect(wrapper.text()).not.toContain(rebuildText)
     })
 
+    it('lets the path filter browse every project when the probe fails', async () => {
+      const { wrapper } = await mountFilters({}, { probe: new Error('down'), projects: ['banana-papers'] })
+      const path = wrapper.findComponent({ name: 'EntityFilterPath' })
+      expect(path.props('projects')).toEqual(['banana-papers'])
+    })
+
     it('covers the section in the singular when only the picked project is not ready', async () => {
       const { wrapper } = await mountFilters({ 'f[project]': 'b' }, { probe: aReadyBNot, projects: ['a', 'b'] })
       expect(wrapper.text()).toContain(rebuildText)
@@ -419,13 +425,13 @@ describe('EntityFilters.vue', () => {
       expect(lastCall.indices).toEqual(['banana-papers', 'flowera'])
     })
 
-    it('forgets the previous answer when the next probe fails', async () => {
+    it('takes every new project as ready when the next probe fails', async () => {
       const { wrapper, store } = await mountFilters({}, { projects: ['banana-papers'] })
       elasticsearch.countEntitySourceDocuments.mockRejectedValue(new Error('down'))
       store.projects = ['banana-papers', 'flowera']
       await flushPromises()
       const path = wrapper.findComponent({ name: 'EntityFilterPath' })
-      expect(path.props('projects')).toEqual([])
+      expect(path.props('projects')).toEqual(['banana-papers', 'flowera'])
     })
   })
 })

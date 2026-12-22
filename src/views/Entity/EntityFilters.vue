@@ -222,7 +222,12 @@ async function probeSourceDocuments() {
   entityProjects.value = []
   const request = elasticsearch.countEntitySourceDocuments({ indices: entityStore.projects, signal })
   const result = await request.catch(() => null)
-  if (!result || signal.aborted) {
+  if (signal.aborted) {
+    return
+  }
+  // Without an answer, the tree tries every project rather than staying empty for the whole visit.
+  if (!result) {
+    readyProjects.value = [...entityStore.projects]
     return
   }
   const { aggregations } = result
