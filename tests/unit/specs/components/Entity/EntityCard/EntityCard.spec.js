@@ -46,7 +46,6 @@ describe('EntityCard.vue', () => {
     expect(wrapper.findComponent(EntityCardProperties).props('index')).toBe('')
   })
 
-  // Links resolve within the card's own project: an entity id is only unique within one.
   it('gives showCreatedAt to its properties', () => {
     expect(mountCard({ showCreatedAt: true, project: 'p' }).findComponent(EntityCardProperties).props('showCreatedAt')).toBe(true)
   })
@@ -56,6 +55,7 @@ describe('EntityCard.vue', () => {
     expect(mountCard({ to, project: 'p' }).findComponent({ name: 'EntityCardSource' }).props('to')).toEqual(to)
   })
 
+  // Links resolve within the card's own project: an entity id is only unique within one.
   it('resolves link rows in its own project', () => {
     const wrapper = mountCard({ project: { name: 'banana-papers', label: 'Banana Papers' } })
     expect(wrapper.findComponent(EntityCardProperties).props('project')).toBe('banana-papers')
