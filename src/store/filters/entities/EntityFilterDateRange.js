@@ -1,7 +1,8 @@
 import EntityFilterDate from './EntityFilterDate'
 
+import { MATCH_NONE } from '@/api/elasticsearch/shared'
+
 const EPOCH_MILLIS = 'epoch_millis'
-const MATCH_NONE = Object.freeze({ match_none: {} })
 
 /**
  * Filter on a range of a date field of the source documents. The histogram counts per year and
@@ -30,6 +31,15 @@ export default class EntityFilterDateRange extends EntityFilterDate {
     if (!Number.isFinite(first) || !Number.isFinite(second)) {
       return MATCH_NONE
     }
+    return this.rangeClause(first, second)
+  }
+
+  /**
+   * @param {number} first - One bound, in milliseconds
+   * @param {number} second - The other bound, in milliseconds
+   * @returns {object} The range between both bounds, whichever order they come in
+   */
+  rangeClause(first, second) {
     const gte = Math.min(first, second)
     const lte = Math.max(first, second)
     return { range: { [this.key]: { gte, lte, format: EPOCH_MILLIS } } }

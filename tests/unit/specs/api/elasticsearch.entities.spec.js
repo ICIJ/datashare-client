@@ -299,7 +299,7 @@ describe('filters without aggregation', () => {
 
   it('matches the entities found through a link, like the list', () => {
     const links = { linkedIds: ['addr-1'], linkProperties: ['ftm_addressEntity'], edgeTypes: ['Ownership'] }
-    const selection = entitySelectionQuery({ query: 'Greenville', filters, values: {}, excludeFilters: [], without: 'path', ...links })
+    const selection = entitySelectionQuery({ query: 'Greenville', filters, values: {}, excludeFilters: [], without: 'path', links })
     const [must] = selection.bool.must
     const [, linked] = must.bool.should
     expect(linked.bool.should).toEqual([{ terms: { 'properties.ftm_addressEntity': ['addr-1'] } }])

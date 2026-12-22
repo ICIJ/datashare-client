@@ -11,6 +11,8 @@ export const MAX_RESULT_WINDOW = 10000
 // the figures of every other project (icij/datashare#2384).
 export const IGNORE_MISSING_INDEX = Object.freeze({ ignore_unavailable: true })
 
+export const MATCH_NONE = Object.freeze({ match_none: {} })
+
 /**
  * Emits an error event and re-throws the error.
  * @param {Error} error - The error to handle
