@@ -59,7 +59,7 @@ const props = defineProps({
   projects: { type: Array, default: () => [] },
   /** Indices to query, the projects when null */
   indices: { type: Array, default: null },
-  /** Prefix of the directory fields, e.g. "sourceDocuments." */
+  /** Prefix of the directory fields, e.g. "sourceDocuments.". Only the directory aggregation reads it: use it with includeChildrenDocuments and noDocuments. */
   fieldPrefix: { type: String, default: '' },
   /** The default path to use when layout changes or when the path is reset. */
   defaultPath: { type: String, default: null },
