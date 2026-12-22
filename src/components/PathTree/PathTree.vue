@@ -486,6 +486,8 @@ function clearAllPages() {
   tree.value = []
 }
 
+let latestLoad = 0
+
 /**
  * Load directories, then documents, then optional /tree.
  * @param {Object} [options] - Load options.
@@ -493,13 +495,21 @@ function clearAllPages() {
  * @return {Promise<void>} Resolves when loading is complete.
  */
 async function loadData({ clearPages = false } = {}) {
+  const load = ++latestLoad
   if (clearPages) {
     clearAllPages()
   }
   if (queriedIndices.value.length) {
     const directories = await fetchDirectories({ clearPages })
+    if (load !== latestLoad) {
+      return
+    }
     pages.value.push({ directories })
-    lastPage.value.documents = await fetchDocuments()
+    const documents = await fetchDocuments()
+    if (load !== latestLoad) {
+      return
+    }
+    lastPage.value.documents = documents
   }
   if (clearPages) {
     await loadTree()
