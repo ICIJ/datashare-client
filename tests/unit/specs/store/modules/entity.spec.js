@@ -794,6 +794,26 @@ describe('useEntityStore filters', () => {
     expect(spy.mock.calls.at(-1)[0].facets).toBe(false)
   })
 
+  it('keeps the facets of another query when only the path filter is contextualized', async () => {
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    store.contextualizeFilters = ['path']
+    await store.search()
+    store.query = 'acme'
+    await store.search()
+    expect(spy.mock.calls.at(-1)[0].facets).toBe(false)
+  })
+
+  it('does not count the facets again when only the path filter gets contextualized', async () => {
+    const store = useEntityStore()
+    store.projects = ['banana-papers']
+    await store.search()
+    const calls = spy.mock.calls.length
+    store.contextualizeFilters = ['path']
+    await store.countFacets()
+    expect(spy.mock.calls).toHaveLength(calls)
+  })
+
   it('keeps the facets of another selection when no facet is contextualized', async () => {
     const store = useEntityStore()
     store.projects = ['banana-papers']

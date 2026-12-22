@@ -20,6 +20,7 @@ export default class EntityFilterText extends FilterBase {
     const { section = FILTER_SECTION.ENTITY_INFO, hideSearch = false } = options
     super({ ...options, section })
     this.hideSearch = hideSearch
+    this.hasFacet = true
     this.component = 'EntityFilterList'
   }
 
