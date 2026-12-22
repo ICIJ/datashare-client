@@ -61,10 +61,15 @@ const tabs = computed(() => [
 
 const isTab = value => tabs.value.some(entry => entry.tab === value)
 
-// The tab is in the URL and remembered in the settings, so the next entity opens on it.
+// The tab is in the URL and remembered in the settings, so the next entity opens on it. Not a tab
+// that comes with a document to open: a source document link opens its tab for one visit only.
 const tab = useUrlParamWithStore('tab', {
   get: () => appStore.getSettings('entityView', 'tab'),
-  set: tab => appStore.setSettings('entityView', { tab })
+  set: (tab) => {
+    if (!route.query.document) {
+      appStore.setSettings('entityView', { tab })
+    }
+  }
 })
 // A tab the panel does not have, from the URL or the settings, falls back to the first one.
 const activeTab = computed(() => (isTab(tab.value) ? tab.value : 'properties'))
