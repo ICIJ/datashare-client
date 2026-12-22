@@ -333,12 +333,12 @@ describe('EntityFilters.vue', () => {
       expect(entityInfo.text()).not.toContain(rebuildText)
     })
 
-    it('wraps only the source document section in the overlay', async () => {
+    it('shows the overlay only on the source document section', async () => {
       const { wrapper } = await mountFilters({}, { probe: notReady, projects: ['banana-papers'] })
       const [entityInfo, sourceDocument] = sections(wrapper)
-      const sectionOverlays = section => section.findAll('.filter-type-overlay').filter(overlay => !overlay.element.closest('.filters-panel-section-filter'))
-      expect(sectionOverlays(entityInfo)).toHaveLength(0)
-      expect(sectionOverlays(sourceDocument)).toHaveLength(1)
+      const sectionOverlay = section => section.findAllComponents({ name: 'BOverlay' }).find(overlay => !overlay.element.closest('.filters-panel-section-filter'))
+      expect(sectionOverlay(entityInfo).props('show')).toBe(false)
+      expect(sectionOverlay(sourceDocument).props('show')).toBe(true)
     })
 
     it('covers the path tree rows, which sit above the default overlay', async () => {

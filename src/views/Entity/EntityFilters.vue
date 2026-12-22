@@ -1,5 +1,5 @@
 <script setup>
-import { computed, h, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import difference from 'lodash/difference'
 import groupBy from 'lodash/groupBy'
@@ -235,16 +235,6 @@ async function probeSourceDocuments() {
   entityProjects.value = bucketProjects(aggregations?.projects)
 }
 
-function SectionBody(props, { slots }) {
-  if (props.section !== FILTER_SECTION.SOURCE_DOCUMENT) {
-    return slots.default()
-  }
-  const overlayProps = { show: isRebuildNeeded.value, zIndex: REBUILD_OVERLAY_Z_INDEX }
-  return h(FilterTypeOverlay, overlayProps, slots)
-}
-
-SectionBody.props = ['section']
-
 watch(() => entityStore.projects, probeSourceDocuments, { immediate: true })
 onBeforeUnmount(() => probeController?.abort())
 </script>
@@ -259,7 +249,10 @@ onBeforeUnmount(() => probeController?.abort())
       :key="section"
       :title="translated(`entity.filters.sections.${section}`, section)"
     >
-      <section-body :section="section">
+      <filter-type-overlay
+        :show="section === FILTER_SECTION.SOURCE_DOCUMENT && isRebuildNeeded"
+        :z-index="REBUILD_OVERLAY_Z_INDEX"
+      >
         <component
           :is="components[filter.component]"
           v-for="filter in filters"
@@ -286,7 +279,7 @@ onBeforeUnmount(() => probeController?.abort())
             {{ rebuildDescription }}
           </div>
         </template>
-      </section-body>
+      </filter-type-overlay>
     </filters-panel-section>
   </filters-panel>
 </template>
