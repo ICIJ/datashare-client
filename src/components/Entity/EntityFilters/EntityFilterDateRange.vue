@@ -83,7 +83,7 @@ function clear(ticked) {
     :title="title"
     :icon="icon"
     :name="name"
-    :count="options.length"
+    :count="selected.length"
     :loading="loading"
     hide-search
     hide-sort
