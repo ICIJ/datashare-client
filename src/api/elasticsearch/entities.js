@@ -41,6 +41,26 @@ function entityQueryString(query) {
 
 const MATCH_ALL = Object.freeze({ match_all: {} })
 
+const propertyField = key => `properties.${key}`
+
+// The free-text query, plus the entities holding one of `linkedIds` in a link property.
+function entityQuery({ query = '', linkedIds = [], linkProperties = [], edgeTypes = [] }) {
+  if (isBlankEntityQuery(query)) {
+    return MATCH_ALL
+  }
+  if (!linkedIds.length || !linkProperties.length) {
+    return entityQueryString(query)
+  }
+  // Zero boost: a terms clause scores a constant 1, more than a weak text match, so the
+  // entities matching only through a link would otherwise rank above the direct matches.
+  // The edges are left out: an Ownership holds an `owner` like an Asset does, so searching a
+  // company would otherwise list the edges it owns through.
+  const should = linkProperties.map(key => ({ terms: { [propertyField(key)]: linkedIds } }))
+  const mustNot = [{ terms: { [ENTITY_FIELD.ENTITY_TYPE]: edgeTypes } }]
+  const links = { bool: { should, minimum_should_match: 1, must_not: mustNot, boost: 0 } }
+  return { bool: { should: [entityQueryString(query), links], minimum_should_match: 1 } }
+}
+
 // The selection of `filters` as one query: the included values must match, the excluded must not.
 function filtersQuery(filters, values, excludeFilters) {
   const selected = filters.filter(filter => values[filter.name]?.length)
@@ -68,17 +88,20 @@ function facetContext(filter, filters, values, excludeFilters) {
  * that filter is left out.
  * @param {Object} options
  * @param {string} [options.query=''] - Free-text query, matched against `propertiesAll`
+ * @param {string[]} [options.linkedIds=[]] - See `searchEntities`
+ * @param {string[]} [options.linkProperties=[]] - See `searchEntities`
+ * @param {string[]} [options.edgeTypes=[]] - See `searchEntities`
  * @param {EntityFilterText[]} options.filters - The entity filter instances
  * @param {Object} options.values - The selected values per filter name
  * @param {string[]} options.excludeFilters - The filters whose values are excluded
  * @param {string} options.without - The name of the filter to leave out
  * @returns {Object} A bool query
  */
-export function entitySelectionQuery({ query = '', filters, values, excludeFilters, without }) {
+export function entitySelectionQuery({ query = '', linkedIds, linkProperties, edgeTypes, filters, values, excludeFilters, without }) {
   const others = filters.filter(filter => filter.name !== without)
   const selection = filtersQuery(others, values, excludeFilters)
   const { filter = [], must_not: mustNot = [] } = selection?.bool ?? {}
-  const must = isBlankEntityQuery(query) ? MATCH_ALL : entityQueryString(query)
+  const must = entityQuery({ query, linkedIds, linkProperties, edgeTypes })
   return { bool: { must: [must], filter, must_not: mustNot } }
 }
 
@@ -101,8 +124,6 @@ function withFilters(body, selection, facets) {
   }
   return { ...body, post_filter: postFilter, aggs }
 }
-
-const propertyField = key => `properties.${key}`
 
 function selfEdgesAggregation({ entityId, schemata }) {
   const filters = schemata.map(({ type, source, target }) => [type, {
@@ -165,22 +186,6 @@ export function entitiesPlugin(Client) {
       return noHits()
     }
     const body = bodybuilder().from(from).size(perPage)
-    if (isBlankEntityQuery(query)) {
-      body.query('match_all', {})
-    }
-    else if (linkedIds.length && linkProperties.length) {
-      // Zero boost: a terms clause scores a constant 1, more than a weak text match, so the
-      // entities matching only through a link would otherwise rank above the direct matches.
-      // The edges are left out: an Ownership holds an `owner` like an Asset does, so searching a
-      // company would otherwise list the edges it owns through.
-      const should = linkProperties.map(key => ({ terms: { [propertyField(key)]: linkedIds } }))
-      const links = { bool: { should, minimum_should_match: 1, must_not: [{ terms: { [ENTITY_FIELD.ENTITY_TYPE]: edgeTypes } }], boost: 0 } }
-      body.query('bool', { should: [entityQueryString(query), links], minimum_should_match: 1 })
-    }
-    else {
-      const { query_string: queryString } = entityQueryString(query)
-      body.query('query_string', queryString)
-    }
     // No `mode` on the sort clause: property values are multi-valued, and elasticsearch's default
     // already picks the first value ascending and the last descending, which is alphabetical.
     const [field, order] = sort ? Object.entries(sort)[0] : ['_score', ORDER_BY.DESC]
@@ -194,7 +199,7 @@ export function entitiesPlugin(Client) {
     // shard copies, and a tie-broken ordering that shifts between pages shows a user the same
     // entity twice or skips one entirely.
     const selection = { indices, filters, values, excludeFilters, contextualizeFilters }
-    const built = body.build()
+    const built = { ...body.build(), query: entityQuery({ query, linkedIds, linkProperties, edgeTypes }) }
     return this._search({
       index: indices.map(entitiesIndex).join(','),
       body: withFilters(built, selection, facets),

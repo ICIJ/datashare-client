@@ -67,6 +67,8 @@ export const useEntityStore = defineStore('entity', () => {
   const values = ref({})
   const excludeFilters = ref([])
   const contextualizeFilters = ref([])
+  // The link lookup of the last search, for the requests that must match what the list holds.
+  const links = ref({})
   const instantiatedFilters = computed(() => {
     const instances = filters.value.map(instantiateFilter)
     return orderBy(instances, 'order', ORDER_BY.ASC)
@@ -128,6 +130,7 @@ export const useEntityStore = defineStore('entity', () => {
     error.value = null
     isReady.value = true
     linkedHits.value = []
+    links.value = {}
     clearEdges()
   }
 
@@ -158,10 +161,11 @@ export const useEntityStore = defineStore('entity', () => {
       isCountingFacets.value = true
     }
     try {
-      const links = await linkedMatches(signal)
+      const matched = await linkedMatches(signal)
       if (request !== latestRequest) {
         return
       }
+      links.value = matched
       const result = await elasticsearch.searchEntities({
         indices: projects.value,
         query: query.value,
@@ -173,7 +177,7 @@ export const useEntityStore = defineStore('entity', () => {
         excludeFilters: excludeFilters.value,
         contextualizeFilters: contextualizeFilters.value,
         facets: countFacets,
-        ...links,
+        ...matched,
         signal
       })
       if (request !== latestRequest) {
@@ -504,6 +508,7 @@ export const useEntityStore = defineStore('entity', () => {
     values,
     excludeFilters,
     contextualizeFilters,
+    links,
     facets,
     response,
     error,
