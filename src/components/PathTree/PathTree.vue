@@ -386,7 +386,7 @@ function getDirectoriesBodybuilder({ from = 0, size = PER_PAGE } = {}) {
     // Sort and paginate each terms bucket
     inner.agg('bucket_sort', { size, from }, 'bucket_truncate')
     // We need the size of each directory for sorting
-    inner.agg('sum', 'contentLength', 'size')
+    inner.agg('sum', prefixed('contentLength'), 'size')
     return inner
   })
   // If we only want top-level extractions, filter out child documents
@@ -397,7 +397,7 @@ function getDirectoriesBodybuilder({ from = 0, size = PER_PAGE } = {}) {
   bb.agg('cardinality', prefixed('dirname'), 'total_directories')
   // In "full" mode (not compact), also add size total
   if (!props.compact || props.noStats) {
-    bb.agg('sum', 'contentLength', 'total_size')
+    bb.agg('sum', prefixed('contentLength'), 'total_size')
   }
   // Recursive directory counts are derived in code from the set of
   // doc-containing directory paths under the current folder. Fetch them once
