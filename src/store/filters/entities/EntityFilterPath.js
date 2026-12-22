@@ -11,6 +11,7 @@ export default class EntityFilterPath extends EntityFilterText {
     super(options)
     this.component = 'EntityFilterPath'
     this.hideSearch = true
+    this.hasFacet = false
   }
 
   /**

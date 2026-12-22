@@ -252,9 +252,10 @@ export const useEntityStore = defineStore('entity', () => {
   // A facet that is not contextualized counts the whole index (a global aggregation): only a
   // contextualized one depends on the query and the selection.
   function currentFacetInputs() {
-    const scope = [projects.value, filterNames(), contextualizeFilters.value]
-    const isContextualized = contextualizeFilters.value.length > 0
-    const inputs = isContextualized ? [...scope, query.value, values.value, excludeFilters.value] : scope
+    const isCounted = ({ name, hasFacet }) => hasFacet && contextualizeFilters.value.includes(name)
+    const contextualized = instantiatedFilters.value.filter(isCounted).map(({ name }) => name)
+    const scope = [projects.value, filterNames(), contextualized]
+    const inputs = contextualized.length ? [...scope, query.value, values.value, excludeFilters.value] : scope
     return JSON.stringify(inputs)
   }
 
