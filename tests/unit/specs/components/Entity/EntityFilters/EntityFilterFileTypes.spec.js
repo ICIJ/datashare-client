@@ -129,10 +129,10 @@ describe('EntityFilterFileTypes.vue', () => {
     expect(wrapper.text()).not.toContain('Category grouping unavailable')
   })
 
-  it('counts only the types in its header', async () => {
-    const wrapper = await mountFileTypes({ grouped: true })
+  it('counts the ticked types in its header', async () => {
+    const wrapper = await mountFileTypes({ grouped: true, selected: [pdf] })
     const frame = wrapper.findComponent(FiltersPanelSectionFilter)
-    expect(frame.props('count')).toBe(2)
+    expect(frame.props('count')).toBe(1)
   })
 
   it('words the legacy description for several searched projects', async () => {

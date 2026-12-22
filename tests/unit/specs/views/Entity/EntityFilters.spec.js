@@ -123,6 +123,17 @@ describe('EntityFilters.vue', () => {
     expect(language.classes()).not.toContain('filters-panel-section-filter--collapsed')
   })
 
+  it('counts the ticked values on the title of each collapsed filter', async () => {
+    const query = { 'f[language]': ['FRENCH'], 'f[creationDate]': ['0:1'], 'f[contentType]': ['text/plain'] }
+    const { wrapper } = await mountFilters(query)
+    const filters = wrapper.findAll('.filters-panel-section-filter')
+    for (const filter of filters) {
+      await filter.find('.filters-panel-section-filter-title .text-truncate').trigger('click')
+    }
+    const badges = wrapper.findAll('.filters-panel-section-filter-title__count').map(badge => badge.text())
+    expect(badges).toEqual(['1', '1', '1'])
+  })
+
   it('writes a ticked language to the url', async () => {
     const { wrapper, core } = await mountFilters()
     const row = wrapper.findAll('.filters-panel-section-filter-entry').find(entry => entry.text().startsWith('French'))
