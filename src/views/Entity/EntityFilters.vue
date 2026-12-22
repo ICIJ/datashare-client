@@ -144,6 +144,21 @@ function setSelected(name, selected) {
   setFilter(name, { values: selected, exclude })
 }
 
+// Decided once per filter, like the document filters: unticking the last value keeps it open.
+const collapsedFilters = ref({})
+
+function collapseUntouched(filters) {
+  const untouched = filters.filter(({ name }) => !Object.hasOwn(collapsedFilters.value, name))
+  const entries = untouched.map(({ name }) => [name, !selectedOf(name).length])
+  collapsedFilters.value = { ...collapsedFilters.value, ...Object.fromEntries(entries) }
+}
+
+function setCollapse(name, collapse) {
+  collapsedFilters.value = { ...collapsedFilters.value, [name]: collapse }
+}
+
+watch(() => entityStore.instantiatedFilters, collapseUntouched, { immediate: true })
+
 function isContextualized(name) {
   return entityStore.contextualizeFilters.includes(name)
 }
@@ -240,6 +255,7 @@ onBeforeUnmount(() => probeController?.abort())
           :selected="selectedOf(filter.name)"
           :exclude="isExcluded(filter.name)"
           :contextualize="isContextualized(filter.name)"
+          :collapse="collapsedFilters[filter.name]"
           :name="filter.name"
           :title="translated(`entity.filters.${filter.name}`, filter.name)"
           :icon="filter.icon"
@@ -250,6 +266,7 @@ onBeforeUnmount(() => probeController?.abort())
           @update:selected="setSelected(filter.name, $event)"
           @update:exclude="setExclude(filter.name, $event)"
           @update:contextualize="setContextualize(filter.name, $event)"
+          @update:collapse="setCollapse(filter.name, $event)"
         />
         <template #overlay>
           <div class="text-center">
