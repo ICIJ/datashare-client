@@ -5,12 +5,14 @@ import { useI18n } from 'vue-i18n'
 import FiltersPanelSectionFilter from '@/components/FiltersPanel/FiltersPanelSectionFilter'
 import FiltersPanelSectionFilterEntry from '@/components/FiltersPanel/FiltersPanelSectionFilterEntry'
 import FormControlDateRange from '@/components/Form/FormControl/FormControlDateRange/FormControlDateRange'
+import { refWhenever } from '@/composables/refWhenever'
 import { DATE_INTERVAL } from '@/enums/dateIntervals'
 
 defineOptions({ name: 'EntityFilterDateRange' })
 
 const ColumnChartPicker = defineAsyncComponent(() => import('@/components/ColumnChartPicker'))
 
+const collapse = defineModel('collapse', { type: Boolean })
 const contextualize = defineModel('contextualize', { type: Boolean })
 const exclude = defineModel('exclude', { type: Boolean })
 const selected = defineModel('selected', { type: Array, default: () => [] })
@@ -43,6 +45,8 @@ const props = defineProps({
 })
 
 const { t } = useI18n()
+
+const opened = refWhenever(collapse, value => value === false)
 
 const isAll = computed(() => selected.value.length === 0)
 
@@ -78,6 +82,7 @@ function clear(ticked) {
 
 <template>
   <filters-panel-section-filter
+    v-model:collapse="collapse"
     v-model:contextualize="contextualize"
     v-model:exclude="exclude"
     :title="title"
@@ -102,7 +107,7 @@ function clear(ticked) {
       size="sm"
     />
     <column-chart-picker
-      v-if="options.length > 1"
+      v-if="opened && options.length > 1"
       v-model="range"
       class="mx-1 mt-3"
       :data="buckets"

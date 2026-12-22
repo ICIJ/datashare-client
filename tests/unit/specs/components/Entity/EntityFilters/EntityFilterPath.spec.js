@@ -159,6 +159,18 @@ describe('EntityFilterPath.vue', () => {
     expect(reloadData).not.toHaveBeenCalled()
   })
 
+  it('does not mount the tree while collapsed', async () => {
+    const wrapper = await mountPath({ collapse: true })
+    expect(wrapper.findComponent(PathTree).exists()).toBe(false)
+  })
+
+  it('keeps the tree once opened, even collapsed again', async () => {
+    const wrapper = await mountPath({ collapse: true })
+    await wrapper.setProps({ collapse: false })
+    await wrapper.setProps({ collapse: true })
+    expect(wrapper.findComponent(PathTree).exists()).toBe(true)
+  })
+
   it('toggles between the tree and the list', async () => {
     const wrapper = await mountPath()
     expect(wrapper.findComponent(PathTree).props('layout')).toBe(LAYOUTS.TREE)

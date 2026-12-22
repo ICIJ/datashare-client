@@ -9,12 +9,14 @@ import FiltersPanelSectionFilter from '@/components/FiltersPanel/FiltersPanelSec
 import PathTree from '@/components/PathTree/PathTree'
 import { entitiesIndex, entitySelectionQuery } from '@/api/elasticsearch/entities'
 import { useCore } from '@/composables/useCore'
+import { refWhenever } from '@/composables/refWhenever'
 import { usePath } from '@/composables/usePath'
 import { LAYOUTS } from '@/enums/pathTree'
 import { useEntityStore } from '@/store/modules/entity'
 
 defineOptions({ name: 'EntityFilterPath' })
 
+const collapse = defineModel('collapse', { type: Boolean })
 const contextualize = defineModel('contextualize', { type: Boolean })
 const exclude = defineModel('exclude', { type: Boolean })
 const selected = defineModel('selected', { type: Array, default: () => [] })
@@ -57,6 +59,8 @@ const nested = ref(true)
 const path = ref(core.getDefaultDataDir())
 const openPaths = ref([])
 const { getAncestorPaths } = usePath(selected)
+
+const opened = refWhenever(collapse, value => value === false)
 
 const indices = computed(() => props.projects.map(entitiesIndex))
 
@@ -107,6 +111,7 @@ watch(contextInputs, () => {
 
 <template>
   <filters-panel-section-filter
+    v-model:collapse="collapse"
     v-model:contextualize="contextualize"
     v-model:exclude="exclude"
     :title="title"
@@ -119,7 +124,10 @@ watch(contextInputs, () => {
     hide-expand
     flush
   >
-    <div class="filter-type-path__tree">
+    <div
+      v-if="opened"
+      class="filter-type-path__tree"
+    >
       <path-tree
         ref="tree"
         v-model:selected-paths="selected"
