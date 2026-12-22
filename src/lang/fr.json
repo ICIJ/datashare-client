@@ -199,6 +199,8 @@
     "settings": {
       "title": "Entities settings"
     },
+    "back": "Back",
+    "backTo": "Back to {name}",
     "backToList": "Back to entities",
     "toolbar": {
       "label": "Search entities",
@@ -220,6 +222,7 @@
       "type": "Type",
       "project": "Project",
       "sourceDocuments": "Source documents",
+      "createdAt": "Created",
       "properties": "Properties"
     },
     "view": {
@@ -228,7 +231,7 @@
       "tabs": {
         "properties": "Properties and relations",
         "documents": "Source documents",
-        "metadata": "Creation details"
+        "metadata": "Metadata"
       },
       "sourceDocuments": {
         "empty": "This entity has no source document.",
@@ -244,15 +247,19 @@
       "next": "Next entity",
       "navigationError": "The page of that entity could not be loaded.",
       "relationsError": "The relations of this entity could not be loaded.",
+      "moreRelations": "Show {n} of {left} more",
+      "moreRelationsUnfiltered": "Show {n} of {left} more, not filtered",
       "filter": "Filter properties and relations",
       "noMatch": "No property or relation matches your filter"
     }
   },
   "entityCard": {
+    "createdAt": "Created",
     "properties": {
       "name": "Name",
       "relevance": "Relevance",
       "entityId": "Entity ID",
+      "createdAt": "Creation date",
       "entityType": "Data schema",
       "sourceDocument": "Source document",
       "model": "Data model",
