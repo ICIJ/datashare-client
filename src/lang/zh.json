@@ -199,6 +199,8 @@
     "settings": {
       "title": "Entities settings"
     },
+    "back": "Back",
+    "backTo": "Back to {name}",
     "backToList": "Back to entities",
     "toolbar": {
       "label": "Search entities",
