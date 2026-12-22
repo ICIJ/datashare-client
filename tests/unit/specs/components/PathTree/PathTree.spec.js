@@ -354,6 +354,12 @@ describe('PathTree.vue', () => {
       expect(aggs).not.toContain('"field":"dirname')
     })
 
+    it('sums the prefixed size field', async () => {
+      const { body } = await firstSearchCall({ projects: ['a'], fieldPrefix: 'sourceDocuments.', compact: false })
+      expect(body.aggs.dirname.aggs.size.sum.field).toBe('sourceDocuments.contentLength')
+      expect(body.aggs.total_size.sum.field).toBe('sourceDocuments.contentLength')
+    })
+
     it('queries the given indices instead of the projects', async () => {
       const { index } = await firstSearchCall({ projects: ['a'], indices: ['a.entities'] })
       expect(index).toBe('a.entities')
