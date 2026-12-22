@@ -79,7 +79,7 @@ function preBodyBuild(body) {
     return body
   }
   const { query, links, values, excludeFilters, instantiatedFilters: filters } = entityStore
-  const selection = entitySelectionQuery({ query, ...links, filters, values, excludeFilters, without: props.name })
+  const selection = entitySelectionQuery({ query, links, filters, values, excludeFilters, without: props.name })
   body.andQuery('bool', selection.bool)
   return body
 }

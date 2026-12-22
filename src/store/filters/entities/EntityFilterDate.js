@@ -1,9 +1,9 @@
 import EntityFilterText from './EntityFilterText'
 
+import { MATCH_NONE } from '@/api/elasticsearch/shared'
 import { humanMonthDate } from '@/utils/humanDate'
 
 const EPOCH_MILLIS = 'epoch_millis'
-const MATCH_NONE = Object.freeze({ match_none: {} })
 
 /**
  * Filter on a date field of the source documents, counted per month with a `date_histogram`
