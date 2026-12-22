@@ -1,6 +1,6 @@
 import find from 'lodash/find'
 import { ref } from 'vue'
-import { shallowMount, flushPromises } from '@vue/test-utils'
+import { mount, shallowMount, flushPromises } from '@vue/test-utils'
 import { removeCookie, setCookie } from 'tiny-cookie'
 import { vi } from 'vitest'
 
@@ -8,6 +8,7 @@ import { IndexedDocument, letData } from '~tests/unit/es_utils'
 import CoreSetup from '~tests/unit/CoreSetup'
 import esConnectionHelper from '~tests/unit/specs/utils/esConnectionHelper'
 import FiltersPanelSectionFilterEntry from '@/components/FiltersPanel/FiltersPanelSectionFilterEntry'
+import FilterModalTitle from '@/components/Filter/FilterModal/FilterModalTitle'
 import FilterType from '@/components/Filter/FilterType/FilterType'
 import { useContentTypeCategoryAvailability } from '@/composables/useContentTypeCategoryAvailability'
 import { useSearchStore, useLockedFiltersStore } from '@/store/modules'
@@ -812,6 +813,18 @@ describe('FilterType.vue', () => {
       expect(queryFilterSpy).toHaveBeenLastCalledWith(
         expect.objectContaining({ name: 'tags', from: settings.filter.bucketSize })
       )
+    })
+  })
+
+  describe('expand modal', () => {
+    it('shows the actions slot in the modal title', () => {
+      const filter = searchStore.getFilter({ name: 'language' })
+      wrapper = mount(FilterType, {
+        global: { plugins: core.plugins, stubs: { 'app-modal': { template: '<div><slot name="title" /></div>' } } },
+        props: { filter },
+        slots: { actions: '<button class="my-action" />' }
+      })
+      expect(wrapper.findComponent(FilterModalTitle).find('.my-action').exists()).toBe(true)
     })
   })
 })
