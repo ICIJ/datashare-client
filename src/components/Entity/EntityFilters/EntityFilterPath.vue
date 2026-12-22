@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, useTemplateRef, watch } from 'vue'
+import isEqual from 'lodash/isEqual'
 import omit from 'lodash/omit'
 import uniq from 'lodash/uniq'
 import without from 'lodash/without'
@@ -71,8 +72,8 @@ const layout = computed({
   }
 })
 
-watch(selected, (paths) => {
-  if (!paths.length) {
+watch(selected, (paths, previous) => {
+  if (!paths.length || isEqual(paths, previous)) {
     return
   }
   const basePath = path.value
