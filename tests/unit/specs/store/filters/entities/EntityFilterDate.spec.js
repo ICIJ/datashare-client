@@ -22,6 +22,11 @@ describe('EntityFilterDate.js', () => {
     expect(clause.range[key].lt).toBe(Date.UTC(2021, 0, 1))
   })
 
+  it('matches nothing for a month that is not a number', () => {
+    const [clause] = filter.clause(['foo']).bool.should
+    expect(clause).toEqual({ match_none: {} })
+  })
+
   it('holds a month as its start in milliseconds', () => {
     expect(filter.bucketValue(1593561600000)).toBe(july)
   })
