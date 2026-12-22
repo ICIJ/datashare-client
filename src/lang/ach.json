@@ -220,6 +220,7 @@
       "type": "crwdns11007:0crwdne11007:0",
       "project": "crwdns11009:0crwdne11009:0",
       "sourceDocuments": "crwdns11011:0crwdne11011:0",
+      "createdAt": "crwdns11025:0crwdne11025:0",
       "properties": "crwdns11013:0crwdne11013:0"
     },
     "view": {
@@ -251,10 +252,12 @@
     }
   },
   "entityCard": {
+    "createdAt": "crwdns11027:0crwdne11027:0",
     "properties": {
       "name": "crwdns10915:0crwdne10915:0",
       "relevance": "crwdns10917:0crwdne10917:0",
       "entityId": "crwdns10919:0crwdne10919:0",
+      "createdAt": "crwdns11029:0crwdne11029:0",
       "entityType": "crwdns10921:0crwdne10921:0",
       "sourceDocument": "crwdns10923:0crwdne10923:0",
       "model": "crwdns10925:0crwdne10925:0",
