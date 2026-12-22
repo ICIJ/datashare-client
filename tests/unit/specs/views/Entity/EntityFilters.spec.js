@@ -97,6 +97,32 @@ describe('EntityFilters.vue', () => {
     expect(range.find('.filters-panel-section-filter__content__search').exists()).toBe(false)
   })
 
+  it('collapses the filters without a selection and opens the others', async () => {
+    const { wrapper } = await mountFilters({ 'f[language]': ['FRENCH'] })
+    const filters = wrapper.findAll('.filters-panel-section-filter')
+    const opened = filters.filter(filter => !filter.classes('filters-panel-section-filter--collapsed'))
+    const titles = opened.map(filter => filter.find('.filters-panel-section-filter-title').text())
+    expect(filters).toHaveLength(8)
+    expect(titles).toEqual(['Language'])
+  })
+
+  it('keeps a filter open once its last value is unticked', async () => {
+    const { wrapper } = await mountFilters({ 'f[language]': ['FRENCH'] })
+    const lists = wrapper.findAllComponents({ name: 'EntityFilterList' })
+    const language = lists.find(list => list.props('name') === 'language')
+    language.vm.$emit('update:selected', [])
+    await settle()
+    expect(language.classes()).not.toContain('filters-panel-section-filter--collapsed')
+  })
+
+  it('opens a collapsed filter when its title is clicked', async () => {
+    const { wrapper } = await mountFilters()
+    const lists = wrapper.findAllComponents({ name: 'EntityFilterList' })
+    const language = lists.find(list => list.props('name') === 'language')
+    await language.find('.filters-panel-section-filter-title .text-truncate').trigger('click')
+    expect(language.classes()).not.toContain('filters-panel-section-filter--collapsed')
+  })
+
   it('writes a ticked language to the url', async () => {
     const { wrapper, core } = await mountFilters()
     const row = wrapper.findAll('.filters-panel-section-filter-entry').find(entry => entry.text().startsWith('French'))
