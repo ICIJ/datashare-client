@@ -139,6 +139,7 @@ const sourceDocumentCount = entity => uniq(entityPropertyValues(entity, 'documen
             :properties="featuredProperties(entry.hit._source)"
             :index="entry.project"
             :project="entry.project"
+            :to="entry.to"
             no-source
           />
         </td>

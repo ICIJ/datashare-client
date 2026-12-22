@@ -105,6 +105,12 @@ describe('EntityEntriesTable.vue', () => {
     expect(properties.props()).toMatchObject({ entity, project: 'banana-papers', index: 'banana-papers', properties: featuredProperties(entity), noSource: true })
   })
 
+  // Like a card in the grid or the list: a link followed from a row goes back to the row's entity.
+  it('gives the row route to its properties, for the trail of their links', async () => {
+    const properties = rows(await mountTable())[0].findComponent(EntityCardProperties)
+    expect(properties.props('to')).toEqual(ENTRIES[0].to)
+  })
+
   // Lifting the whole cell above the row link would leave a dead zone: its own links already sit
   // above it.
   it('keeps the properties cell clickable as part of the row', async () => {
