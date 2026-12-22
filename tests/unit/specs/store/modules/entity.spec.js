@@ -383,6 +383,11 @@ describe('useEntityStore', () => {
       expect(spy.mock.calls[0][0]).toMatchObject({ query: 'Greenville', linkedIds: ['addr-1'], linkProperties: ['ftm_addressEntity'] })
     })
 
+    it('keeps the links of the last search', async () => {
+      const store = await searched('Greenville')
+      expect(store.links).toEqual({ linkedIds: ['addr-1'], linkProperties: ['ftm_addressEntity'], edgeTypes: ['Ownership'] })
+    })
+
     it('passes the edge types along with the link properties', async () => {
       await searched('Greenville')
       expect(spy.mock.calls[0][0].edgeTypes).toEqual(['Ownership'])

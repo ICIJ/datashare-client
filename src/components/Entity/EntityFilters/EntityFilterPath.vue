@@ -78,8 +78,8 @@ function preBodyBuild(body) {
   if (!contextualize.value) {
     return body
   }
-  const { query, values, excludeFilters, instantiatedFilters: filters } = entityStore
-  const selection = entitySelectionQuery({ query, filters, values, excludeFilters, without: props.name })
+  const { query, links, values, excludeFilters, instantiatedFilters: filters } = entityStore
+  const selection = entitySelectionQuery({ query, ...links, filters, values, excludeFilters, without: props.name })
   body.andQuery('bool', selection.bool)
   return body
 }
@@ -92,10 +92,10 @@ watch(contextualize, reloadData)
 
 // The tree ignores its own selection: ticking a folder gives the same rows.
 function contextInputs() {
-  const { query, values, excludeFilters } = entityStore
+  const { query, links, values, excludeFilters } = entityStore
   const otherValues = omit(values, props.name)
   const otherExcludeFilters = without(excludeFilters, props.name)
-  return JSON.stringify([query, otherValues, otherExcludeFilters])
+  return JSON.stringify([query, links, otherValues, otherExcludeFilters])
 }
 
 watch(contextInputs, () => {

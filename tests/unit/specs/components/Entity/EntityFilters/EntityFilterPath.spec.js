@@ -94,6 +94,22 @@ describe('EntityFilterPath.vue', () => {
     expect(text).not.toContain('/data/leak')
   })
 
+  it('restricts the tree to the entities found through a link when contextualized', async () => {
+    store.query = 'Greenville'
+    store.links = { linkedIds: ['addr-1'], linkProperties: ['ftm_addressEntity'], edgeTypes: ['Ownership'] }
+    const wrapper = await mountPath({ contextualize: true })
+    const text = JSON.stringify(bodyOf(wrapper))
+    expect(text).toContain('"properties.ftm_addressEntity":["addr-1"]')
+  })
+
+  it('reloads the tree when the links land while contextualized', async () => {
+    store.query = 'Greenville'
+    await mountPath({ contextualize: true })
+    store.links = { linkedIds: ['addr-1'], linkProperties: ['ftm_addressEntity'], edgeTypes: [] }
+    await flushPromises()
+    expect(reloadData).toHaveBeenCalledTimes(1)
+  })
+
   it('does not reload the tree when its own selection changes while contextualized', async () => {
     await mountPath({ contextualize: true })
     store.values = { path: ['/data/leak/'] }
