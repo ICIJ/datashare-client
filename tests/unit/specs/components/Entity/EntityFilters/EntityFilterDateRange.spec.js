@@ -52,6 +52,18 @@ describe('EntityFilterDateRange.vue', () => {
     expect(wrapper.emitted('update:selected').at(-1)).toEqual([[]])
   })
 
+  it('does not draw the chart while collapsed', async () => {
+    const wrapper = await mountRange({ collapse: true })
+    expect(wrapper.findComponent(ColumnChartPicker).exists()).toBe(false)
+  })
+
+  it('draws the chart once opened', async () => {
+    const wrapper = await mountRange({ collapse: true })
+    await wrapper.setProps({ collapse: false })
+    await flushPromises()
+    expect(wrapper.findComponent(ColumnChartPicker).exists()).toBe(true)
+  })
+
   it('gives the chart one bucket per year', async () => {
     const wrapper = await mountRange()
     const chart = wrapper.findComponent(ColumnChartPicker)
