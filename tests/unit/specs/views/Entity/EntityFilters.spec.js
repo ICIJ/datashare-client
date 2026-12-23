@@ -387,7 +387,33 @@ describe('EntityFilters.vue', () => {
       const [entityInfo, sourceDocument] = sections(wrapper)
       expect(sourceDocument.text()).toContain('Source document filters unavailable')
       expect(sourceDocument.text()).toContain(rebuildText)
-      expect(entityInfo.text()).not.toContain(rebuildText)
+      expect(entityInfo.text()).not.toContain('Source document filters unavailable')
+    })
+
+    const overlayShownOn = (wrapper, name) => {
+      const list = wrapper.findAllComponents({ name: 'EntityFilterList' }).find(list => list.props('name') === name)
+      return list.findComponent({ name: 'FiltersPanelSectionFilter' }).props('overlayShow')
+    }
+
+    it('covers the creation date and the creator, not the projects nor the entity types', async () => {
+      const { wrapper } = await mountFilters({}, { probe: notReady, projects: ['banana-papers'] })
+      const names = ['project', 'entityType', 'createdAt', 'creators']
+      const shown = names.map(name => overlayShownOn(wrapper, name))
+      expect(shown).toEqual([false, false, true, true])
+    })
+
+    it('tells the rebuild on the covered creation date and creator', async () => {
+      const { wrapper } = await mountFilters({}, { probe: notReady, projects: ['banana-papers'] })
+      const [createdAt, creators] = userDataLists(wrapper)
+      expect(createdAt.text()).toContain('Filter unavailable')
+      expect(createdAt.text()).toContain(rebuildText)
+      expect(creators.text()).toContain('Filter unavailable')
+    })
+
+    it('leaves the creation date and the creator uncovered when a project is ready', async () => {
+      const { wrapper } = await mountFilters({}, { projects: ['banana-papers'] })
+      const shown = ['createdAt', 'creators'].map(name => overlayShownOn(wrapper, name))
+      expect(shown).toEqual([false, false])
     })
 
     it('shows the overlay only on the source document section', async () => {

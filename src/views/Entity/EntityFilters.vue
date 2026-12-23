@@ -50,6 +50,8 @@ const OPTION_FORMATTERS = Object.freeze({
 const components = { EntityFilterDateRange, EntityFilterFileTypes, EntityFilterList, EntityFilterPath }
 // Above the path tree rows (11) and their sticky counts (21), which beat the overlay's default 10.
 const REBUILD_OVERLAY_Z_INDEX = 30
+// Stored by the same backend change as the source documents, so they need the same rebuild.
+const REBUILT_ENTITY_FILTERS = [ENTITY_FIELD.CREATED_AT, ENTITY_FIELD.CREATORS]
 
 function extraPropsOf(filter) {
   if (filter.component === 'EntityFilterPath') {
@@ -57,6 +59,9 @@ function extraPropsOf(filter) {
   }
   if (filter.component === 'EntityFilterFileTypes') {
     return { projects: pickedProjects.value }
+  }
+  if (REBUILT_ENTITY_FILTERS.includes(filter.name)) {
+    return { overlayShow: isRebuildNeeded.value }
   }
   return {}
 }
@@ -277,7 +282,14 @@ onBeforeUnmount(() => probeController?.abort())
           @update:exclude="setExclude(filter.name, $event)"
           @update:contextualize="setContextualize(filter.name, $event)"
           @update:collapse="setCollapse(filter.name, $event)"
-        />
+        >
+          <template #overlay>
+            <div class="text-center">
+              <strong class="d-block">{{ t('entity.filters.rebuild.filterTitle') }}</strong>
+              {{ rebuildDescription }}
+            </div>
+          </template>
+        </component>
         <template #overlay>
           <div
             class="text-center"
