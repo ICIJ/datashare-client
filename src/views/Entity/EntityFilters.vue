@@ -284,7 +284,10 @@ onBeforeUnmount(() => probeController?.abort())
           @update:collapse="setCollapse(filter.name, $event)"
         >
           <template #overlay>
-            <div class="text-center">
+            <div
+              class="text-center"
+              role="status"
+            >
               <strong class="d-block">{{ t('entity.filters.rebuild.filterTitle') }}</strong>
               {{ rebuildDescription }}
             </div>
