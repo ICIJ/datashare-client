@@ -213,8 +213,19 @@
         "sourceDocument": "Source document",
         "userData": "User(s) data"
       },
+      "rebuild": {
+        "title": "Source document filters unavailable",
+        "description": "The entities of this project need to be rebuilt.",
+        "descriptionPlural": "The entities of these projects need to be rebuilt."
+      },
       "entityType": "Entity types",
       "project": "Projects",
+      "path": "Path",
+      "contentType": "File types",
+      "creationDate": "Creation date",
+      "language": "Language",
+      "indexingDate": "Indexing date",
+      "extractionLevel": "Extraction level",
       "search": "Search"
     },
     "table": {
