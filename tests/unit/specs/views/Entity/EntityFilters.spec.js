@@ -49,9 +49,9 @@ describe('EntityFilters.vue', () => {
   it('groups the entity types and the projects under Entity info only, projects first', async () => {
     const { wrapper } = await mountFilters()
     const titles = wrapper.findAll('.filters-panel-section-title').map(title => title.text())
-    expect(titles).toEqual(['Entity info', 'Source document', 'User(s) data'])
+    expect(titles).toEqual(['Entity info', 'Source document'])
     const lists = wrapper.findAllComponents({ name: 'EntityFilterList' })
-    expect(lists.map(list => list.props('name'))).toEqual(['project', 'entityType', 'language', 'indexingDate', 'extractionLevel', 'createdAt', 'creators'])
+    expect(lists.map(list => list.props('name'))).toEqual(['project', 'entityType', 'createdAt', 'creators', 'language', 'indexingDate', 'extractionLevel'])
   })
 
   it('gives the path filter the projects that hold source documents', async () => {
@@ -90,7 +90,7 @@ describe('EntityFilters.vue', () => {
   it('shows the source document section after the entity info', async () => {
     const { wrapper } = await mountFilters()
     const titles = wrapper.findAll('.filters-panel-section-title').map(title => title.text())
-    expect(titles).toEqual(['Entity info', 'Source document', 'User(s) data'])
+    expect(titles).toEqual(['Entity info', 'Source document'])
   })
 
   it('labels a language and an extraction level like the document search', async () => {
@@ -290,13 +290,13 @@ describe('EntityFilters.vue', () => {
     const { wrapper, core, store } = await mountFilters()
     core.registerFilter({
       type: 'EntityFilterText',
-      options: { name: 'country', key: 'properties.ftm_country', order: 20, section: 'entityInfo' },
+      options: { name: 'country', key: 'properties.ftm_country', order: 15, section: 'entityInfo' },
       scope: 'entities'
     })
     store.facets = { ...store.facets, country: [{ value: 'fr', count: 4 }] }
     await flushPromises()
     const lists = wrapper.findAllComponents({ name: 'EntityFilterList' })
-    expect(lists.map(list => list.props('name'))).toEqual(['project', 'entityType', 'country', 'language', 'indexingDate', 'extractionLevel', 'createdAt', 'creators'])
+    expect(lists.map(list => list.props('name'))).toEqual(['project', 'entityType', 'country', 'createdAt', 'creators', 'language', 'indexingDate', 'extractionLevel'])
     expect(lists[2].props('options')).toEqual([{ value: 'fr', count: 4, label: 'fr' }])
   })
 
@@ -305,9 +305,10 @@ describe('EntityFilters.vue', () => {
     core.registerFilter({ type: 'EntityFilterText', options: { name: 'country', key: 'properties.ftm_country' }, scope: 'entities' })
     await flushPromises()
     const titles = wrapper.findAll('.filters-panel-section-title').map(title => title.text())
-    expect(titles).toEqual(['Entity info', 'Source document', 'User(s) data'])
+    expect(titles).toEqual(['Entity info', 'Source document'])
     const lists = wrapper.findAllComponents({ name: 'EntityFilterList' })
-    expect(lists[2].props('title')).toBe('country')
+    const country = lists.find(list => list.props('name') === 'country')
+    expect(country.props('title')).toBe('country')
   })
 
   it('falls back to the English titles in a locale without them', async () => {
@@ -315,18 +316,21 @@ describe('EntityFilters.vue', () => {
     core.i18n.global.locale.value = 'fr'
     await flushPromises()
     const titles = wrapper.findAll('.filters-panel-section-title').map(title => title.text())
-    expect(titles).toEqual(['Entity info', 'Source document', 'User(s) data'])
+    expect(titles).toEqual(['Entity info', 'Source document'])
   })
 
   const userDataLists = (wrapper) => {
-    const [, , userData] = wrapper.findAll('.filters-panel-section')
-    return userData.findAllComponents({ name: 'EntityFilterList' })
+    const [entityInfo] = wrapper.findAll('.filters-panel-section')
+    const lists = entityInfo.findAllComponents({ name: 'EntityFilterList' })
+    return lists.filter(list => ['createdAt', 'creators'].includes(list.props('name')))
   }
 
-  it('shows the creation date and the creator under User(s) data, empty without counted values', async () => {
+  it('shows the creation date and the creator under Entity info, after the type, empty without counted values', async () => {
     const { wrapper } = await mountFilters()
+    const [entityInfo] = wrapper.findAll('.filters-panel-section')
+    const names = entityInfo.findAllComponents({ name: 'EntityFilterList' }).map(list => list.props('name'))
+    expect(names).toEqual(['project', 'entityType', 'createdAt', 'creators'])
     const lists = userDataLists(wrapper)
-    expect(lists.map(list => list.props('name'))).toEqual(['createdAt', 'creators'])
     expect(lists.map(list => list.props('title'))).toEqual(['Creation date', 'Creator'])
     expect(lists.map(list => list.props('options'))).toEqual([[], []])
   })
@@ -400,15 +404,6 @@ describe('EntityFilters.vue', () => {
       const filtersOf = section => section.findAll('.filters-panel-section-filter')
       expect(filtersOf(sourceDocument).every(filter => filter.attributes('inert') !== undefined)).toBe(true)
       expect(filtersOf(entityInfo).some(filter => filter.attributes('inert') !== undefined)).toBe(false)
-    })
-
-    it('leaves the user data section uncovered and within reach', async () => {
-      const { wrapper } = await mountFilters({}, { probe: notReady, projects: ['banana-papers'] })
-      const [, , userData] = sections(wrapper)
-      const filters = userData.findAll('.filters-panel-section-filter')
-      expect(filters).toHaveLength(2)
-      expect(filters.some(filter => filter.attributes('inert') !== undefined)).toBe(false)
-      expect(userData.text()).not.toContain('Source document filters unavailable')
     })
 
     it('leaves the filters within reach when no project needs a rebuild', async () => {
