@@ -108,16 +108,11 @@ describe('EntityView.vue', () => {
       expect(router.currentRoute.value.query).toEqual({ q: 'jane', tab: 'metadata' })
     })
 
-    it('goes back to the list with its filters, not the tab', async () => {
-      const { wrapper } = await mountAt({ 'q': 'jane', 'f[type]': 'Person', 'tab': 'metadata' })
-      const backRoute = wrapper.findComponent(ItemViewTabs).props('backRoute')
-      expect(backRoute.query).toEqual({ 'q': 'jane', 'f[type]': 'Person' })
-    })
-
-    it('goes back to the entity a panel link left, like the back button', async () => {
-      const { wrapper } = await mountAt({ q: 'jane', tab: 'metadata', from: 'flowera/ftm_NK-1' })
-      const backRoute = wrapper.findComponent(ItemViewTabs).props('backRoute')
-      expect(backRoute).toEqual({ name: 'entity.view', params: { project: 'flowera', id: 'ftm_NK-1' }, query: { q: 'jane' } })
+    it('hands its back route to the back shortcut', async () => {
+      const { wrapper } = await mountAt()
+      const backRoute = { name: 'entity.list', query: { q: 'jane' } }
+      await wrapper.setProps({ backRoute })
+      expect(wrapper.findComponent(ItemViewTabs).props('backRoute')).toEqual(backRoute)
     })
 
     it('passes the relations of the open entity to the tab', async () => {
