@@ -16,6 +16,7 @@ import { FILTER_SECTION } from '@/enums/filterSections'
 import { ENTITY_FILTER_TYPE } from '@/enums/filterTypes'
 
 export { default as EntityFilterContentType } from './EntityFilterContentType'
+export { default as EntityFilterCreators } from './EntityFilterCreators'
 export { default as EntityFilterDate } from './EntityFilterDate'
 export { default as EntityFilterDateRange } from './EntityFilterDateRange'
 export { default as EntityFilterExtractionLevel } from './EntityFilterExtractionLevel'
@@ -57,7 +58,7 @@ export default [
     }
   },
   {
-    type: ENTITY_FILTER_TYPE.TEXT,
+    type: ENTITY_FILTER_TYPE.CREATORS,
     options: {
       name: ENTITY_FIELD.CREATORS,
       key: ENTITY_FIELD.CREATORS,

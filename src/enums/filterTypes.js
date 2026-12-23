@@ -20,6 +20,7 @@ export const DOCUMENT_FILTER_TYPE = Object.freeze({
 
 export const ENTITY_FILTER_TYPE = Object.freeze({
   CONTENT_TYPE: 'EntityFilterContentType',
+  CREATORS: 'EntityFilterCreators',
   DATE: 'EntityFilterDate',
   DATE_RANGE: 'EntityFilterDateRange',
   EXTRACTION_LEVEL: 'EntityFilterExtractionLevel',

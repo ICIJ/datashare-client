@@ -229,6 +229,7 @@
       "extractionLevel": "Extraction level",
       "createdAt": "Entity creation date",
       "creators": "Creator",
+      "unknownCreator": "Unknown creator",
       "search": "Search"
     },
     "table": {
