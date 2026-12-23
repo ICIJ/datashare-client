@@ -70,6 +70,12 @@ function clear(ticked) {
     hide-expand
     hide-sort
   >
+    <template
+      v-if="$slots.overlay"
+      #overlay
+    >
+      <slot name="overlay" />
+    </template>
     <filters-panel-section-filter-entry
       :model-value="isAll"
       :disabled="isAll"
