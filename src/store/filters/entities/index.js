@@ -59,8 +59,8 @@ export default [
   {
     type: ENTITY_FILTER_TYPE.TEXT,
     options: {
-      name: 'creators',
-      key: 'creators',
+      name: ENTITY_FIELD.CREATORS,
+      key: ENTITY_FIELD.CREATORS,
       order: 30,
       section: FILTER_SECTION.ENTITY_INFO,
       icon: markRaw(IPhUserCircle)
