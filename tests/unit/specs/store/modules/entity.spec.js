@@ -744,18 +744,18 @@ describe('useEntityStore filters', () => {
   it('instantiates the project and entity type filters, in their order', () => {
     const store = useEntityStore()
     const names = store.instantiatedFilters.map(filter => filter.name)
-    expect(names).toEqual(['project', 'entityType', 'path', 'contentType', 'creationDate', 'language', 'indexingDate', 'extractionLevel', 'createdAt', 'creators'])
+    expect(names).toEqual(['project', 'entityType', 'createdAt', 'creators', 'path', 'contentType', 'creationDate', 'language', 'indexingDate', 'extractionLevel'])
   })
 
-  it('files the creation date and the creator filters under the user data section', () => {
+  it('files the creation date and the creator filters under the entity info section', () => {
     const store = useEntityStore()
     const createdAt = store.instantiatedFilters.find(filter => filter.name === 'createdAt')
     const creators = store.instantiatedFilters.find(filter => filter.name === 'creators')
     expect(createdAt).toBeInstanceOf(EntityFilterDate)
-    expect(createdAt).toMatchObject({ key: 'createdAt', order: 200, section: 'userData', hideSearch: true })
+    expect(createdAt).toMatchObject({ key: 'createdAt', order: 20, section: 'entityInfo', hideSearch: true })
     expect(createdAt.icon).toBeTruthy()
     expect(creators.constructor).toBe(EntityFilterText)
-    expect(creators).toMatchObject({ key: 'creators', order: 210, section: 'userData', hideSearch: false })
+    expect(creators).toMatchObject({ key: 'creators', order: 30, section: 'entityInfo', hideSearch: false })
     expect(creators.icon).toBeTruthy()
   })
 

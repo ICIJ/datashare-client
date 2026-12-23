@@ -46,6 +46,27 @@ export default [
     }
   },
   {
+    type: ENTITY_FILTER_TYPE.DATE,
+    options: {
+      name: ENTITY_FIELD.CREATED_AT,
+      key: ENTITY_FIELD.CREATED_AT,
+      order: 20,
+      section: FILTER_SECTION.ENTITY_INFO,
+      icon: markRaw(IPhCalendarBlank),
+      hideSearch: true
+    }
+  },
+  {
+    type: ENTITY_FILTER_TYPE.TEXT,
+    options: {
+      name: 'creators',
+      key: 'creators',
+      order: 30,
+      section: FILTER_SECTION.ENTITY_INFO,
+      icon: markRaw(IPhUserCircle)
+    }
+  },
+  {
     type: ENTITY_FILTER_TYPE.PATH,
     options: {
       name: 'path',
@@ -105,27 +126,6 @@ export default [
       section: FILTER_SECTION.SOURCE_DOCUMENT,
       icon: markRaw(IPhPaperclip),
       hideSearch: true
-    }
-  },
-  {
-    type: ENTITY_FILTER_TYPE.DATE,
-    options: {
-      name: ENTITY_FIELD.CREATED_AT,
-      key: ENTITY_FIELD.CREATED_AT,
-      order: 200,
-      section: FILTER_SECTION.USER_DATA,
-      icon: markRaw(IPhCalendarBlank),
-      hideSearch: true
-    }
-  },
-  {
-    type: ENTITY_FILTER_TYPE.TEXT,
-    options: {
-      name: 'creators',
-      key: 'creators',
-      order: 210,
-      section: FILTER_SECTION.USER_DATA,
-      icon: markRaw(IPhUserCircle)
     }
   }
 ]
