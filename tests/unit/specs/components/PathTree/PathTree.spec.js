@@ -376,6 +376,12 @@ describe('PathTree.vue', () => {
       expect(aggs).not.toContain('"field":"dirname')
     })
 
+    it('filters top-level extractions on the prefixed field', async () => {
+      const { body } = await firstSearchCall({ projects: ['a'], fieldPrefix: 'sourceDocuments.' })
+      const query = JSON.stringify(body.query)
+      expect(query).toContain('"match":{"sourceDocuments.extractionLevel":0}')
+    })
+
     it('sums the prefixed size field', async () => {
       const { body } = await firstSearchCall({ projects: ['a'], fieldPrefix: 'sourceDocuments.', compact: false })
       expect(body.aggs.dirname.aggs.size.sum.field).toBe('sourceDocuments.contentLength')

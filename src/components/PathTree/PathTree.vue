@@ -391,7 +391,7 @@ function getDirectoriesBodybuilder({ from = 0, size = PER_PAGE } = {}) {
   })
   // If we only want top-level extractions, filter out child documents
   if (!props.includeChildrenDocuments) {
-    bb.andQuery('match', 'extractionLevel', 0)
+    bb.andQuery('match', prefixed('extractionLevel'), 0)
   }
   // Always include total_directories for pagination label computation (even in compact mode)
   bb.agg('cardinality', prefixed('dirname'), 'total_directories')
