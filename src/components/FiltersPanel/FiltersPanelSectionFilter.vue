@@ -136,6 +136,7 @@ const isVisible = computed(() => props.modal || !collapse.value)
         <div
           class="filters-panel-section-filter__content"
           :class="contentClass"
+          :inert="overlayShow || null"
         >
           <slot
             name="search"

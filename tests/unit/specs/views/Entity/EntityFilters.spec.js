@@ -456,7 +456,22 @@ describe('EntityFilters.vue', () => {
 
     it('announces the rebuild notice', async () => {
       const { wrapper } = await mountFilters({}, { probe: notReady, projects: ['banana-papers'] })
-      expect(wrapper.find('[role="status"]').text()).toContain(rebuildText)
+      const [, sourceDocument] = sections(wrapper)
+      expect(sourceDocument.find('[role="status"]').text()).toContain('Source document filters unavailable')
+    })
+
+    it('announces the rebuild notice of the covered creation date and creator', async () => {
+      const { wrapper } = await mountFilters({}, { probe: notReady, projects: ['banana-papers'] })
+      const notices = userDataLists(wrapper).map(list => list.find('[role="status"]').text())
+      notices.forEach(notice => expect(notice).toContain('Filter unavailable'))
+    })
+
+    it('takes the rows of the covered creation date and creator out of reach, not the other ones', async () => {
+      const { wrapper } = await mountFilters({}, { probe: notReady, projects: ['banana-papers'] })
+      const [entityInfo] = sections(wrapper)
+      const lists = entityInfo.findAllComponents({ name: 'EntityFilterList' })
+      const inert = lists.map(list => list.find('.filters-panel-section-filter__content').attributes('inert') !== undefined)
+      expect(inert).toEqual([false, false, true, true])
     })
 
     it('covers the path tree rows, which sit above the default overlay', async () => {
