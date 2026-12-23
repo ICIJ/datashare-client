@@ -380,7 +380,10 @@ const errorMessage = computed(() => entityStore.error?.message ?? String(entityS
           @vue:before-unmount="enoughFloatingSpace = false"
         >
           <router-view v-slot="{ Component }">
-            <component :is="Component">
+            <component
+              :is="Component"
+              :back-route="back.route.value"
+            >
               <template
                 v-if="isEndDisplay || back.hasSource.value"
                 #header-start

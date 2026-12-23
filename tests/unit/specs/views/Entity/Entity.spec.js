@@ -20,6 +20,7 @@ import { useEntityStore } from '@/store/modules/entity'
 import { useAppStore } from '@/store/modules'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 import ItemSearchNav from '@/components/Item/ItemSearchNav/ItemSearchNav'
+import ItemViewTabs from '@/components/Item/ItemViewTabs/ItemViewTabs'
 
 const mockToast = { success: vi.fn(), error: vi.fn() }
 vi.mock('@/composables/useToast', () => ({
@@ -295,6 +296,19 @@ describe('Entity.vue', () => {
       const { wrapper } = await mountView({ hits, params })
       await wrapper.findComponent(DocumentFloating).vm.$emit('update:enoughSpace', true)
       expect(wrapper.find('.entity__back').exists()).toBe(false)
+    })
+
+    it('fetches an unlisted entity it goes back to once', async () => {
+      const fetched = [hit('ftm_NK-2')]
+      await mountView({ hits: [hit('ftm_NK-1')], params, query, layout: 'table', fetched })
+      const calls = elasticsearch.getEntityById.mock.calls.filter(([{ id }]) => id === 'ftm_NK-2')
+      expect(calls).toHaveLength(1)
+    })
+
+    it('sends the back shortcut where the back button goes', async () => {
+      const { wrapper } = await mountView({ hits, params, query: { ...query, q: 'jane', foo: '1' }, layout: 'table' })
+      const backRoute = wrapper.findComponent(EntityView).findComponent(ItemViewTabs).props('backRoute')
+      expect(backRoute).toEqual({ name: 'entity.view', params: { project: 'banana-papers', id: 'ftm_NK-2' }, query: { q: 'jane' } })
     })
 
     it('goes back to the list after a previous or next', async () => {
