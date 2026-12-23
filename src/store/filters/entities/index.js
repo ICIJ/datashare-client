@@ -1,12 +1,14 @@
 import { markRaw } from 'vue'
 
 import IPhCalendar from '~icons/ph/calendar'
+import IPhCalendarBlank from '~icons/ph/calendar-blank'
 import IPhCalendarPlus from '~icons/ph/calendar-plus'
 import IPhFiles from '~icons/ph/files'
 import IPhGlobeHemisphereWest from '~icons/ph/globe-hemisphere-west'
 import IPhPaperclip from '~icons/ph/paperclip'
 import IPhSquaresFour from '~icons/ph/squares-four'
 import IPhTreeStructure from '~icons/ph/tree-structure'
+import IPhUserCircle from '~icons/ph/user-circle'
 import IPhUsersThree from '~icons/ph/users-three'
 
 import { ENTITY_FIELD } from '@/enums/entityFields'
@@ -103,6 +105,27 @@ export default [
       section: FILTER_SECTION.SOURCE_DOCUMENT,
       icon: markRaw(IPhPaperclip),
       hideSearch: true
+    }
+  },
+  {
+    type: ENTITY_FILTER_TYPE.DATE,
+    options: {
+      name: ENTITY_FIELD.CREATED_AT,
+      key: ENTITY_FIELD.CREATED_AT,
+      order: 200,
+      section: FILTER_SECTION.USER_DATA,
+      icon: markRaw(IPhCalendarBlank),
+      hideSearch: true
+    }
+  },
+  {
+    type: ENTITY_FILTER_TYPE.TEXT,
+    options: {
+      name: 'creators',
+      key: 'creators',
+      order: 210,
+      section: FILTER_SECTION.USER_DATA,
+      icon: markRaw(IPhUserCircle)
     }
   }
 ]

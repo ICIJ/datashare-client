@@ -226,6 +226,8 @@
       "language": "Language",
       "indexingDate": "Indexing date",
       "extractionLevel": "Extraction level",
+      "createdAt": "Creation date",
+      "creators": "Creator",
       "search": "Search"
     },
     "table": {

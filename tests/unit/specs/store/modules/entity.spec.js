@@ -2,6 +2,7 @@ import { setActivePinia, createPinia } from 'pinia'
 
 import { UnknownEntityFilterTypeError, edgeTypeBuckets, selfEdgeCounts, useEntityStore } from '@/store/modules/entity'
 import { elasticsearch } from '@/api/elasticsearch'
+import { EntityFilterDate, EntityFilterText } from '@/store/filters/entities'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 
 const hit = (id, index = 'banana-papers.entities') => ({
@@ -70,7 +71,7 @@ describe('useEntityStore', () => {
     store.edgeTotals = { key: 1 }
     store.projects = []
     await store.search()
-    expect(store.facets).toEqual({ entityType: [], project: [], path: [], contentType: [], creationDate: [], language: [], indexingDate: [], extractionLevel: [] })
+    expect(store.facets).toEqual({ entityType: [], project: [], path: [], contentType: [], creationDate: [], language: [], indexingDate: [], extractionLevel: [], createdAt: [], creators: [] })
     expect(store.linkedHits).toEqual([])
     expect(store.edgeHits).toEqual([])
     expect(store.edgeTotals).toEqual({})
@@ -737,13 +738,25 @@ describe('useEntityStore filters', () => {
     expect(store.values).toEqual({})
     expect(store.excludeFilters).toEqual([])
     expect(store.contextualizeFilters).toEqual([])
-    expect(store.facets).toEqual({ entityType: [], project: [], path: [], contentType: [], creationDate: [], language: [], indexingDate: [], extractionLevel: [] })
+    expect(store.facets).toEqual({ entityType: [], project: [], path: [], contentType: [], creationDate: [], language: [], indexingDate: [], extractionLevel: [], createdAt: [], creators: [] })
   })
 
   it('instantiates the project and entity type filters, in their order', () => {
     const store = useEntityStore()
     const names = store.instantiatedFilters.map(filter => filter.name)
-    expect(names).toEqual(['project', 'entityType', 'path', 'contentType', 'creationDate', 'language', 'indexingDate', 'extractionLevel'])
+    expect(names).toEqual(['project', 'entityType', 'path', 'contentType', 'creationDate', 'language', 'indexingDate', 'extractionLevel', 'createdAt', 'creators'])
+  })
+
+  it('files the creation date and the creator filters under the user data section', () => {
+    const store = useEntityStore()
+    const createdAt = store.instantiatedFilters.find(filter => filter.name === 'createdAt')
+    const creators = store.instantiatedFilters.find(filter => filter.name === 'creators')
+    expect(createdAt).toBeInstanceOf(EntityFilterDate)
+    expect(createdAt).toMatchObject({ key: 'createdAt', order: 200, section: 'userData', hideSearch: true })
+    expect(createdAt.icon).toBeTruthy()
+    expect(creators.constructor).toBe(EntityFilterText)
+    expect(creators).toMatchObject({ key: 'creators', order: 210, section: 'userData', hideSearch: false })
+    expect(creators.icon).toBeTruthy()
   })
 
   it('sends the selection and the contextualized facets with the search', async () => {
@@ -908,7 +921,7 @@ describe('useEntityStore filters', () => {
     expect(store.values).toEqual({})
     expect(store.excludeFilters).toEqual([])
     expect(store.contextualizeFilters).toEqual([])
-    expect(store.facets).toEqual({ entityType: [], project: [], path: [], contentType: [], creationDate: [], language: [], indexingDate: [], extractionLevel: [] })
+    expect(store.facets).toEqual({ entityType: [], project: [], path: [], contentType: [], creationDate: [], language: [], indexingDate: [], extractionLevel: [], createdAt: [], creators: [] })
   })
 
   it('drops a search still in flight on reset', async () => {
@@ -924,7 +937,7 @@ describe('useEntityStore filters', () => {
     release(facetResponse())
     await stale
     expect(store.response).toBeNull()
-    expect(store.facets).toEqual({ entityType: [], project: [], path: [], contentType: [], creationDate: [], language: [], indexingDate: [], extractionLevel: [] })
+    expect(store.facets).toEqual({ entityType: [], project: [], path: [], contentType: [], creationDate: [], language: [], indexingDate: [], extractionLevel: [], createdAt: [], creators: [] })
   })
 })
 
