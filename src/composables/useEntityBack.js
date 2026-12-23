@@ -1,25 +1,19 @@
 import { computed, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import omit from 'lodash/omit'
 
 import { elasticsearch } from '@/api/elasticsearch'
 import { entityCaption } from '@/composables/useEntityProperties'
-import { ENTITY_VIEW_QUERY_KEYS } from '@/enums/entityList'
 import { useEntityStore } from '@/store/modules/entity'
 import { readEntityTrail } from '@/utils/entityTrail'
 
 /**
  * Where the back of the open entity goes, and its label: the entity a panel link left, named
- * after it, along the whole trail; otherwise the list. Shared by the back button and the back
- * shortcut so both always go to the same place.
+ * after it, along the whole trail; otherwise the list.
+ * @param {Object} options
+ * @param {Function} options.listQuery - The query of the list to go back with
  */
-/**
- * @param {Object} [options]
- * @param {Function} [options.listQuery] - The query of the list to go back with; by default the
- *   route query without the open entity's own keys
- */
-export function useEntityBack({ listQuery: getListQuery = null } = {}) {
+export function useEntityBack({ listQuery: getListQuery }) {
   const { t } = useI18n()
   const route = useRoute()
   const entityStore = useEntityStore()
@@ -27,7 +21,7 @@ export function useEntityBack({ listQuery: getListQuery = null } = {}) {
   const trail = computed(() => readEntityTrail(route.query))
   const source = computed(() => trail.value.at(-1) ?? null)
   const sourceKey = computed(() => (source.value ? `${source.value.project}/${source.value.id}` : null))
-  const listQuery = computed(() => (getListQuery ? getListQuery() : omit(route.query, ENTITY_VIEW_QUERY_KEYS)))
+  const listQuery = computed(getListQuery)
 
   // Read live: the list may land after the open entity, and then holds the source for free.
   const listedHit = computed(() => (source.value ? entityStore.hitById(source.value.project, source.value.id) : null))

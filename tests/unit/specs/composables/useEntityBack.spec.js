@@ -20,14 +20,14 @@ const hit = (id, name, project = 'p') => ({
 describe('useEntityBack', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  const setup = async (query = {}, prepare = () => {}, options = {}) => {
+  const setup = async (query = {}, prepare = () => {}, { listQuery = () => ({ q: 'jane' }) } = {}) => {
     const core = CoreSetup.init().createPinia().useAll().useRouter(routes)
     prepare()
     await core.router.push({ name: 'entity.view', params: { project: 'p', id: 'c' }, query })
     let back
     const Host = defineComponent({
       setup() {
-        back = useEntityBack(options)
+        back = useEntityBack({ listQuery })
         return () => h('div')
       }
     })
@@ -45,8 +45,8 @@ describe('useEntityBack', () => {
   })
 
   it('goes back with the list query it is given', async () => {
-    const { route } = await setup({ q: 'jane', foo: '1' }, () => {}, { listQuery: () => ({ q: 'jane' }) })
-    expect(route.value).toEqual({ name: 'entity.list', query: { q: 'jane' } })
+    const { route } = await setup({ q: 'jane', foo: '1' }, () => {}, { listQuery: () => ({ q: 'john' }) })
+    expect(route.value).toEqual({ name: 'entity.list', query: { q: 'john' } })
   })
 
   it('goes back to the last entity, the rest of the trail kept', async () => {
