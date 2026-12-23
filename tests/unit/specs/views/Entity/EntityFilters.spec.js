@@ -424,6 +424,13 @@ describe('EntityFilters.vue', () => {
       expect(shown).toEqual([false, false])
     })
 
+    it('leaves a covered filter usable while it holds a selection, so it can be cleared', async () => {
+      const query = { 'f[creators]': 'jdoe@icij.org' }
+      const { wrapper } = await mountFilters(query, { probe: notReady, projects: ['banana-papers'] })
+      const shown = ['createdAt', 'creators'].map(name => overlayShownOn(wrapper, name))
+      expect(shown).toEqual([true, false])
+    })
+
     it('shows the overlay only on the source document section', async () => {
       const { wrapper } = await mountFilters({}, { probe: notReady, projects: ['banana-papers'] })
       const [entityInfo, sourceDocument] = sections(wrapper)
