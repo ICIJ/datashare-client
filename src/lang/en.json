@@ -226,7 +226,7 @@
       "language": "Language",
       "indexingDate": "Indexing date",
       "extractionLevel": "Extraction level",
-      "createdAt": "Creation date",
+      "createdAt": "Entity creation date",
       "creators": "Creator",
       "search": "Search"
     },

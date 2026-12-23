@@ -331,7 +331,7 @@ describe('EntityFilters.vue', () => {
     const names = entityInfo.findAllComponents({ name: 'EntityFilterList' }).map(list => list.props('name'))
     expect(names).toEqual(['project', 'entityType', 'createdAt', 'creators'])
     const lists = userDataLists(wrapper)
-    expect(lists.map(list => list.props('title'))).toEqual(['Creation date', 'Creator'])
+    expect(lists.map(list => list.props('title'))).toEqual(['Entity creation date', 'Creator'])
     expect(lists.map(list => list.props('options'))).toEqual([[], []])
   })
 
