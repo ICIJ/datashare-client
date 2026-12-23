@@ -375,7 +375,14 @@ export function useEntityProperties() {
    * so it gets a default icon and a humanized label rather than an error.
    */
   const item = (key) => {
-    return items[key] ?? (key === createdAt.key ? createdAt : null) ?? propertyItem({ icon: IPhTag, key, text: humanizePropertyKey(key) })
+    if (items[key]) {
+      return items[key]
+    }
+    if (key === createdAt.key) {
+      return createdAt
+    }
+    const text = humanizePropertyKey(key)
+    return propertyItem({ icon: IPhTag, key, text })
   }
 
   return { items, item, fields, createdAt, sortByOptions, propertiesOptions }
