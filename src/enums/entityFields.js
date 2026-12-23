@@ -5,6 +5,7 @@
 export const ENTITY_FIELD = Object.freeze({
   ENTITY_ID: 'entityId',
   CREATED_AT: 'createdAt',
+  CREATORS: 'creators',
   NAME: 'name',
   ENTITY_TYPE: 'entityType',
   SOURCE_DOCUMENT: 'sourceDocument',
