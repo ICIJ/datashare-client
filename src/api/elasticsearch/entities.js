@@ -276,7 +276,7 @@ export function entitiesPlugin(Client) {
       return noHits()
     }
     const projects = { terms: { field: '_index', size: indices.length } }
-    const ready = { filter: { exists: { field: 'sourceDocuments.path' } }, aggs: { projects } }
+    const ready = { filter: { exists: { field: 'sourceDocuments.dirname' } }, aggs: { projects } }
     return this._search({
       index: indices.map(entitiesIndex).join(','),
       size: 0,
