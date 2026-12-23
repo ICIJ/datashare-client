@@ -213,8 +213,19 @@
         "sourceDocument": "crwdns10973:0crwdne10973:0",
         "userData": "crwdns10975:0crwdne10975:0"
       },
+      "rebuild": {
+        "title": "crwdns11035:0crwdne11035:0",
+        "description": "crwdns11037:0crwdne11037:0",
+        "descriptionPlural": "crwdns11039:0crwdne11039:0"
+      },
       "entityType": "crwdns10977:0crwdne10977:0",
       "project": "crwdns10979:0crwdne10979:0",
+      "path": "crwdns11041:0crwdne11041:0",
+      "contentType": "crwdns11043:0crwdne11043:0",
+      "creationDate": "crwdns11045:0crwdne11045:0",
+      "language": "crwdns11047:0crwdne11047:0",
+      "indexingDate": "crwdns11049:0crwdne11049:0",
+      "extractionLevel": "crwdns11051:0crwdne11051:0",
       "search": "crwdns10981:0crwdne10981:0"
     },
     "table": {
