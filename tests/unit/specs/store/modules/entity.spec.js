@@ -2,7 +2,7 @@ import { setActivePinia, createPinia } from 'pinia'
 
 import { UnknownEntityFilterTypeError, edgeTypeBuckets, selfEdgeCounts, useEntityStore } from '@/store/modules/entity'
 import { elasticsearch } from '@/api/elasticsearch'
-import { EntityFilterDate, EntityFilterText } from '@/store/filters/entities'
+import { EntityFilterCreators, EntityFilterDate } from '@/store/filters/entities'
 import { useStructuredEntityModelStore } from '@/store/modules/structuredEntityModel'
 
 const hit = (id, index = 'banana-papers.entities') => ({
@@ -754,7 +754,7 @@ describe('useEntityStore filters', () => {
     expect(createdAt).toBeInstanceOf(EntityFilterDate)
     expect(createdAt).toMatchObject({ key: 'createdAt', order: 20, section: 'entityInfo', hideSearch: true })
     expect(createdAt.icon).toBeTruthy()
-    expect(creators.constructor).toBe(EntityFilterText)
+    expect(creators).toBeInstanceOf(EntityFilterCreators)
     expect(creators).toMatchObject({ key: 'creators', order: 30, section: 'entityInfo', hideSearch: false })
     expect(creators.icon).toBeTruthy()
   })

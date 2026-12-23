@@ -349,6 +349,14 @@ describe('EntityFilters.vue', () => {
     expect(creators.props('options')).toEqual([{ value: 'jdoe@icij.org', count: 2, label: 'jdoe@icij.org' }])
   })
 
+  it('names the entities without a creator', async () => {
+    const { wrapper, store } = await mountFilters()
+    store.facets = { ...store.facets, creators: [{ value: '_unknown', count: 4 }] }
+    await flushPromises()
+    const [, creators] = userDataLists(wrapper)
+    expect(creators.props('options')).toEqual([{ value: '_unknown', count: 4, label: 'Unknown creator' }])
+  })
+
   it('hides the search of the creation date and keeps the one of the creators', async () => {
     const { wrapper } = await mountFilters()
     const [createdAt, creators] = userDataLists(wrapper)
