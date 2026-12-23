@@ -215,6 +215,7 @@
       },
       "rebuild": {
         "title": "Source document filters unavailable",
+        "filterTitle": "Filter unavailable",
         "description": "The entities of this project need to be rebuilt.",
         "descriptionPlural": "The entities of these projects need to be rebuilt."
       },
@@ -226,6 +227,9 @@
       "language": "Language",
       "indexingDate": "Indexing date",
       "extractionLevel": "Extraction level",
+      "createdAt": "Entity creation date",
+      "creators": "Creator",
+      "unknownCreator": "Unknown creator",
       "search": "Search"
     },
     "table": {
