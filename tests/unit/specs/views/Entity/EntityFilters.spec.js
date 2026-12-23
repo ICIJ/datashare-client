@@ -49,9 +49,9 @@ describe('EntityFilters.vue', () => {
   it('groups the entity types and the projects under Entity info only, projects first', async () => {
     const { wrapper } = await mountFilters()
     const titles = wrapper.findAll('.filters-panel-section-title').map(title => title.text())
-    expect(titles).toEqual(['Entity info', 'Source document'])
+    expect(titles).toEqual(['Entity info', 'Source document', 'User(s) data'])
     const lists = wrapper.findAllComponents({ name: 'EntityFilterList' })
-    expect(lists.map(list => list.props('name'))).toEqual(['project', 'entityType', 'language', 'indexingDate', 'extractionLevel'])
+    expect(lists.map(list => list.props('name'))).toEqual(['project', 'entityType', 'language', 'indexingDate', 'extractionLevel', 'createdAt', 'creators'])
   })
 
   it('gives the path filter the projects that hold source documents', async () => {
@@ -90,7 +90,7 @@ describe('EntityFilters.vue', () => {
   it('shows the source document section after the entity info', async () => {
     const { wrapper } = await mountFilters()
     const titles = wrapper.findAll('.filters-panel-section-title').map(title => title.text())
-    expect(titles).toEqual(['Entity info', 'Source document'])
+    expect(titles).toEqual(['Entity info', 'Source document', 'User(s) data'])
   })
 
   it('labels a language and an extraction level like the document search', async () => {
@@ -121,7 +121,7 @@ describe('EntityFilters.vue', () => {
     const filters = wrapper.findAll('.filters-panel-section-filter')
     const opened = filters.filter(filter => !filter.classes('filters-panel-section-filter--collapsed'))
     const titles = opened.map(filter => filter.find('.filters-panel-section-filter-title').text())
-    expect(filters).toHaveLength(8)
+    expect(filters).toHaveLength(10)
     expect(titles).toEqual(['Language'])
   })
 
@@ -164,7 +164,7 @@ describe('EntityFilters.vue', () => {
   it('shows an icon on each filter title and on each entity type row', async () => {
     const { wrapper } = await mountFilters()
     const titles = wrapper.findAll('.filters-panel-section-filter-title')
-    expect(titles).toHaveLength(8)
+    expect(titles).toHaveLength(10)
     titles.forEach(title => expect(title.find('svg').exists()).toBe(true))
     const person = wrapper.findAll('.filters-panel-section-filter-entry').find(entry => entry.text().startsWith('Person'))
     expect(person.find('svg').exists()).toBe(true)
@@ -231,10 +231,10 @@ describe('EntityFilters.vue', () => {
     const lists = wrapper.findAllComponents({ name: 'EntityFilterList' })
     store.isReady = false
     await flushPromises()
-    expect(lists.map(list => list.props('loading'))).toEqual([false, false, false, false, false])
+    expect(lists.map(list => list.props('loading'))).toEqual([false, false, false, false, false, false, false])
     store.isCountingFacets = true
     await flushPromises()
-    expect(lists.map(list => list.props('loading'))).toEqual([true, true, true, true, true])
+    expect(lists.map(list => list.props('loading'))).toEqual([true, true, true, true, true, true, true])
   })
 
   it('writes the exclude toggle of a filter to the url', async () => {
@@ -296,7 +296,7 @@ describe('EntityFilters.vue', () => {
     store.facets = { ...store.facets, country: [{ value: 'fr', count: 4 }] }
     await flushPromises()
     const lists = wrapper.findAllComponents({ name: 'EntityFilterList' })
-    expect(lists.map(list => list.props('name'))).toEqual(['project', 'entityType', 'country', 'language', 'indexingDate', 'extractionLevel'])
+    expect(lists.map(list => list.props('name'))).toEqual(['project', 'entityType', 'country', 'language', 'indexingDate', 'extractionLevel', 'createdAt', 'creators'])
     expect(lists[2].props('options')).toEqual([{ value: 'fr', count: 4, label: 'fr' }])
   })
 
@@ -305,7 +305,7 @@ describe('EntityFilters.vue', () => {
     core.registerFilter({ type: 'EntityFilterText', options: { name: 'country', key: 'properties.ftm_country' }, scope: 'entities' })
     await flushPromises()
     const titles = wrapper.findAll('.filters-panel-section-title').map(title => title.text())
-    expect(titles).toEqual(['Entity info', 'Source document'])
+    expect(titles).toEqual(['Entity info', 'Source document', 'User(s) data'])
     const lists = wrapper.findAllComponents({ name: 'EntityFilterList' })
     expect(lists[2].props('title')).toBe('country')
   })
@@ -315,7 +315,60 @@ describe('EntityFilters.vue', () => {
     core.i18n.global.locale.value = 'fr'
     await flushPromises()
     const titles = wrapper.findAll('.filters-panel-section-title').map(title => title.text())
-    expect(titles).toEqual(['Entity info', 'Source document'])
+    expect(titles).toEqual(['Entity info', 'Source document', 'User(s) data'])
+  })
+
+  const userDataLists = (wrapper) => {
+    const [, , userData] = wrapper.findAll('.filters-panel-section')
+    return userData.findAllComponents({ name: 'EntityFilterList' })
+  }
+
+  it('shows the creation date and the creator under User(s) data, empty without counted values', async () => {
+    const { wrapper } = await mountFilters()
+    const lists = userDataLists(wrapper)
+    expect(lists.map(list => list.props('name'))).toEqual(['createdAt', 'creators'])
+    expect(lists.map(list => list.props('title'))).toEqual(['Creation date', 'Creator'])
+    expect(lists.map(list => list.props('options'))).toEqual([[], []])
+  })
+
+  it('labels a creation month and shows a creator id as it is', async () => {
+    const { wrapper, store } = await mountFilters()
+    const november = String(Date.UTC(2026, 10, 1))
+    store.facets = {
+      ...store.facets,
+      createdAt: [{ value: november, count: 3 }],
+      creators: [{ value: 'jdoe@icij.org', count: 2 }]
+    }
+    await flushPromises()
+    const [createdAt, creators] = userDataLists(wrapper)
+    expect(createdAt.props('options')).toEqual([{ value: november, count: 3, label: 'Nov 2026' }])
+    expect(creators.props('options')).toEqual([{ value: 'jdoe@icij.org', count: 2, label: 'jdoe@icij.org' }])
+  })
+
+  it('hides the search of the creation date and keeps the one of the creators', async () => {
+    const { wrapper } = await mountFilters()
+    const [createdAt, creators] = userDataLists(wrapper)
+    expect(createdAt.find('.filters-panel-section-filter__content__search').exists()).toBe(false)
+    expect(creators.find('.filters-panel-section-filter__content__search').exists()).toBe(true)
+  })
+
+  it('writes a ticked creation month to its own url parameter', async () => {
+    const { wrapper, core } = await mountFilters()
+    const november = String(Date.UTC(2026, 10, 1))
+    const [createdAt] = userDataLists(wrapper)
+    createdAt.vm.$emit('update:selected', [november])
+    await settle()
+    const { query } = core.router.currentRoute.value
+    expect(query['f[createdAt]']).toEqual([november])
+    expect(query['f[creationDate]']).toBeUndefined()
+  })
+
+  it('writes a ticked creator to the url', async () => {
+    const { wrapper, core } = await mountFilters()
+    const [, creators] = userDataLists(wrapper)
+    creators.vm.$emit('update:selected', ['jdoe@icij.org'])
+    await settle()
+    expect(core.router.currentRoute.value.query['f[creators]']).toEqual(['jdoe@icij.org'])
   })
 
   describe('rebuild overlay', () => {
@@ -347,6 +400,15 @@ describe('EntityFilters.vue', () => {
       const filtersOf = section => section.findAll('.filters-panel-section-filter')
       expect(filtersOf(sourceDocument).every(filter => filter.attributes('inert') !== undefined)).toBe(true)
       expect(filtersOf(entityInfo).some(filter => filter.attributes('inert') !== undefined)).toBe(false)
+    })
+
+    it('leaves the user data section uncovered and within reach', async () => {
+      const { wrapper } = await mountFilters({}, { probe: notReady, projects: ['banana-papers'] })
+      const [, , userData] = sections(wrapper)
+      const filters = userData.findAll('.filters-panel-section-filter')
+      expect(filters).toHaveLength(2)
+      expect(filters.some(filter => filter.attributes('inert') !== undefined)).toBe(false)
+      expect(userData.text()).not.toContain('Source document filters unavailable')
     })
 
     it('leaves the filters within reach when no project needs a rebuild', async () => {
