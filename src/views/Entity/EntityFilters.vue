@@ -61,7 +61,7 @@ function extraPropsOf(filter) {
     return { projects: pickedProjects.value }
   }
   if (REBUILT_ENTITY_FILTERS.includes(filter.name)) {
-    return { overlayShow: isRebuildNeeded.value }
+    return { overlayShow: isRebuildNeeded.value && !selectedOf(filter.name).length }
   }
   return {}
 }
